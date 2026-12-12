@@ -1,0 +1,105 @@
+# FiveMDepot independent architecture and security review
+
+13 December 2026 · Source baseline `067f838` · Decision for the owner and lead engineer
+
+**Conditionally approve the platform. Hold production migration and sales.** One Worker is enough. The largest risks are carrying compromised identities into the new store, granting access from incomplete payment evidence and losing writes during rollback. Resolve the relevant gates below before releasing each capability.
+
+Reviewed AGENTS.md, all eight project documents and the legacy source. This is a static design review. No Worker, Wrangler config or package manifest exists at this revision. Live routing, repository visibility, historical credential rotation, production data, licences and merchant settings remain unverified. The reported HTTP observations in PROJECT_AUDIT §1 cannot establish deployment topology or the state of every endpoint. No secrets or customer records are needed in the review.
+
+## Approved decisions
+
+- Keep the PHP tree as a behavioural reference. Port one domain at a time to strict TypeScript, Hono and validated v2 contracts. Keep vanilla JS, the shared design and server-rendered public pages. Preserve useful customer outcomes while retiring manual payment approval and obsolete provider controls.
+- Use one D1 database per environment initially, private R2 where delivery is permitted, and Web APIs for fetch, randomness, signing and streaming. PHP sessions, PDO, Apache rules, local uploads, DOMDocument and mail transport all require replacements. Pin a compatibility date and test under workerd. Enable Node compatibility only for a demonstrated dependency.
+- Retain server-side pricing checks, hashed opaque sessions, resource ownership checks, audit trails, preview isolation and owner-controlled releases. Accept SECURITY_AUDIT H1–H5 as design blockers. Keep C1–C5 open until evidence supports closure.
+
+## Critical risks and required changes
+
+### 1. Containment and rights before publication
+
+Obtain owner confirmation of rotation including reused credentials, disable the database.sql seed identity and exclude it from imports. Bootstrap a verified administrator separately. Confirm build triggers, branch protection and the exact public artifact before any push. Current `.gitignore` omits local Worker secrets and state. Add exclusions and secret scanning before local setup. Never copy production hashes, private proofs or customer exports to a public preview.
+
+Move licence checks from Phase 6 to Phase 3. Import as unpublished. Require verified, private evidence covering the version, bundled components, promotional media and distribution channel. Apply one eligibility check to direct reads, bulk publish/approval (`api/v1/admin_catalog.php:497`), search, feeds, SSR, basket creation and delivery. Invalidate cached listings on withdrawal. Preserve financial history and escalate existing buyer rights for review.
+
+Follow the [Cfx.re monetization guidance](https://docs.fivem.net/docs/server-manual/setting-up-a-tebex-store/) and repository rule for Tebex-only FiveM sales, including plans and add-ons. Confirm current PLA, store approval and per-package delivery with the owner. A non-escrowed file alone provides no permission for R2 redistribution. Keep escrow delivery with Tebex/Cfx.re, with no alternate unlock. Keep services inquiry-only pending D3 and plans paused pending D4. Update legal copy and remove old checkout links and overlays before public release.
+
+### 2. Identity migration can preserve an unsafe link
+
+`core/google.php:33–36` and `core/discord.php:50–53` can stamp an existing password account verified when matching by email. MIGRATION_PLAN §4.3 cannot use that timestamp or the presence of a provider ID alone to trust all credentials. Quarantine ambiguous links, re-prove ownership, invalidate inherited passwords where necessary and revoke legacy sessions. Review privileged identities individually. Replace both email lookups in `core/subscriptions.php:30,117` with explicit provider-to-account bindings. Never grant from email alone.
+
+Use unique provider/subject pairs, one-time state bound to session, provider and link intent, fixed callback origins, validated local return paths, PKCE where supported and verified provider identity. Require recent reauthentication for linking, adding a password, changing privileges or removing a login method. Preserve a working sign-in method.
+
+### 3. Payment integrity and recovery
+
+`api/pay/lemonsqueezy-webhook.php:60–75` records receipt before fulfilment. The row lock in `core/orders.php:18–33` cannot repair that gap. Its exclusion list also permits transitions from cancelled orders. Model allowed transitions explicitly and reconcile late payments. A local cancellation cannot establish provider cancellation.
+
+- Start with hosted redirect. Prove [Headless basket creation and authorization](https://docs.tebex.io/developers/headless-api/endpoints) on the approved test store, including trusted customer IP handling, required credentials, Cfx identity, authorization sequence and actual delivery. Bind an opaque local reference to buyer, store, environment, basket and expected package lines. Never trust custom fields, email or the return URL alone. Cached prices can drift with promotions, tax and currency. Requote before checkout and show changes.
+- Implement the [Tebex webhook contract](https://docs.tebex.io/developers/webhooks/overview). Check published IPs using trusted edge metadata, cap body size, verify HMAC-SHA256 over the lowercase hex SHA-256 digest of the unchanged bytes with constant-time verification, then parse. Answer signed validation with HTTP 200 and JSON containing the received id. Exempt this route from browser CSRF only. Isolate test/live credentials and data.
+- Match provider transaction, store, payment state, packages, quantities, currency and provider-calculated totals including discounts and tax against trusted evidence. Hold unmatched events for reconciliation. Uniquely scope events and transactions by provider, store and environment. Detect conflicting duplicate payloads. Grant once per order line and source even across distinct event IDs.
+- Commit event, guarded transition, entitlement changes and a unique email outbox row in one D1 batch. Acknowledge after durable success. Retry transient failures and drain email independently. Persist early refunds/disputes even when the order is missing. A stale completion or dispute win must never supersede a refund. Revoke only affected grants, preserve independent purchases, and hold ambiguous partial refunds for review. Track external delivery separately from local access.
+- **Reject the zero-loss claim in MIGRATION_PLAN §6.** Tebex retries are finite. Alert on failed delivery, reconcile provider transactions against the ledger on a schedule and after outages, support audited replay and keep legacy adjustments observable until outstanding obligations close.
+
+## Incorrect assumptions and missing requirements
+
+| Plan or audit claim | Source evidence and correction |
+|---|---|
+| PROJECT_AUDIT §5 counts 79 v1 routes | There are 83 route registrations across nine modules. API_INVENTORY's 97 total reconciles with six catalogue routes, four OAuth scripts, one webhook and three PHP pages. Track each method and path as retained, replaced or retired with a reason. |
+| One adapter and clean URLs preserve behaviour | `js/store.js:135–162,538`, `admin/app.js:47–58` and `js/product.js:197,216` independently address PHP. Product reads slug or product from query, category reads seven filters, and documentation has inline routing. Supply SSR route data and root-relative API, link and asset URLs. Preserve query state, cart storage, ticket deep links and admin hashes. |
+| Phase 2 has complete parity | Legal pages need Phase 3 data. Phase 2 can verify shells and routing only. Keep redirects disabled until their destinations work. Returning 410 for retired PHP APIs requires all consumers to migrate, including cached clients, OAuth callbacks and provider integrations. |
+| All requests pass Hono middleware | [Workers asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) can serve matching assets first. Force Worker precedence on SSR, legacy redirects, API, webhook and protected paths. Apply static headers separately. Keep one admin canonical path, preferably /admin/ because admin/index.html resolves app.js and app.css relatively. Test automatic slash and HTML normalization. |
+| No dynamic SQL and header-only CSRF | `api/store.php:354–377` and `api/v1/admin_catalog.php:335,497–522` compose fragments. The reviewed use of mapped sorts, numeric bounds and placeholders is reasonable. `core/bootstrap.php:177` also accepts a body token. Enforce the proposed header-only browser contract explicitly. |
+| Last administrator always protected | `api/v1/admin_sales.php:121–122` checks self-removal and separately counts admins before demotion. Concurrent changes can invalidate the count. Guard all deactivations, bans and demotions atomically, including current actor authority. The SELLER branch after ADMIN enforcement at admin_catalog.php:559–564 is obsolete. |
+| Paid CPU and D1 fit are proven | No representative data sizes or Worker benchmarks exist. Measure authentication, worst-case rich text, SSR, catalogue query plans and concurrent writes before sizing. |
+
+## Suggested architecture changes
+
+### Public artifact, rendering and SEO
+
+Generate an allowlisted static directory without moving legacy sources. Exclude uploads, dotfiles, source maps, configuration, backups, SQL, tools, docs and private templates. Check the packaged manifest in CI. Use one SSR renderer and shared catalogue functions. Use static CSP hashes or external scripts for fixed HTML and fresh nonces for dynamic HTML. Review inline scripts, styles, DOM insertion and rich content before exposure. Use a tested Worker-compatible allowlist sanitiser, contextual escaping and script-safe JSON-LD serialization. Apply HSTS on verified HTTPS hosts, nosniff, referrer and framing policies. Private responses, auth and signed redirects require no-store. Only cache anonymous content with appropriate locale/currency keys and invalidation.
+
+Extend MIGRATION_PLAN §5 for extensionless equivalents, product aliases and IDs, all category filters, pagination, article types, legal aliases and dashboard parameters. Use one-hop 301s for stable GET destinations. Return genuine 404s for missing content and JSON errors for API misses. Render meaningful content, crawlable links, unique metadata and canonical URLs without JS. Keep pagination discoverable, exclude internal search/facet variants from indexing, and include only canonical public 200s in sitemap.xml. Replace the sitemap.php reference in robots.txt. Apply noindex to account, admin, auth, cart, checkout and preview. Restrict preview access separately. Show structured offers only when consistent with visible purchasable prices.
+
+### Data and SQL
+
+- Compare actual schema and applied migrations with database.sql plus 001–020. Use a repeatable offline transform from structured exports. Preserve IDs and ticket numbers, use a unique counter seeded above the imported maximum (legacy starts at 1001, migration 007), and retain large external IDs as text. Define normalized unique emails and slugs, report collation collisions, validate JSON and reject invalid or null keys. Record source timezone, normalize UTC and convert decimal strings exactly to currency minor units.
+- Import content, identities, media and references in dependency order. Include reviews, wishlists, tickets, messages, refunds, order lines and historical plan obligations. Archive excluded evidence privately under a retention policy. Provider records cannot reconstruct all manual orders. `api/v1/account.php:22–26,261–268` shares verified status across free and paid flows. Reconcile payment method, environment, refunds and identity before granting any legacy access. Quarantine uncertain records. Decide explicitly how published free downloads become claims and how prior buyers access withdrawn versions.
+- Bind all values, including limits and offsets. Map dynamic identifiers and sort directions to fixed SQL, escape literal LIKE searches, cap pagination and chunk lists within the [100-parameter limit](https://developers.cloudflare.com/d1/platform/limits/) including other binds. Index joins, ownership, expiry and event lookups. Translate MySQL functions and review null, comparison and timestamp semantics. Prefer targeted conflict clauses over blanket IGNORE.
+- [D1 batches](https://developers.cloudflare.com/d1/worker-api/d1-database/) roll back on statement failure. A conditional update affecting zero rows succeeds. Checking changes afterwards cannot undo subsequent writes. Gate dependent SQL on the same unique transition marker or enforce failure through constraints. Apply this to grants, single-use resets, pending refund uniqueness and any retained reservations. Keep remote calls outside batches.
+
+### Access and storage
+
+- Use random 256-bit session tokens hashed in D1. Set __Host- cookies with Secure, HttpOnly, Path=/, no Domain and SameSite=Lax. Rotate session and CSRF on login and privilege changes. Enforce idle/absolute expiry, revocation, current roles and bans on every protected request. Check exact Origin and session-bound CSRF on browser writes. Verify single-use expiring hashed recovery tokens, generic responses, shared IP/account throttling and server-side Turnstile validation.
+- Specify a versioned password algorithm, random salt and measured work factor. Compare against [OWASP password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Prove runtime support before accepting PBKDF2. Paid CPU alone does not establish acceptable parameters. Test PHP bcrypt compatibility and long inputs. Use verified reset if safe migration fails. Require administrator MFA and step-up for critical writes.
+- Default deny. Scope orders, refunds, downloads, wishlist, reviews and tickets by authenticated owner in SQL. Separate admin moderation from granting purchases. Log every privileged change atomically with actor, target and outcome. Redact secrets, signed links and personal payloads. Set retention for audit, session, webhook and download data.
+- Store immutable version records with private keys, byte counts, trusted SHA-256, scan status and licence evidence. Authorize each multipart operation, restrict CORS and part scope, enforce quotas and expire abandoned uploads. Quarantine pending type, size, archive safety, malware and digest verification using a trusted offline process if necessary. Never buffer a whole pack in a Worker or trust a client digest. Separate public media from private archives and proofs.
+- Check active grant, version and distribution rights before signing. Use short expiry, attachment disposition and logging. A signed URL remains transferable until expiry. For immediate revocation use an authenticated streaming route with signed tickets and Range support. Distinguish issuance from completed delivery. Remove arbitrary external redirects.
+
+### Complexity and operating costs
+
+Keep Wrangler, Hono, Zod, TypeScript and the Workers test pool. Defer Vite, a second SSR stack, ORM, KV, Durable Objects, Queues, embedded checkout and a PHP bridge until a measured need arises. Start with a D1 outbox and scheduled retry. Avoid duplicate coupon, subscription and payment engines. Define lint tooling in Phase 2 since CI requires it.
+
+[Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) lists a USD 5 monthly Paid minimum including 10 million requests and 30 million CPU-ms. At 1 million dynamic requests averaging 20 CPU-ms, CPU use is 20 million ms. This illustrative workload fits those allowances. Keep ordinary static assets off the Worker path. Monitor [D1 rows read/written and storage](https://developers.cloudflare.com/d1/platform/pricing/), including index writes, session touches, counters and log growth. Sample or aggregate nonessential counters.
+
+At 100 GB-month of Standard R2 with the 10 GB-month allowance available, storage alone is about USD 1.35 at USD 0.015/GB-month. Reprice for the [announced R2 rate change](https://developers.cloudflare.com/r2/pricing/). Budget separately for operations, retained versions, staging, backups, email, scanning, observability and merchant fees. No traffic forecast or merchant terms were supplied. Require written approval for paid usage, spend alerts, CPU caps and upload limits before enabling it.
+
+## Required acceptance tests
+
+Run synthetic fixtures locally and repeat release-critical flows on isolated preview. Record evidence against parity IDs. These are proposed gates, not executed tests.
+
+| Gate | Required passing evidence |
+|---|---|
+| PLT-1–8, CAT-9 | Inspect artifact allowlist and headers on static and dynamic responses. Exercise every redirect and destination with JS off and on, including nested assets, refresh, missing routes, admin fragments and buyer tabs. Validate canonical, sitemap, robots, JSON-LD and no private cache reuse between two users. |
+| CAT-1–8, ADM-1–12 | Compare fixture outputs for tree, grouped filters, sorts, paging, home, packs, docs and legal tokens. Test sanitisation, bounded searches, parameter boundaries and bulk actions. Verify draft/unlicensed content stays absent across all channels. Test admin search, moderation, settings, KPIs and audit entries. |
+| Migration | Repeat import twice with stable counts and checksums. Require clean foreign keys, unique identities, matching totals per currency/status, correct line grants, media hashes and documented rejects. Include collisions, missing files, legacy free/manual/test orders and refunded purchases. |
+| AUTH-1–11, ADM-6 | Cover verification, bcrypt upgrade, reset replay, OAuth collision/state expiry, unlink, session rotation, expiry, bad Origin/CSRF, cookie-independent throttling, immediate ban and concurrent admin changes. Anonymous, second buyer and wrong-role requests must fail without side effects. |
+| COM-1–11 | Test cart persistence, changed prices, duplicate checkout, resume/cancel, validation handshake, invalid signature/source, test isolation, mismatched lines, simultaneous duplicates, zero-row updates, failure before commit and after commit before acknowledgement. Replay shuffled completion, refund and dispute events. Require one correct grant and email job, no revival after refund, and successful missed-event reconciliation. |
+| DEL-1–6, SUP-1–3 | Exercise interrupted multipart upload, quota and scan failures, private object denial, expired links, range resume, revocation, escrow-only delivery, free claims, review uniqueness, wishlist, ticket ownership/reopen and email retries. |
+| SEC-1–4 | Run typecheck, lint, unit and workerd integration tests. Verify isolated bindings, secret scanning, CPU/query budgets, alerts, recoverable backups and a timed rollback including a payment during the outage. |
+
+## Recommended implementation order
+
+1. Close containment tasks and resolve D1–D9 at their gates. Inventory real customer obligations, rights and deployment settings. Record approved retirements. Keep an independently servable maintenance page.
+2. Build the allowlisted shell, isolated environments, route manifest, CI, headers and redacted telemetry. Benchmark hashing and SSR. Prove Tebex identity, event and delivery contracts with approved test fixtures before freezing the schema.
+3. Implement versioned D1 schema, rights enforcement, repeatable migration rehearsal, catalogue and SSR. Use synthetic or sanitized data in preview and restricted staging for any necessary sensitive rehearsal.
+4. Deliver identity, recovery, role enforcement and audit. Then integrate checkout, ledger, reconciliation, delivery, refunds and library as one release gate. Finish admin, support and CMS parity. Defer new services until the existing store is stable.
+5. Agree recovery time and acceptable data loss with the owner. Rehearse a write freeze or final delta, drain pending work, snapshot database and object manifests, reconcile totals and record a cutover watermark. Use additive schema changes compatible with the previous build. Release only the reviewed artifact after owner approval. Monitor sign-in, error rates, payment lag, grants and downloads.
+6. On incorrect grants, reconciliation drift or failed critical smoke tests, pause checkout and affected writes. Restore the last compatible Worker and assets or maintenance mode for the first launch. Preserve webhook intake and reconcile from the watermark. [Worker rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) does not rewind D1, R2 or Tebex. Reserve database restore for corruption, preserve newer writes first, recover matching object versions and replay verified deltas before reopening. Retire legacy artifacts only after the agreed stability window and owner approval.
