@@ -5,7 +5,7 @@
 //   (top level)   production  → the existing Worker "fivemdepot" (deployed only by the Cloudflare
 //                               build after an owner-approved merge; never from an agent session)
 //   development   local only  → `npm run dev` (wrangler dev --env development); never deployed
-//   preview       isolated    → Worker "fivemdepot-preview" on workers.dev (`npm run deploy:preview`)
+//   preview       isolated    → Worker "fivemdepot-preview", unrouted until Access is ready
 //   previews      (block)     → settings for Worker Previews of "fivemdepot" (Workers Builds PR builds)
 //
 // No secrets in this file. Secrets: `wrangler secret put NAME [--env preview]`, locally `.dev.vars`.
@@ -85,11 +85,14 @@
     },
     "preview": {
       // Separate Worker (fivemdepot-preview): never shares production bindings, data or secrets.
-      "workers_dev": true,
+      // First provision without any public endpoint. See DEPLOYMENT_GUIDE.md.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "vars": {
         "ENVIRONMENT": "preview",
-        "LOG_LEVEL": "debug",
+        "LOG_LEVEL": "info",
         "SITE_ORIGIN": ""
       }
     }
