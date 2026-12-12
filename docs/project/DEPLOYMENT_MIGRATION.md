@@ -1,8 +1,8 @@
 # Deployment Migration: static-only build → Worker application build
 
 **Production hold (2026-12-13).** The live Worker responds to API requests but serves different
-assets from the verified build. The old copy command is one possible explanation. The owner must
-confirm the actual triggers, commands and deployed artifact. Follow the [deployment guide](DEPLOYMENT_GUIDE.md)
+assets from the verified build. The owner confirmed the target commands and main-only trigger.
+Verify the actual deployed artifact and logs. Follow the [deployment guide](DEPLOYMENT_GUIDE.md)
 and [recovery plan](ROLLBACK_PLAN.md) before any change.
 
 Last updated: 2026-12-13 · Applies from: Phase 2 foundation (`feat/phase2-foundation`)
@@ -68,9 +68,8 @@ Notes:
   `ENVIRONMENT=preview` and no production bindings. `build:preview` adds `X-Robots-Tag: noindex` to
   every static file. When D1/R2 arrive (Phase 3+), the `previews` block must point at the
   `-preview` databases and buckets before preview builds are enabled.
-- The separate preview **Worker** (`fivemdepot-preview`, `wrangler deploy --env preview`, on
-  workers.dev) is for agent/owner manual checks. It is a different Worker with its own vars, and
-  never shares production bindings or secrets.
+- The separate preview Worker `fivemdepot-preview` starts unrouted with version URLs off.
+  Keep its variables, data and secrets isolated from production.
 - **Do not** use `npx wrangler versions upload` as the preview command: Version URLs run with the
   production configuration and bindings.
 
@@ -82,10 +81,9 @@ Notes:
    (Wrangler also counts 8 folders and reports 83 entries) and bindings `ASSETS`,
    `CF_VERSION_METADATA`, `ENVIRONMENT ("production")`, `LOG_LEVEL ("info")`,
    `SITE_ORIGIN ("https://fivemdepot.com")`.
-3. After explicit approval, run `npm run deploy:preview` and check
-   `https://fivemdepot-preview.<your-subdomain>.workers.dev` page by page (PLT-1). This creates a
-   second free Worker on workers.dev. It touches neither DNS nor the production Worker.
-4. Change the build settings in section 3 in the dashboard and save.
+3. Follow the [staged preview procedure](DEPLOYMENT_GUIDE.md#4-isolated-verification).
+   Require approval and Access before exposing any preview URL. Verify PLT-1 page by page.
+4. Compare the dashboard to section 3 and resolve discrepancies with explicit approval.
 5. Only the owner merges after the release hold is lifted, CI passes and recovery is verified.
 6. Watch the build log: `build-assets: … verification passed`, then the deploy summary.
 

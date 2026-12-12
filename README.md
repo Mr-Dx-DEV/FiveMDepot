@@ -67,7 +67,7 @@ owner-approved merge to `main`.
 | Name | Where | Config | Notes |
 |---|---|---|---|
 | `development` | your machine | `env.development` | `wrangler dev` / tests only; never deployed; local D1 `DB` |
-| `preview` | `fivemdepot-preview` Worker on workers.dev | `env.preview` | separate Worker, own vars and (later) own D1/R2 |
+| `preview` | `fivemdepot-preview` initially unrouted | `env.preview` | [Approval and Access required before exposure](docs/project/DEPLOYMENT_GUIDE.md#4-isolated-verification) |
 | Previews | Worker Previews of `fivemdepot` | `previews` block | PR previews from Workers Builds, if enabled |
 | `production` | `fivemdepot` Worker, `fivemdepot.com` | top level | owner-approved merges only |
 

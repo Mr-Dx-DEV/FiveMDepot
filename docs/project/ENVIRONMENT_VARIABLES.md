@@ -18,7 +18,7 @@ value. New variables are added there with a schema when the code first needs the
 | Name | Kind | development | preview | production | Notes |
 |---|---|---|---|---|---|
 | `ENVIRONMENT` | var | `development` | `preview` | `production` | the proposed `APP_ENV`; not duplicated |
-| `LOG_LEVEL` | var | `debug` | `debug` | `info` | |
+| `LOG_LEVEL` | var | `debug` | `info` | `info` | |
 | `SITE_ORIGIN` | var | `http://localhost:8787` | empty | `https://fivemdepot.com` | the proposed `APP_URL`; required and https in production |
 
 Production has **no secrets** set today (`wrangler secret list --name fivemdepot` → `[]`).

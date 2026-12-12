@@ -14,14 +14,12 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
    (hosting panel, mailboxes, Cfx.re/Discord/Google). *(SECURITY_AUDIT C1)*
 2. **Check the production admin account.** If `database.sql` was ever imported into production,
    make sure the seeded admin's password was changed, or disable that account. *(C2)*
-3. **Check the Cloudflare deployment settings.** Cloudflare dashboard → Workers & Pages → the
-   project serving fivemdepot.com → Settings → Builds:
-   - Which repository and branch deploys to production (is it `main`?).
-   - Whether non-production branches create preview deployments.
-   - What build command and assets directory are configured.
-   Tell the agent what you find (no secrets). *(C5)*
+3. **Reconcile the deployed version with the confirmed Cloudflare settings.** The owner
+   confirmed main-only builds, non-production builds off and the expected commands.
+   Follow section J to verify the actual revision, build root, logs and asset directory
+   for the live deployment. Keep any evidence redacted. *(C5)*
 4. **Protect `main` on GitHub.** Require a pull request and review, block force pushes and deletion,
-   and require Windows verification once CI has run. Use owner review with zero mandatory peer
+   and require the successful Windows verification check. Use owner review with zero mandatory peer
    approvals while working solo. Verify effective rules. On 2026-12-13 GitHub reported
    no protection on `main`. Secret scanning and push protection were enabled. Keep both enabled.
 5. **Decide what the live site shows** until the new backend exists: leave it, or show a maintenance
@@ -52,9 +50,8 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
     `fivemdepot.com` on Cloudflare nameservers. Remote changes still need approval in the session.
 12a. (Optional) Sign in the Cloudflare Claude Code plugin's MCP connector, if you want the agent to
     read dashboard-only settings (build settings, custom domains). Not needed for local work.
-12b. The owner chose `develop` for daily work. Approve its creation from verified `main` and
-    the feature PR to `develop` separately. Keep non-production deployments off. See
-    [GIT_WORKFLOW](GIT_WORKFLOW.md).
+12b. `develop` is published for daily work. Keep non-production builds off in Cloudflare.
+    Apply GitHub protection following [GIT_WORKFLOW](GIT_WORKFLOW.md#owner-dashboard-steps).
 13. **Review the Workers plan** before Phase 4. Measure CPU for password hashing and rendering.
     Verify current pricing and obtain written approval before activating paid features. *(D2)*
 14. Local D1 is sufficient now. Defer remote dev D1 to the first data-backed preview and
@@ -79,15 +76,11 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
     (`GOOGLE_CLIENT_ID`, `DISCORD_CLIENT_ID`, `TURNSTILE_SITE_KEY`) can be plain vars. Command (PowerShell
     or CMD): `npx wrangler secret put NAME --env preview`, then paste the value at the prompt, never
     into chat.
-15a. **URGENT (found 2026-12-13): switch the Cloudflare build to the Worker application build.**
-    The Phase 2 code is already on `main` and live, but the build still uses the old copy step, so
-    production skips the allowlist build: `_headers`/`_redirects` are missing and the held-back
-    `images/products/*` and `images/articles/*` are served (INFRASTRUCTURE_STATUS §3). Record the current
-    build settings, domains and variable names privately. Verify the root and triggers. After
-    approval set `npm ci && npm run build` and the owner-controlled deploy command `npx wrangler deploy`.
-    Keep preview builds off. Follow [DEPLOYMENT_GUIDE](DEPLOYMENT_GUIDE.md) before any release.
-15b. (Optional) Allow a preview Worker: run `! npx wrangler login`, then `npm run deploy:preview`.
-    This creates the free `fivemdepot-preview` Worker on workers.dev for page-by-page checks (PLT-1).
+15a. **URGENT** Verify the last deployed artifact and contain unauthorized media (section J).
+    The owner confirmed main-only builds, `npm ci && npm run build` and `npx wrangler deploy`.
+    Do not rerun a production build to test this.
+15b. No preview has been deployed. Review [the isolated preview procedure](DEPLOYMENT_GUIDE.md#4-isolated-verification)
+    before approving creation, Access and endpoint activation.
 15c. **Verify Cloudflare Access and alternate hosts.** Record the intended protected hosts and
     paths, effective policies, exceptions and whether workers.dev or version URLs are enabled.
     Check both admin URL forms, privileged APIs and each preview host with signed-out and
@@ -155,3 +148,66 @@ or unredacted screenshots. Removing the seed affects future SQL imports only.
   Cloudflare build tokens, GitHub access and logs for unexpected use. Keep GitHub scanning on.
 - [ ] Confirm new access works, old access is revoked and logs are clean. Review historical
   copies and public media separately. History rewrite requires a separate decision.
+
+## J. Contain current exposure first
+
+Production remains on hold. The two sampled objects are listed in
+[HOSTED_VERIFICATION_REPORT](HOSTED_VERIFICATION_REPORT.md). Both the custom domain and the
+default Worker hostname served them. Treat every path under `/images/products/` and
+`/images/articles/` as held back pending per-file provenance review.
+
+1. **Owner, urgent.** In Cloudflare → Workers & Pages → `fivemdepot` → Access, review existing
+   applications and scopes. Preserve existing protection. For immediate full containment
+   during maintenance, choose **Protect this Worker behind Access → All traffic** with
+   an allow policy restricted to the owner's verified identity, a short session and no
+   bypass. Apply only if an approved free setup is available and a full-site sign-in wall
+   is acceptable. It affects customers and monitors too. Keep an authenticated admin
+   session open to test. Never weaken an existing stricter rule.
+2. To keep the public storefront reachable, protect the affected paths instead. In
+   Zero Trust → Access controls → Applications → Add an application → Self-hosted, use
+   the exact apex and each enabled alternate hostname with paths `images/products/*` and
+   `images/articles/*`. Restrict to approved reviewers. Cover `admin`, `admin/*` and
+   `admin.html` separately and restrict future privileged APIs. Do not assume an apex
+   rule covers workers.dev. If an alternate hostname cannot be protected by path, restrict
+   the entire alternate hostname or use the full containment option above. Check more
+   specific applications and remove conflicting bypasses only under explicit authorization.
+3. In the Worker → Settings → Domains & Routes, inventory custom domains, routes, workers.dev
+   and Version URLs. Preserve the observed Access challenge on version URLs. If the default
+   hostname is unnecessary, the owner can disable that route separately after reviewing
+   dependencies and aligning the production Wrangler setting in a future approved change.
+   Do not disable Cloudflare Access or change DNS.
+4. Verify Workers & Pages → `fivemdepot` → Settings → Build. Confirm repo, root, production
+   branch `main`, other branch builds off, build `npm ci && npm run build`, deploy
+   `npx wrangler deploy`. Review the **last successful build** for its commit, output,
+   path overrides and verification log. Current settings do not rebuild old assets.
+   Do not trigger a rebuild while the release hold is active.
+5. After containment or approved removal, use the zone's Caching → Configuration →
+   Purge Cache → Custom Purge → URL for the affected URLs and relevant cache-key variants.
+   A zone purge is insufficient evidence for workers.dev. Retest each hostname separately
+   from a signed-out browser and an allowed session. A protected request should challenge
+   or deny anonymously. After removal, even an authorized request must return 404.
+   Verify the exact files and inspect cache and Access logs. A directory 404 proves little.
+6. There are also 93 tracked files in these two directories. Review ownership and
+   repository distribution urgently. Site controls do not withdraw public Git copies.
+   Obtain approval before any repository visibility change, asset removal or historical
+   cleanup. No such change was made here.
+
+See [Worker Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/),
+[workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
+and [single-file purge](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-single-file/).
+
+## K. Rotation worksheet for the owner
+
+Use with section I. No rotation or revocation has been authorized. Record only the provider,
+affected system, remediation date and result. Never paste values or password-bearing diffs.
+
+| Evidence | Owner procedure | Closure test |
+|---|---|---|
+| Historical MariaDB password in `config.php`, including `3936662:13` and `7ae985e:23` | Identify active and retired hosts. In [Plesk](https://docs.plesk.com/en/customer-documentation/databases/managing-database-user-accounts/) → Websites & Domains → Databases → User Management, replace affected user credentials or retire the user. Update legitimate dependents through private configuration, rotate every reuse and end old DB sessions. | Confirm required app access, old grants revoked, stale connections closed and audit logs reviewed. |
+| Imported default administrator from historical `database.sql:290–295` | Check every legacy installation and restored copy in the private admin panel or phpMyAdmin. Identify the seed by its original ID and review every ADMIN, including unexpected promotions. Establish a verified recovery administrator first. Disable the seed, reset affected credentials, revoke persistent tokens and invalidate server-side PHP sessions for the affected installation. Use hosting support if sessions cannot be scoped safely. | Confirm stale cookies fail, the seed cannot sign in, legitimate administrators retain access, and role, order, export and download changes are reconciled. Never test a disclosed password on a live site. |
+| Browser-key candidate in `cdadfe1:index.html:1` and legacy webcard bundle | Google Cloud Console → Maps Platform → Credentials. Check ownership, metrics, API limits and allowed website referrers. Restrict, replace or retire affected keys after reviewing usage. [Google guidance](https://developers.google.com/maps/api-security-best-practices) | Confirm only intended sites and APIs work, review usage and billing, and revoke the previous key if replaced. |
+| Deployment notes `26a2fce:PLESK-DEPLOY.md:62–64` and old hosting configuration | Privately inventory FTP, hosting and application secrets. Use Plesk → FTP Access and the host's security console to rotate affected credentials and end old sessions. Invalidate old application signing sessions if the signing key was exposed. | Confirm retired identities and sessions are unusable, legitimate deployments work and no obsolete keys remain. |
+| Other historical integrations, exposure unconfirmed | Review Google Auth Platform → Clients, Discord Developer Portal → Applications → OAuth2, mail provider SMTP/app passwords and Lemon Squeezy → Settings → API and Webhooks. Rotate affected active secrets at their source and revoke unused credentials and grants. Coordinate webhook changes with reconciliation. | Check callbacks and provider logs without live charges. Revoke old grants and sessions, then verify retired access is disabled. No evidence requires rotating an unprovisioned Tebex secret. |
+
+Review GitHub Security → Secret scanning alerts and the Workers Builds token permissions.
+A clean alert list cannot establish revocation. Keep provider recovery codes outside the repository.

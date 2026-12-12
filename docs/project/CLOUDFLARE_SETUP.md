@@ -27,7 +27,7 @@ a task asks for an audit: `wrangler whoami`, `d1 list`, `r2 bucket list`, `kv na
 | Environment | What | Worker | D1 `DB` | R2 |
 |---|---|---|---|---|
 | `development` | local only, `npm run dev` | (none, local workerd) | local `fivemdepot-dev` (Miniflare, `.wrangler/state`) | not bound |
-| `preview` | manual checks, `npm run deploy:preview` | `fivemdepot-preview` on workers.dev (does not exist yet) | not bound (planned: remote `fivemdepot-dev`) | not bound |
+| `preview` | [approved manual checks only](DEPLOYMENT_GUIDE.md#4-isolated-verification) | `fivemdepot-preview` absent, initially unrouted pending Access | not bound (planned: remote `fivemdepot-dev`) | not bound |
 | `previews` block | Workers Builds PR previews of `fivemdepot` (off) | Previews of `fivemdepot` | not bound (planned: remote `fivemdepot-dev`) | not bound |
 | production (top level) | `fivemdepot.com` | `fivemdepot` | not bound (planned: `fivemdepot-db`) | not bound |
 
