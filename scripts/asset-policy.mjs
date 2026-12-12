@@ -7,21 +7,22 @@
 //   images/products/ (promotional media for products whose redistribution rights are unverified),
 //   images/articles/ (only referenced from database content; returns with the Phase 3 content work).
 
-/**
- * @typedef {{ dir: string, exts: string[], recursive: boolean }} DirRule
- * @typedef {{ files: string[] }} FileRule
- */
-
-/** @type {Array<DirRule | FileRule>} */
-export const ALLOW_RULES = [
-  { dir: '', exts: ['.html'], recursive: false }, // top-level pages (incl. 404.html and redirect stubs)
-  { files: ['favicon.svg', 'robots.txt'] },
-  { dir: 'css', exts: ['.css'], recursive: true },
-  { dir: 'js', exts: ['.js'], recursive: true },
-  { dir: 'admin', exts: ['.html', '.css', '.js'], recursive: true },
-  { dir: 'dashboard', exts: ['.html'], recursive: false },
-  { dir: 'images/store', exts: ['.svg'], recursive: true }, // own SVG artwork
-  { dir: 'images/photos', exts: ['.jpg', '.txt'], recursive: true }, // CC0 photos, see CREDITS.txt
+// Explicit paths: a new HTML page, admin script or photo requires review.
+// Product and article media remain excluded pending licence and provenance review.
+export const PUBLIC_FILES = [
+  '404.html', 'admin.html', 'auth.html', 'cart.html', 'category.html', 'checkout.html',
+  'documentation.html', 'free-assets.html', 'index.html', 'pricing.html', 'product.html',
+  'server-packs.html', 'shop.html', 'welcome.html', 'wishlist.html', 'favicon.svg', 'robots.txt',
+  'dashboard/admin.html', 'dashboard/buyer.html', 'admin/index.html', 'admin/app.css', 'admin/app.js',
+  ...['articles', 'dashboard', 'products', 'sales', 'site', 'taxonomy'].map((n) => `admin/pages/${n}.js`),
+  ...['design-system', 'hero', 'modern', 'pages', 'pricing', 'store'].map((n) => `css/${n}.css`),
+  ...['account', 'auth-scene', 'cart', 'category', 'checkout', 'home', 'pricing', 'product', 'server-packs', 'store']
+    .map((n) => `js/${n}.js`),
+  'images/store/hero-city.svg', 'images/photos/CREDITS.txt',
+  ...['clothing', 'default', 'free-assets', 'mlos-maps', 'scripts', 'server-packs', 'vehicles']
+    .map((n) => `images/store/cat-${n}.svg`),
+  ...['city-traffic', 'clothing', 'default', 'free-assets', 'hero-city', 'mlos-maps', 'police', 'scripts', 'server-packs', 'vehicles']
+    .flatMap((n) => [`images/photos/${n}.jpg`, `images/photos/${n}-640.jpg`]),
 ];
 
 /** Files the build generates itself (Workers static-assets control files). */
@@ -57,6 +58,8 @@ export const FORBIDDEN_PREFIXES = ['images/products/', 'images/articles/'];
 
 /** Content markers that indicate a credential or private config leaked into a public file. */
 export const SECRET_PATTERNS = [
+  /\b(?:DB_PASS(?:WORD)?|SESSION_SECRET|TURNSTILE_SECRET_KEY|EMAIL_API_KEY|CLOUDFLARE_API_(?:TOKEN|KEY)|TEBEX_(?:PRIVATE_KEY|WEBHOOK_SECRET|PUBLIC_TOKEN)|(?:GOOGLE|DISCORD)_CLIENT_SECRET)\b["']?\s*[:=]\s*["']?[^\s"',;}{]{6,}/i,
+  /\b(?:gh[pousr]_|github_pat_|AIza|AKIA)[\w-]{16,}/,
   /define\(\s*['"]DB_PASS['"]/,
   /\b(?:LEMONSQUEEZY|PADDLE|TEBEX|STRIPE|DISCORD|GOOGLE)_[A-Z_]*(?:SECRET|API_KEY|PRIVATE_KEY)\s*[=:]\s*['"]?[A-Za-z0-9_\-.]{12,}/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
@@ -75,19 +78,5 @@ export const MAX_FILE_COUNT = 20000; // Free plan per-version limit
  * @param {string} rel
  */
 export function isAllowed(rel) {
-  const slash = rel.lastIndexOf('/');
-  const dir = slash === -1 ? '' : rel.slice(0, slash);
-  const name = slash === -1 ? rel : rel.slice(slash + 1);
-  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')).toLowerCase() : '';
-  for (const rule of ALLOW_RULES) {
-    if ('files' in rule) {
-      if (rule.files.includes(rel)) return true;
-      continue;
-    }
-    const inDir = rule.recursive
-      ? rule.dir === '' || dir === rule.dir || dir.startsWith(rule.dir + '/')
-      : dir === rule.dir;
-    if (inDir && rule.exts.includes(ext)) return true;
-  }
-  return false;
+  return PUBLIC_FILES.includes(rel);
 }

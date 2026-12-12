@@ -1,15 +1,16 @@
 # Deployment Migration: static-only build → Worker application build
 
-Status: **prepared, not applied.** Nothing in this document has been done on Cloudflare. Every step
-is for the owner (agents have no Cloudflare access and must not deploy production).
+**Production hold (2026-12-13).** The live Worker responds to API requests but serves different
+assets from the verified build. The old copy command is one possible explanation. The owner must
+confirm the actual triggers, commands and deployed artifact. Follow the [deployment guide](DEPLOYMENT_GUIDE.md)
+and [recovery plan](ROLLBACK_PLAN.md) before any change.
 
 Last updated: 2026-12-13 · Applies from: Phase 2 foundation (`feat/phase2-foundation`)
 
 ## 1. Why this change is needed
 
-Today `fivemdepot.com` is served by a Cloudflare Worker named `fivemdepot` that serves **static
-assets only**, from the repository as it is (PROJECT_AUDIT, SECURITY_AUDIT C5). Its build settings
-live in the Cloudflare dashboard, not in the repository. The repository now contains:
+The Worker `fivemdepot` serves the apex. The dashboard build must produce the public artifact
+before Wrangler runs the repository's custom verification command. The repository contains:
 
 - `wrangler.jsonc`: the Worker configuration (entry `worker/src/index.ts`, assets from `dist/public`).
 - `npm run build`: builds `dist/public` **from an allowlist** and fails if any PHP, SQL, env,
@@ -17,17 +18,15 @@ live in the Cloudflare dashboard, not in the repository. The repository now cont
 - A TypeScript/Hono Worker that answers `/api/*` (health endpoint and a friendly 503 for the old PHP
   API paths). Everything else is served from static assets exactly as before.
 
-**Important:** once `wrangler.jsonc` is on the production branch, a Workers Builds run with the
-*old* settings reads it. It could fail (no `dist/public` until `npm run build` runs) or, worse, if
-the old settings point assets at the repository root, publish files that must stay private. **Update
-the build settings (section 3) before, or in the same step as, merging this branch.**
+Never set the asset root to the repository or bypass the verification command. Confirm
+the settings in section 3 before an approved release from `develop`.
 
 ## 2. Before you change anything (owner checklist)
 
-1. In the Cloudflare dashboard → **Workers & Pages → fivemdepot → Settings → Build**, record (or
-   screenshot) the current values: Git repository and production branch, build command, deploy
-   command, preview/non-production branch settings, root directory, build variables, API token.
-   Send them to the agent (MANUAL_SETUP A3). This is also the rollback record.
+1. In the Cloudflare dashboard → **Workers & Pages → fivemdepot → Settings → Build**, record the
+   Git repository, production branch, build and deploy commands, preview triggers and root directory
+   privately for rollback. Record variable names and token permissions only. Never copy token or
+   secret values. Share only redacted settings for MANUAL_SETUP A3.
 2. In **Settings → Domains & Routes**, record the custom domains and routes (expected:
    `fivemdepot.com`, maybe `www.fivemdepot.com`). The new `wrangler.jsonc` declares **no** routes
    or custom domains, so Wrangler leaves dashboard-managed ones in place. Section 5 verifies this.
@@ -57,8 +56,8 @@ Previews: <https://developers.cloudflare.com/workers/previews/>.
 
 Notes:
 
-- `npm ci` installs exactly what `package-lock.json` records, so builds are reproducible. Workers
-  Builds also uses the Wrangler version pinned in `package.json` (4.173.1).
+- `npm ci` installs the versions in `package-lock.json`, including Wrangler 4.173.1.
+  `package.json` allows compatible updates. Review lockfile changes before merging.
 - `npm run build` exits non-zero if the asset verification finds anything not allowed. A failing
   build never deploys, which is intended.
 - `npm test` is **not** part of the Cloudflare build: tests start local workerd and are better run
@@ -77,17 +76,17 @@ Notes:
 
 ## 4. Applying the change (owner, in this order)
 
-1. Review and approve the Phase 2 pull request (do not merge yet).
+1. Verify the approved candidate on `develop`. Prepare a separate release PR targeting `main`.
 2. Optional dry run, on your machine, at the PR's commit: `npm ci && npm run build && npx wrangler deploy --dry-run`.
    This bundles and lists assets and bindings without uploading. Expected: about 75 asset files
    (Wrangler also counts 8 folders and reports 83 entries) and bindings `ASSETS`,
    `CF_VERSION_METADATA`, `ENVIRONMENT ("production")`, `LOG_LEVEL ("info")`,
    `SITE_ORIGIN ("https://fivemdepot.com")`.
-3. Optional preview: `! npx wrangler login`, then `npm run deploy:preview`, and check
+3. After explicit approval, run `npm run deploy:preview` and check
    `https://fivemdepot-preview.<your-subdomain>.workers.dev` page by page (PLT-1). This creates a
    second free Worker on workers.dev. It touches neither DNS nor the production Worker.
 4. Change the build settings in section 3 in the dashboard and save.
-5. Merge the PR into `main`. Workers Builds runs the new build and deploy commands.
+5. Only the owner merges after the release hold is lifted, CI passes and recovery is verified.
 6. Watch the build log: `build-assets: … verification passed`, then the deploy summary.
 
 ## 5. Verify after the first deploy
@@ -112,10 +111,13 @@ tokens in them).
 
 ## 6. Rollback
 
-- Fastest: dashboard → fivemdepot → **Deployments** → pick the last static-only deployment →
-  **Rollback**. This restores the previous Worker version and assets instantly. Build settings
-  are not changed by a rollback.
-- Then restore the build settings recorded in step 2.1, or revert the merge on `main` through a PR.
+- In the dashboard, open fivemdepot → **Deployments** and select **Rollback** only for a version
+  verified to exclude held-back media and work with current bindings and data. Use an approved
+  maintenance build if no such version exists. Allow for propagation and recheck pages and assets.
+  [Worker rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+  leaves build settings, D1 data and R2 objects unchanged.
+- Keep the verified allowlist build in place. Review any settings change before re-enabling
+  builds. Revert a faulty merge through a reviewed PR where needed.
 - CLI equivalent (owner only): `npx wrangler rollback`.
 
 ## 7. Behaviour changes users may notice

@@ -90,6 +90,39 @@ describe('static site served from Workers assets', () => {
 });
 
 describe('Worker routes take precedence on /api/*', () => {
+  it('keeps dashboard deep links and denies indexing on private shells', async () => {
+    for (const path of ['/dashboard', '/dashboard/']) {
+      const res = await get(path + '?tab=orders');
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toMatch(/\/dashboard\/buyer\?tab=orders$/);
+    }
+    for (const path of ['/dashboard/buyer', '/admin', '/admin/', '/auth', '/checkout']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('x-robots-tag'), path).toContain('noindex');
+    }
+  });
+
+  it('returns JSON errors for the API root, unknown routes and unavailable identity endpoints', async () => {
+    for (const [path, status] of [['/api', 404], ['/api/v2/admin', 404], ['/api/v1.php?r=auth/me', 503],
+      ['/api/store.php?r=home', 503]] as const) {
+      const res = await get(path, { headers: { 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' } });
+      expect(res.status, path).toBe(status);
+      expect(res.headers.get('content-type')).toContain('application/json');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('set-cookie')).toBeNull();
+      expect(await res.json()).toMatchObject({ error: { code: status } });
+    }
+  });
+
+  it('denies real held-back media, migration files and private paths', async () => {
+    for (const path of ['/images/articles/account-and-security.webp', '/images/products/cayo-perico-bridge-1.webp',
+      '/worker/migrations/0001_platform.sql', '/.dev.vars', '/.env', '/uploads/files/test.zip',
+      '/.git/config', '/config.local.php', '/asset-manifest.json', '/.github/workflows/ci.yml']) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+
   it('serves the health endpoint', async () => {
     const res = await get('/api/health');
     expect(res.status).toBe(200);

@@ -17,8 +17,11 @@
     "test": "npm run build && vitest run",
     "test:unit": "vitest run --project workers",
     "test:integration": "npm run build && vitest run --project node",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings worker/worker-configuration.d.ts",
+    "cf-typegen": "npm run build && wrangler types --env-interface CloudflareBindings worker/worker-configuration.d.ts",
     "check": "npm run typecheck && npm run lint && npm test",
+    "db:migrate:local": "wrangler d1 migrations apply fivemdepot-dev --local --env development",
+    "db:migrations:list:local": "wrangler d1 migrations list fivemdepot-dev --local --env development",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run --outdir dist/worker-dry-run",
     "deploy:preview": "npm run build:preview && wrangler deploy --env preview"
   },
   "dependencies": {

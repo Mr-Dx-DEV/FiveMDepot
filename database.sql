@@ -287,12 +287,7 @@ CREATE TABLE `activity_log` (
   KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ============================================
--- Seed Data — Default Admin User
--- Password: Admin@123 (CHANGE IMMEDIATELY!)
--- ============================================
-INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`) VALUES
-('a0000000-0000-0000-0000-000000000001', 'Admin', 'admin@fivemdepot.com', '$2y$10$epncPeSKPFsMmd3qcH7fCOF4iV6.w7XtPEyIgFCGeaqOsmsVQRob.', 'ADMIN');
+-- No shared administrator. Provision privileged identities separately.
 
 -- ============================================
 -- Seed Data — Default Categories

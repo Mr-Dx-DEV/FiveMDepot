@@ -18,6 +18,8 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 export interface Bindings {
   ASSETS: Fetcher;
   CF_VERSION_METADATA?: WorkerVersionMetadata;
+  /** D1. Bound only in the local "development" environment until the remote databases exist. */
+  DB?: D1Database;
   ENVIRONMENT?: unknown;
   LOG_LEVEL?: unknown;
   SITE_ORIGIN?: unknown;

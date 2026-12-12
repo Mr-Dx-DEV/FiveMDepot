@@ -1,5 +1,25 @@
 # Secrets
 config.local.php
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.dump
+*.bak
+*.sql.gz
+*.sql.zip
+backups/
+exports/
+# New SQL belongs only in versioned migration directories.
+*.sql
+!/database.sql
+!/migrations/*.sql
+!/worker/migrations/*.sql
 # User uploads
 uploads/*
 !uploads/.htaccess

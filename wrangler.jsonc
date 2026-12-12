@@ -9,6 +9,13 @@
 //   previews      (block)     → settings for Worker Previews of "fivemdepot" (Workers Builds PR builds)
 //
 // No secrets in this file. Secrets: `wrangler secret put NAME [--env preview]`, locally `.dev.vars`.
+//
+// Storage bindings (docs/project/CLOUDFLARE_SETUP.md):
+//   D1 "DB"  development: local only (below). preview/previews/production: NOT bound yet. Add them
+//            only with the real database_id from `wrangler d1 create` (owner-approved). Never add a
+//            top-level d1_databases entry without database_id: main auto-deploys, and Wrangler
+//            would auto-provision a database on that deploy.
+//   R2       not bound yet (Phase 6; R2 is not enabled on the account).
 // No routes or custom domains are declared here on purpose: production DNS / custom domains stay as
 // configured in the Cloudflare dashboard (see docs/project/DEPLOYMENT_MIGRATION.md).
 {
@@ -17,6 +24,12 @@
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-12-08",
 
+  // Fail closed if the hosted build supplied a stale or unreviewed static tree.
+  "build": {
+    "command": "node scripts/verify-assets.mjs dist/public",
+    "watch_dir": "worker/src"
+  },
+
   // Static site: built from an allowlist by scripts/build-assets.mjs (never the repo root).
   "assets": {
     "directory": "./dist/public",
@@ -24,7 +37,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // Only dynamic paths reach the Worker; ordinary static files are served without invoking it.
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api", "/api/*"]
   },
 
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
@@ -58,7 +71,17 @@
         "ENVIRONMENT": "development",
         "LOG_LEVEL": "debug",
         "SITE_ORIGIN": "http://localhost:8787"
-      }
+      },
+      // Local D1 only (Miniflare, stored under .wrangler/state). No database_id on purpose: this
+      // environment is never deployed, and a deploy of a D1 binding without database_id would
+      // auto-create a remote database. Apply migrations: `npm run db:migrate:local`.
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "fivemdepot-dev",
+          "migrations_dir": "worker/migrations"
+        }
+      ]
     },
     "preview": {
       // Separate Worker (fivemdepot-preview): never shares production bindings, data or secrets.

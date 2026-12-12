@@ -20,9 +20,10 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
    - Whether non-production branches create preview deployments.
    - What build command and assets directory are configured.
    Tell the agent what you find (no secrets). *(C5)*
-4. **Protect `main` on GitHub.** Settings → Branches → add a rule for `main`: require a pull request,
-   block force pushes. Also Settings → Code security → enable **secret scanning** and **push
-   protection**.
+4. **Protect `main` on GitHub.** Require a pull request and review, block force pushes and deletion,
+   and require Windows verification once CI has run. Use owner review with zero mandatory peer
+   approvals while working solo. Verify effective rules. On 2026-12-13 GitHub reported
+   no protection on `main`. Secret scanning and push protection were enabled. Keep both enabled.
 5. **Decide what the live site shows** until the new backend exists: leave it, or show a maintenance
    / "store reopening" notice. *(Decision D8)*
 6. **Catalogue rights review.** For each of the 24 products, record whether you created it or hold
@@ -47,27 +48,52 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 
 ## C. Cloudflare (Phase 2–6)
 
-12. Confirm which Cloudflare account and zone own fivemdepot.com, and give the agent's tooling
-    access as you see fit. **Wrangler login happens on your machine:** run `! npx wrangler login`
-    in this session when asked.
-13. **Approve the Workers Paid plan** (needed for CPU-heavy work such as password hashing and server
-    rendering) before Phase 4. Confirm the current price on Cloudflare's pricing page. *(D2)*
-14. Create resources when the agent asks, or approve the agent creating them with your
-    wrangler login:
-    - D1 databases: `fivemdepot-preview`, `fivemdepot-prod`
-    - R2 buckets: `fivemdepot-files-preview`, `fivemdepot-files-prod` (private)
+12. ✅ (2026-12-13) Wrangler OAuth login works on the owner's machine; one account, zone
+    `fivemdepot.com` on Cloudflare nameservers. Remote changes still need approval in the session.
+12a. (Optional) Sign in the Cloudflare Claude Code plugin's MCP connector, if you want the agent to
+    read dashboard-only settings (build settings, custom domains). Not needed for local work.
+12b. The owner chose `develop` for daily work. Approve its creation from verified `main` and
+    the feature PR to `develop` separately. Keep non-production deployments off. See
+    [GIT_WORKFLOW](GIT_WORKFLOW.md).
+13. **Review the Workers plan** before Phase 4. Measure CPU for password hashing and rendering.
+    Verify current pricing and obtain written approval before activating paid features. *(D2)*
+14. Local D1 is sufficient now. Defer remote dev D1 to the first data-backed preview and
+    production D1 to cutover. Approve each separately before using your
+    wrangler login (names confirmed 2026-12-13; commands in [CLOUDFLARE_SETUP](CLOUDFLARE_SETUP.md) §3–4):
+    - D1 databases: `fivemdepot-dev` (preview/dev), `fivemdepot-db` (production). Wrangler login
+      already works, so approving in the session is enough for the agent to run `wrangler d1 create`.
+    - R2 buckets (Phase 6): `fivemdepot-private`, `fivemdepot-public`, optional `fivemdepot-backups`;
+      recommended preview copies `fivemdepot-private-dev`, `fivemdepot-public-dev`. All private,
+      r2.dev public access off.
     - (optional) Turnstile site + secret key (free)
-15. Set Worker secrets (per environment), when the matching phase arrives:
-    `SESSION_SECRET`, `TEBEX_PUBLIC_TOKEN`, `TEBEX_PRIVATE_KEY`, `TEBEX_WEBHOOK_SECRET`,
-    `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET`,
-    `EMAIL_API_KEY`, `TURNSTILE_SECRET`.
-15a. **Switch the Cloudflare build to the Worker application build** (Phase 2): record the current
-    build settings, domains and variables, then set the build command `npm ci && npm run build` and
-    the deploy command `npx wrangler deploy`, and keep preview builds off for now. Do this before,
-    or together with, merging the Phase 2 PR. Full steps, verification and rollback:
-    [DEPLOYMENT_MIGRATION](DEPLOYMENT_MIGRATION.md).
+14b. **Enable R2** (only when Phase 6 starts; not needed now). Dashboard → **Storage & databases →
+    R2 object storage** → **Get started / Purchase R2**. The dashboard may ask for a payment method
+    even though usage within the free allowance is not charged. If it asks for a payment method or a
+    subscription, decide first (decision D2 / AGENTS.md §2.5); the agent will not do this step.
+    Then tell the agent, and it can create the buckets with your approval. Do **not** enable public
+    access (r2.dev or custom domain) on the private bucket.
+15. Set Worker secrets (per environment), when the matching phase arrives. Full table:
+    [ENVIRONMENT_VARIABLES](ENVIRONMENT_VARIABLES.md). Secrets: `SESSION_SECRET`,
+    `TEBEX_PUBLIC_TOKEN`, `TEBEX_PRIVATE_KEY`, `TEBEX_WEBHOOK_SECRET`, `GOOGLE_CLIENT_SECRET`,
+    `DISCORD_CLIENT_SECRET`, `EMAIL_API_KEY`, `TURNSTILE_SECRET_KEY`. Public IDs
+    (`GOOGLE_CLIENT_ID`, `DISCORD_CLIENT_ID`, `TURNSTILE_SITE_KEY`) can be plain vars. Command (PowerShell
+    or CMD): `npx wrangler secret put NAME --env preview`, then paste the value at the prompt, never
+    into chat.
+15a. **URGENT (found 2026-12-13): switch the Cloudflare build to the Worker application build.**
+    The Phase 2 code is already on `main` and live, but the build still uses the old copy step, so
+    production skips the allowlist build: `_headers`/`_redirects` are missing and the held-back
+    `images/products/*` and `images/articles/*` are served (INFRASTRUCTURE_STATUS §3). Record the current
+    build settings, domains and variable names privately. Verify the root and triggers. After
+    approval set `npm ci && npm run build` and the owner-controlled deploy command `npx wrangler deploy`.
+    Keep preview builds off. Follow [DEPLOYMENT_GUIDE](DEPLOYMENT_GUIDE.md) before any release.
 15b. (Optional) Allow a preview Worker: run `! npx wrangler login`, then `npm run deploy:preview`.
     This creates the free `fivemdepot-preview` Worker on workers.dev for page-by-page checks (PLT-1).
+15c. **Verify Cloudflare Access and alternate hosts.** Record the intended protected hosts and
+    paths, effective policies, exceptions and whether workers.dev or version URLs are enabled.
+    Check both admin URL forms, privileged APIs and each preview host with signed-out and
+    authorized sessions. Keep sensitive data off previews until verified. Share redacted results only.
+15d. Before opening writes, rehearse rollback outside production with a compatible, rights-cleared
+    build, a database restore and reconciliation of newer writes. Record recovery time and data loss.
 
 ## D. Tebex (Phase 5)
 
@@ -109,3 +135,23 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 28. Add Google Search Console for fivemdepot.com and submit `/sitemap.xml`.
 29. Review the legal pages (terms, privacy, refunds) for the Tebex model and your jurisdiction.
 30. Confirm the spend/billing alerts in Cloudflare (and Tebex payouts).
+
+## I. Credential containment checklist (owner only)
+
+Record only completion dates, affected systems and evidence of revocation. Never send values
+or unredacted screenshots. Removing the seed affects future SQL imports only.
+
+- [ ] Inventory current and former MariaDB/Plesk hosts and any reused passwords. Rotate affected
+  DB credentials and all reuse, update dependent services, revoke old access and review activity.
+  Include any still-valid connection details in historical deployment guides.
+- [ ] Disable imported seed administrators, revoke sessions, review role changes, orders, exports
+  and download destinations. Bootstrap a verified administrator privately and enable MFA.
+- [ ] Review historical Google Maps browser key ownership, allowed sites, API restrictions,
+  quotas and usage. Restrict or replace affected keys, revoke stale keys and check billing.
+- [ ] Inventory old Google/Discord client secrets, SMTP, FTP, payment API keys and webhook
+  secrets. Revoke retired access or rotate active credentials at the provider. Coordinate
+  webhook changes with delivery checks. These are review targets, not confirmed leaks.
+- [ ] Separate environments. Use Worker secrets and ignored test-only local files. Review
+  Cloudflare build tokens, GitHub access and logs for unexpected use. Keep GitHub scanning on.
+- [ ] Confirm new access works, old access is revoked and logs are clean. Review historical
+  copies and public media separately. History rewrite requires a separate decision.

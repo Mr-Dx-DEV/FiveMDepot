@@ -2,22 +2,29 @@
 #
 # Copy to `.dev.vars` (git-ignored) only if you need to override something locally. Wrangler loads
 # `.dev.vars` (or `.dev.vars.development`) on top of the "development" vars in wrangler.jsonc.
-# Never put production values here. Never commit `.dev.vars`.
+# Never put production values here. Never commit `.dev.vars`. Never paste real values into chat.
 #
-# Non-secret settings (already set in wrangler.jsonc env.development; override only if needed)
-# ENVIRONMENT=development          # development | preview | production
+# Full list, phases and where each value is set: docs/project/ENVIRONMENT_VARIABLES.md
+#
+# ── Used today (already set in wrangler.jsonc env.development; override only if needed) ──────────
+# ENVIRONMENT=development          # development | preview | production   (the "APP_ENV")
 # LOG_LEVEL=debug                  # debug | info | warn | error
-# SITE_ORIGIN=http://localhost:8787
+# SITE_ORIGIN=http://localhost:8787  # canonical origin, no path          (the "APP_URL")
 #
-# Secrets used by later phases (names only; set real values with `wrangler secret put NAME --env preview`
-# for the preview Worker, and locally here with throwaway test values):
-# SESSION_SECRET=
-# TEBEX_PUBLIC_TOKEN=
-# TEBEX_PRIVATE_KEY=
-# TEBEX_WEBHOOK_SECRET=
-# GOOGLE_CLIENT_ID=
-# GOOGLE_CLIENT_SECRET=
-# DISCORD_CLIENT_ID=
-# DISCORD_CLIENT_SECRET=
-# EMAIL_API_KEY=
-# TURNSTILE_SECRET=
+# Nothing below is read by the code yet. Local development needs none of it, and payment
+# credentials stay unset until Phase 5. Use throwaway test values locally, never production ones.
+#
+# ── Phase 4: identity ──────────────────────────────────────────────────────────────────────────
+# SESSION_SECRET=                  # secret: 32+ random bytes (HMAC key for CSRF/IP hashing)
+# GOOGLE_CLIENT_ID=                # var (not secret)
+# GOOGLE_CLIENT_SECRET=            # secret
+# DISCORD_CLIENT_ID=               # var (not secret)
+# DISCORD_CLIENT_SECRET=           # secret
+# TURNSTILE_SITE_KEY=              # var (public). Local test key: 1x00000000000000000000AA
+# TURNSTILE_SECRET_KEY=            # secret. Local test key: 1x0000000000000000000000000000000AA
+# EMAIL_API_KEY=                   # secret (provider chosen in decision D6)
+#
+# ── Phase 5: Tebex (FiveM checkout) ────────────────────────────────────────────────────────────
+# TEBEX_PUBLIC_TOKEN=              # var-like (Headless public token), kept as a secret for simplicity
+# TEBEX_PRIVATE_KEY=               # secret
+# TEBEX_WEBHOOK_SECRET=            # secret

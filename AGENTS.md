@@ -21,8 +21,9 @@ Read these before starting any task:
 
 1. **Never deploy to production** and never run `wrangler deploy` against the production
    environment. Preview deployments only, and only when the task asks for one.
-2. **Never push to `main`** or force-push any shared branch. Work on a feature branch and open a PR.
-   Assume pushes to `main` may auto-deploy.
+2. **Never push to `main`** or force-push any shared branch. Work on `develop` by default after
+   it is created with owner approval. Use temporary `feat/*` branches only when needed.
+   Treat every merge to `main` as a production release.
 3. **Never commit, print or transmit secrets** (API keys, tokens, passwords, webhook secrets, DB
    dumps). Secrets live in Worker secrets or a git-ignored `.dev.vars`. If you find a secret, report
    its location, never its value.
@@ -46,11 +47,13 @@ Read these before starting any task:
 ## 3. Workflow
 
 1. Pick the next unchecked item in `TASK_TRACKER.md` that belongs to the current approved phase.
-2. Create a branch: `feat/<phase>-<short-name>`, `fix/<short-name>` or `docs/<short-name>`.
-3. Make small, reviewable commits. Each commit builds and passes tests.
-4. Update `TASK_TRACKER.md` (and the parity checklist IDs) in the same PR.
-5. Open a PR describing: what changed, how it was verified, parity IDs covered, any manual steps
-   added to MANUAL_SETUP, and any risks.
+2. Follow [GIT_WORKFLOW](docs/project/GIT_WORKFLOW.md). Preserve existing edits and stay on
+   the current branch during initial remediation. Never create a branch automatically.
+3. Commit only on owner request. Keep changes reviewable and tested. Get approval before
+   publishing a branch, opening a PR, merging, deleting branches or changing remote settings.
+4. Update `TASK_TRACKER.md` and relevant parity IDs with the work.
+5. Optional feature PRs target `develop`. Release PRs go from `develop` to `main` with verification,
+   parity IDs, manual steps, known risks and a verified rollback target. Only the owner releases.
 6. Stop at phase boundaries and wait for owner approval.
 
 ## 4. Code standards (new Worker code)
@@ -66,6 +69,10 @@ Read these before starting any task:
   integer cents and times as ISO-8601 UTC.
 - Schema changes only through `wrangler d1 migrations` files (`worker/migrations/NNNN_name.sql`).
   Never edit an applied migration.
+- D1/R2/KV bindings in `wrangler.jsonc`: never add one without its real resource ID/name to a
+  deployable environment (top level, `preview`, `previews`). Wrangler 4 auto-creates missing
+  resources on deploy, and `main` auto-deploys. Local-only bindings go in `env.development`.
+  Never invent IDs. See `docs/project/CLOUDFLARE_SETUP.md`.
 - Auth: hashed session tokens, `__Host-` cookies, CSRF header + Origin check on every non-GET, role
   checks in middleware, an audit log entry for every admin write.
 - Webhooks: verify the signature on the raw body, check the source IP where the provider documents
@@ -88,7 +95,8 @@ Read these before starting any task:
 - Required before every PR: `npm run typecheck`, `npm run lint`, `npm test` (or `npm run check`).
 - Security-relevant changes need tests for the failure paths (unauthenticated, wrong role, bad
   CSRF, bad signature, replayed webhook).
-- A new public file type or folder means changing `scripts/asset-policy.mjs` **and** its tests.
+- Each new public file needs review in `scripts/asset-policy.mjs` **and** its tests.
+  Keep the Wrangler verification command enabled. Build before verifying or bundling.
   Never widen the allowlist to the repository root.
 
 ## 6. Commands
@@ -104,9 +112,22 @@ npm run lint
 npm test               # build, then all Vitest projects
 npm run check          # typecheck + lint + test
 npm run cf-typegen     # regenerate worker/worker-configuration.d.ts after editing wrangler.jsonc
-npx wrangler d1 migrations apply <db> --local          # local only (from Phase 3)
+npm run db:migrate:local          # apply worker/migrations to the local D1 (fivemdepot-dev)
+npm run db:migrations:list:local  # applied / pending local migrations
+npm run deploy:dry-run # production config dry run (no upload); agents use --env preview instead
 npm run deploy:preview # preview Worker only, and only when the task asks for a preview
 ```
+
+Development platform: Windows 11 with PowerShell or CMD (no WSL required). Scripts must work in
+both; use Node scripts rather than shell-specific syntax in `package.json`.
+
+Cloudflare access: the owner's Wrangler OAuth login works on this machine. Read-only commands
+(`whoami`, `d1 list`, `r2 bucket list`, `deployments list`, `versions list|view`, `secret list`)
+are allowed when a task asks for an audit. Creating, changing or deleting any remote resource,
+secret, route, domain, build setting or deployment needs the owner's approval in the session.
+Resource names: D1 `fivemdepot-dev` (dev/preview) and `fivemdepot-db` (production); R2
+`fivemdepot-private`, `fivemdepot-public`, `fivemdepot-backups` (Phase 6). Never run remote D1
+migrations against `fivemdepot-db`.
 
 There is deliberately **no** production deploy script. Production deploys are done by the owner, or
 by Cloudflare Workers Builds after an owner-approved merge (see `docs/project/DEPLOYMENT_MIGRATION.md`).
@@ -118,7 +139,8 @@ by Cloudflare Workers Builds after an owner-approved merge (see `docs/project/DE
   `sitemap.php`, `404.php`, `config*.php`.
   The HTML/JS/CSS/images are **also the live static assets** and may be edited for the migration
   when a task requires it.
-- New platform (Phase 2): `worker/src/` (Hono app: `app.ts`, `routes/`, `lib/`), `worker/test/`,
+- New platform (Phase 2): `worker/src/` (Hono app: `app.ts`, `routes/`, `lib/`), `worker/migrations/`
+  (D1), `worker/test/`,
   `scripts/` (static build + verification), `wrangler.jsonc`, `package.json`, `tsconfig*.json`,
   `vitest.config.ts`, `eslint.config.mjs`. Build output `dist/` is generated and git-ignored.
 - Project docs: `docs/project/`.
