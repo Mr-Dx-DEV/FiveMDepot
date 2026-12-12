@@ -79,25 +79,37 @@ Read these before starting any task:
 
 ## 5. Testing
 
-- Vitest with `@cloudflare/vitest-pool-workers` for Worker code. Unit-test domain rules, and run
-  integration tests against local D1/R2 via Miniflare.
-- Required before every PR: `npm run typecheck`, `npm run lint`, `npm test`.
+- Vitest with `@cloudflare/vitest-plugin` (the successor of `@cloudflare/vitest-pool-workers`) for
+  Worker code, configured in `vitest.config.ts` with two projects:
+  - `workers` (`worker/test/workers/`): unit and Worker integration tests inside workerd, using the
+    local-only `development` environment from `wrangler.jsonc`. Later: local D1/R2 via Miniflare.
+  - `node` (`worker/test/node/`): build-artifact checks (allowlist, secret scan, manifest) and
+    end-to-end tests of the Worker plus static assets through wrangler's `unstable_startWorker`.
+- Required before every PR: `npm run typecheck`, `npm run lint`, `npm test` (or `npm run check`).
 - Security-relevant changes need tests for the failure paths (unauthenticated, wrong role, bad
   CSRF, bad signature, replayed webhook).
+- A new public file type or folder means changing `scripts/asset-policy.mjs` **and** its tests.
+  Never widen the allowlist to the repository root.
 
-## 6. Commands (available from Phase 2)
+## 6. Commands
+
+Node >= 22.19.0 (Wrangler 4 requirement; `.node-version` = 22).
 
 ```
-npm install
-npm run dev            # wrangler dev (local D1/R2)
-npm run typecheck
+npm ci                 # install exactly what package-lock.json records
+npm run build          # dist/public from the allowlist + verification (fails on any leak)
+npm run dev            # build, then wrangler dev --env development (local only, http://localhost:8787)
+npm run typecheck      # tsc for the Worker and for Node-side scripts/tests
 npm run lint
-npm test
-npx wrangler d1 migrations apply <db> --local          # local only
-npx wrangler deploy --env preview                       # only when the task asks for a preview
+npm test               # build, then all Vitest projects
+npm run check          # typecheck + lint + test
+npm run cf-typegen     # regenerate worker/worker-configuration.d.ts after editing wrangler.jsonc
+npx wrangler d1 migrations apply <db> --local          # local only (from Phase 3)
+npm run deploy:preview # preview Worker only, and only when the task asks for a preview
 ```
 
-Production deploys are done by the owner, or by CI after an owner-approved merge.
+There is deliberately **no** production deploy script. Production deploys are done by the owner, or
+by Cloudflare Workers Builds after an owner-approved merge (see `docs/project/DEPLOYMENT_MIGRATION.md`).
 
 ## 7. Repository map
 
@@ -106,5 +118,7 @@ Production deploys are done by the owner, or by CI after an owner-approved merge
   `sitemap.php`, `404.php`, `config*.php`.
   The HTML/JS/CSS/images are **also the live static assets** and may be edited for the migration
   when a task requires it.
-- New platform: `worker/`, `wrangler.jsonc`, `package.json` (created in Phase 2).
+- New platform (Phase 2): `worker/src/` (Hono app: `app.ts`, `routes/`, `lib/`), `worker/test/`,
+  `scripts/` (static build + verification), `wrangler.jsonc`, `package.json`, `tsconfig*.json`,
+  `vitest.config.ts`, `eslint.config.mjs`. Build output `dist/` is generated and git-ignored.
 - Project docs: `docs/project/`.

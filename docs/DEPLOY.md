@@ -1,3 +1,7 @@
+> **Moving to Cloudflare Workers.** The site is being migrated to a Cloudflare Worker. For the
+> new build and deployment see [`docs/project/DEPLOYMENT_MIGRATION.md`](project/DEPLOYMENT_MIGRATION.md)
+> and [`README.md`](../README.md). The Plesk steps below are **legacy** and kept as reference.
+
 # Deploying FiveMDepot (Plesk)
 
 1. **Back up** the database (phpMyAdmin → Export) and the current site files.

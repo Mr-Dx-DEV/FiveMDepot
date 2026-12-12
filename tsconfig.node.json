@@ -1,0 +1,19 @@
+{
+  // Node-side code: Vitest config, build scripts (JS, type-checked via checkJs) and integration tests
+  // that start the Worker with wrangler's unstable_startWorker.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowJs": true,
+    "checkJs": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["vitest.config.ts", "eslint.config.mjs", "scripts/**/*.mjs", "worker/test/node/**/*.ts"]
+}

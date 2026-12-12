@@ -61,6 +61,13 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
     `SESSION_SECRET`, `TEBEX_PUBLIC_TOKEN`, `TEBEX_PRIVATE_KEY`, `TEBEX_WEBHOOK_SECRET`,
     `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET`,
     `EMAIL_API_KEY`, `TURNSTILE_SECRET`.
+15a. **Switch the Cloudflare build to the Worker application build** (Phase 2): record the current
+    build settings, domains and variables, then set the build command `npm ci && npm run build` and
+    the deploy command `npx wrangler deploy`, and keep preview builds off for now. Do this before,
+    or together with, merging the Phase 2 PR. Full steps, verification and rollback:
+    [DEPLOYMENT_MIGRATION](DEPLOYMENT_MIGRATION.md).
+15b. (Optional) Allow a preview Worker: run `! npx wrangler login`, then `npm run deploy:preview`.
+    This creates the free `fivemdepot-preview` Worker on workers.dev for page-by-page checks (PLT-1).
 
 ## D. Tebex (Phase 5)
 

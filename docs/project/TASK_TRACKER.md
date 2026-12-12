@@ -31,15 +31,22 @@ Last updated: 2026-12-13
 - [ ] (if D8 = notice) Static maintenance banner on the live site via preview → owner-approved deploy
 
 ## Phase 2: Foundation (no behaviour change)
-- [ ] `package.json` (wrangler, hono, typescript, vitest, @cloudflare/vitest-pool-workers, zod), `tsconfig.json`
-- [ ] `wrangler.jsonc`: assets (existing files), environments (preview/production), compatibility date
-- [ ] Asset exclusions so repo-only files are never served + test (PLT-4)
-- [ ] Hono app: error envelope, security headers middleware (PLT-6), routing parity with `.htaccess` (PLT-2, PLT-3, PLT-5)
-- [ ] 301 redirects for legacy stubs (PLT-7)
-- [ ] `.dev.vars.example`; `.gitignore` additions (`.dev.vars`, `.wrangler/`, `node_modules/`)
+Branch `feat/phase2-foundation`. Verified locally (`npm run check`); **not yet on preview**, so the
+items stay `[~]` until checked there (status rule above).
+- [~] `package.json` + `package-lock.json` (wrangler 4.173.1, hono 5.0.2, zod 4.6.7, typescript 6.0.3, vitest 5.1.2, @cloudflare/vitest-plugin 1.11.3, eslint 10), `tsconfig.json` + `tsconfig.node.json`, `eslint.config.mjs`
+- [~] `wrangler.jsonc`: Worker `fivemdepot`, compatibility date 2026-12-08, assets from `dist/public`, `run_worker_first: ["/api/*"]`, envs `development` (local) / `preview` (separate Worker) / `previews` block / production (top level), no routes, no paid bindings
+- [~] Allowlisted static build `scripts/build-assets.mjs` + `verify-assets.mjs` + manifest; tests for leaks (PLT-4)
+- [~] Hono app: config validation, error envelope, request validation, body limit, structured redacted logging, API security headers (PLT-6 partial), `GET /api/health`, legacy `/api/*.php` → 503 envelope
+- [~] Static parity via `_headers` / `_redirects`: clean URLs (PLT-2 pages; legal routes need Phase 3), real 404 (PLT-3), cache rules (PLT-5), `/dashboard` → buyer, noindex on private pages; end-to-end tests with `unstable_startWorker`
+- [ ] 301 redirects for legacy stubs (PLT-7). Deferred: `admin.html` and other stubs still work client-side; add 301s once their destinations are confirmed on preview
+- [~] `.dev.vars.example`; `.gitignore` additions (`.dev.vars*`, `.wrangler/`, `node_modules/`, `dist/`, `.env*`)
+- [~] README.md; AGENTS.md/CLAUDE.md commands and test tooling updated
+- [~] `docs/project/DEPLOYMENT_MIGRATION.md`: replacing the static-only Cloudflare build settings
+- [ ] **(owner)** Apply the new Workers Builds settings (DEPLOYMENT_MIGRATION §3–4); MANUAL_SETUP 15a
 - [ ] GitHub Actions: typecheck, lint, test on PRs
 - [ ] Preview deployment verified page by page (PLT-1); SEO/Lighthouse baseline recorded
-- [ ] Update `docs/DEPLOY.md` for Workers (keep the Plesk section marked as legacy)
+- [~] `docs/DEPLOY.md` points to the Workers docs (Plesk section kept, marked legacy)
+- [ ] Phase 3 follow-ups found in Phase 2: `robots.txt` still references `sitemap.php` (PLT-8); `images/products` + `images/articles` excluded until rights are recorded (C4); CSP/HSTS review (PLT-6)
 
 ## Phase 3: Data, catalogue, SEO
 - [ ] D1 schema v1 migrations (MIGRATION_PLAN §4.2)

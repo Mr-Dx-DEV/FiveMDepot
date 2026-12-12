@@ -1,0 +1,38 @@
+{
+  "name": "fivemdepot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FiveMDepot platform: Cloudflare Worker (TypeScript, Hono) serving the existing site as static assets.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-assets.mjs",
+    "build:preview": "node scripts/build-assets.mjs --env=preview",
+    "verify:assets": "node scripts/verify-assets.mjs dist/public",
+    "dev": "npm run build && wrangler dev --env development",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "lint": "eslint .",
+    "test": "npm run build && vitest run",
+    "test:unit": "vitest run --project workers",
+    "test:integration": "npm run build && vitest run --project node",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings worker/worker-configuration.d.ts",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "deploy:preview": "npm run build:preview && wrangler deploy --env preview"
+  },
+  "dependencies": {
+    "hono": "5.0.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

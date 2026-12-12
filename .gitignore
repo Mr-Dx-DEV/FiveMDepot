@@ -8,3 +8,19 @@ uploads/*/*
 !uploads/*/.htaccess
 !uploads/*/.gitkeep
 product-images.zip
+
+# Node / build output
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Cloudflare Workers: local state and local secrets (never commit)
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example

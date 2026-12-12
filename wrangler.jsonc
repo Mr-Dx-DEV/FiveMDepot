@@ -1,0 +1,74 @@
+// FiveMDepot: Cloudflare Worker configuration.
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+//
+// Environments
+//   (top level)   production  → the existing Worker "fivemdepot" (deployed only by the Cloudflare
+//                               build after an owner-approved merge; never from an agent session)
+//   development   local only  → `npm run dev` (wrangler dev --env development); never deployed
+//   preview       isolated    → Worker "fivemdepot-preview" on workers.dev (`npm run deploy:preview`)
+//   previews      (block)     → settings for Worker Previews of "fivemdepot" (Workers Builds PR builds)
+//
+// No secrets in this file. Secrets: `wrangler secret put NAME [--env preview]`, locally `.dev.vars`.
+// No routes or custom domains are declared here on purpose: production DNS / custom domains stay as
+// configured in the Cloudflare dashboard (see docs/project/DEPLOYMENT_MIGRATION.md).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "fivemdepot",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-08",
+
+  // Static site: built from an allowlist by scripts/build-assets.mjs (never the repo root).
+  "assets": {
+    "directory": "./dist/public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only dynamic paths reach the Worker; ordinary static files are served without invoking it.
+    "run_worker_first": ["/api/*"]
+  },
+
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+
+  // Workers Logs (included in the Free plan's allowance). Logs are structured JSON, no secrets/PII.
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+
+  "vars": {
+    "ENVIRONMENT": "production",
+    "LOG_LEVEL": "info",
+    "SITE_ORIGIN": "https://fivemdepot.com"
+  },
+
+  // Worker Previews (open beta) of the production Worker, e.g. Workers Builds preview builds for
+  // non-production branches (`npx wrangler preview`). Never run with production settings; when D1/R2
+  // arrive, preview bindings MUST point at the -preview resources here.
+  // https://developers.cloudflare.com/workers/previews/configuration/
+  "previews": {
+    "version_metadata": { "binding": "CF_VERSION_METADATA" },
+    "vars": {
+      "ENVIRONMENT": "preview",
+      "LOG_LEVEL": "info",
+      "SITE_ORIGIN": ""
+    }
+  },
+
+  "env": {
+    "development": {
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "vars": {
+        "ENVIRONMENT": "development",
+        "LOG_LEVEL": "debug",
+        "SITE_ORIGIN": "http://localhost:8787"
+      }
+    },
+    "preview": {
+      // Separate Worker (fivemdepot-preview): never shares production bindings, data or secrets.
+      "workers_dev": true,
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "LOG_LEVEL": "debug",
+        "SITE_ORIGIN": ""
+      }
+    }
+  }
+}

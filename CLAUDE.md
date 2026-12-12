@@ -17,3 +17,6 @@ The shared rules in `AGENTS.md` (imported above) apply in full. Notes specific t
 - Ask before any action that costs money, touches the owner's third-party accounts, or changes
   legacy PHP files.
 - Keep `docs/project/TASK_TRACKER.md` current in the same change as the work.
+- Run `npm run check` before reporting work as done, and paste the real summary lines.
+- `wrangler dev` and `wrangler deploy --dry-run --env preview` stay local; anything else that talks to Cloudflare
+  needs the owner's login and approval.

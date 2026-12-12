@@ -1,0 +1,104 @@
+import { resolve } from 'node:path';
+import { unstable_startWorker } from 'wrangler';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+// End-to-end: the real Worker + static assets (dist/public) in local workerd via wrangler, using the
+// local-only "development" environment. No network access to Cloudflare, no remote bindings.
+const ROOT = resolve(import.meta.dirname, '../../..');
+
+let worker: Awaited<ReturnType<typeof unstable_startWorker>>;
+
+beforeAll(async () => {
+  worker = await unstable_startWorker({
+    config: resolve(ROOT, 'wrangler.jsonc'),
+    env: 'development',
+    envFiles: [], // ignore any local .dev.vars / .env for deterministic tests
+    dev: { server: { port: 0 }, inspector: false, persist: false },
+  });
+  await worker.ready;
+});
+
+afterAll(async () => {
+  await worker?.dispose();
+});
+
+const get = (path: string, init?: RequestInit) =>
+  worker.fetch('http://localhost' + path, { redirect: 'manual', ...init } as never) as unknown as Promise<Response>;
+
+describe('static site served from Workers assets', () => {
+  it('serves the home page with security headers from _headers', async () => {
+    const res = await get('/');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<title>FiveMDepot');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+  });
+
+  it('serves clean URLs (.htaccess parity) and redirects .html to them', async () => {
+    expect((await get('/pricing')).status).toBe(200);
+    expect((await get('/welcome')).status).toBe(200);
+    const res = await get('/pricing.html');
+    expect([301, 307, 308]).toContain(res.status);
+    expect(res.headers.get('location')).toMatch(/\/pricing$/);
+  });
+
+  it('keeps /admin/ canonical so relative app.js and app.css resolve', async () => {
+    const res = await get('/admin/');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('app.js');
+    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    expect((await get('/admin/app.js')).status).toBe(200);
+    // /admin serves the legacy admin.html stub, which forwards the browser to the canonical /admin/.
+    const bare = await get('/admin');
+    expect(bare.status).toBe(200);
+    const stub = await bare.text();
+    expect(stub).toContain('url=admin/');
+    expect(stub).toContain("location.replace('admin/'");
+  });
+
+  it('serves the buyer dashboard and keeps the /dashboard shortcut', async () => {
+    expect((await get('/dashboard/buyer')).status).toBe(200);
+    const res = await get('/dashboard');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toMatch(/\/dashboard\/buyer$/);
+  });
+
+  it('caches versioned CSS/JS and images', async () => {
+    expect((await get('/js/store.js?v=1')).headers.get('cache-control')).toContain('max-age=604800');
+    expect((await get('/images/store/cat-default.svg')).headers.get('cache-control')).toContain('max-age=2592000');
+  });
+
+  it('returns the real 404 page with status 404 for unknown paths', async () => {
+    const res = await get('/no-such-page');
+    expect(res.status).toBe(404);
+    expect(await res.text()).toMatch(/not found/i);
+  });
+
+  it('never serves repository-only or private files', async () => {
+    for (const path of [
+      '/config.php', '/config.local.example.php', '/legal.php', '/sitemap.php', '/database.sql', '/.env.example', '/.htaccess',
+      '/core/bootstrap.php', '/migrations/001_store_rebuild.sql', '/docs/project/PROJECT_AUDIT.md', '/AGENTS.md',
+      '/package.json', '/wrangler.jsonc', '/worker/src/index.ts', '/scripts/build-assets.mjs', '/tools/bump-version.py',
+      '/images/products/hotbox-cafe-shop-mlo-1.webp', '/uploads/.htaccess', '/_headers', '/_redirects',
+    ]) {
+      const res = await get(path);
+      expect(res.status, path).toBe(404);
+      const text = await res.text();
+      expect(text, path).not.toMatch(/<\?php|CREATE TABLE|DB_PASS/);
+    }
+  });
+});
+
+describe('Worker routes take precedence on /api/*', () => {
+  it('serves the health endpoint', async () => {
+    const res = await get('/api/health');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: { status: string; environment: string } }).data).toMatchObject({ status: 'ok', environment: 'development' });
+  });
+
+  it('answers the legacy PHP API with the 503 upgrade envelope', async () => {
+    const res = await get('/api/store.php?r=nav');
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: { type: string } }).error.type).toBe('legacy_api_unavailable');
+  });
+});
