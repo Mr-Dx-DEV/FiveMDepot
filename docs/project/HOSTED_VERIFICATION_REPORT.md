@@ -1,5 +1,7 @@
 # Hosted verification · 13 December 2026
 
+**Historical checkpoint.** The [later production Access recheck](SECURITY_AUDIT.md#production-access-recheck) supersedes the anonymous results below. Both sample paths challenged again after the owner restored production Access. Underlying removal remains unverified. See also the [subsequent private preview setup](PREVIEW_SETUP_REPORT.md).
+
 **HOLD PRODUCTION RELEASES.** Windows CI passed. Two held-back image paths were
 publicly reachable on both production hostnames. See [urgent containment](MANUAL_SETUP.md#j-contain-current-exposure-first).
 No production or preview deployment, remote data change, settings edit or credential rotation was performed.

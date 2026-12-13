@@ -14,7 +14,7 @@ Last updated: 2026-12-13
 |---|---|---|
 | Local | `npm run dev` → <http://localhost:8787> | anyone |
 | Preview Worker `fivemdepot-preview` (unrouted initially) | `npm run deploy:preview` | agent, only when the task asks and the owner approved; owner |
-| Production `fivemdepot` (fivemdepot.com) | Workers Builds on merge to `main` | owner-approved merges only. **No agent deploys production** |
+| Production `fivemdepot` (fivemdepot.com) | Automatic builds manually disabled per owner | owner-approved merges only. **No agent deploys production** |
 
 There is deliberately no production deploy script. Assume any update to `main` can deploy.
 Only the owner may merge an approved release PR from `develop`. Confirm actual dashboard triggers.
@@ -30,7 +30,7 @@ Only the owner may merge an approved release PR from `develop`. Confirm actual d
 | Preview (non-production) builds | off for now; later `npm ci && npm run build:preview` + `npx wrangler preview` |
 | Node version | from `.node-version` (22) |
 
-The owner confirmed the production commands and main-only trigger. Live assets still differ from the allowlist. Inspect the last deployed commit and build log
+Automatic production builds are disabled per owner. Do not enable them. Confirm non-production branch filters and any additional triggers before Git publication. Live assets still differ from the allowlist. Inspect the last deployed commit and build log
 (MANUAL_SETUP 15a). The [Wrangler custom build](https://developers.cloudflare.com/workers/wrangler/custom-builds/)
 verifies the complete artifact against the checkout and SHA-256 manifest. It stops packaging
 on failure. The dashboard must still run the build. Never override the asset directory or
@@ -60,14 +60,11 @@ npm run verify:assets
 npx --no-install wrangler deploy --dry-run --env preview
 ```
 
-### Proposed secure preview · approval pending
+### Protected named preview
 
-**Do not upload yet.** The separate Worker is absent. The reviewed `env.preview` settings
-resolve to `fivemdepot-preview` with no routes, `workers_dev: false`, `preview_urls: false`,
-`ENVIRONMENT=preview`, `LOG_LEVEL=info` and blank `SITE_ORIGIN`. Only ASSETS, version metadata
-and the three non-secret variables are allowed. There is no D1, R2, customer import, payment
-provider, production secret or OAuth callback dependency. The PR previews block is a different
-mechanism and remains unused. Never use a version of the production Worker for staging.
+The [named preview](https://fivemdepot-preview.taneon88.workers.dev/) is active behind owner-only Access. The [first activation](PREVIEW_SECURITY_REPORT.md#activation-and-containment) was rolled back. The next deployment passed all anonymous checks. Only workers.dev is enabled. Keep version URLs off, routes empty and DB bound to fivemdepot-dev. Do not repeat provisioning. For authorized updates start at step 4.
+
+**Historical steps 1–3.** These describe initial provisioning with both flags off. The current configuration enables the protected standard hostname.
 
 1. Confirm the intended Worker name is still unused. Use a clean verified checkout.
    Check that no existing secrets, remote bindings, connected service or custom routes are
@@ -84,15 +81,8 @@ mechanism and remains unused. Never use a version of the production Worker for s
 3. Verify in Workers & Pages → `fivemdepot-preview` → Settings → Domains & Routes that no
    route or version URL is enabled. Inspect bindings and secret names only. If a public
    endpoint appears, stop and request owner containment before further work.
-4. With separate approval for Access, go to that Worker → Access → **Protect this Worker
-   behind Access** → **All traffic**. This named Worker is its own application, so choosing
-   Previews only would leave the normal hostname uncovered. Use an Allow policy with Include
-   → Emails → the owner's verified sign-in identity only, a one-hour session, and MFA via
-   the identity provider where available. No Everyone, Bypass or service-token exceptions.
-   Apply and confirm the policy is active for this exact Worker. Preserve production policies.
-5. After review and endpoint approval, set only `env.preview.workers_dev` to `true` in a
-   reviewed change. Keep `preview_urls` false and `routes` empty. Leave the production
-   Worker untouched. Regenerate bindings, run the following checks and review the dry run
+4. Verify the [effective Access policy](PREVIEW_SECURITY_REPORT.md) on this exact Worker. The owner-only policy is shared with production. The preview application shows six hours and the saved policy overrides it to 15 minutes with owner approval. Confirm hostname precedence, production Access continuity and build isolation before activation. The [latest production evidence](SECURITY_AUDIT.md#production-access-recheck) includes the saved rule and anonymous challenges. Preserve it. Stop if evidence is missing or conflicting.
+5. After verification, reconfirm the exact HTTPS workers.dev origin. Verify `env.preview.vars.SITE_ORIGIN` and `env.preview.workers_dev` (true). Keep `preview_urls` false and `routes` empty. Leave production untouched. Regenerate bindings, run the following checks and review the dry run
    before the final command. Stop on any unexpected name, resource, secret or route.
 
    ```
@@ -104,13 +94,12 @@ mechanism and remains unused. Never use a version of the production Worker for s
    npm run deploy:preview
    ```
 
-6. Copy the exact hostname from the dashboard. From a signed-out browser test `/`,
+6. Immediately run the full [anonymous matrix](PREVIEW_SECURITY_REPORT.md), including `/`,
    `/api/health`, `/admin/`, `/dashboard` and a static script. All must challenge or deny
    before any content. A non-allowed identity must be denied. Only the authorized session
    should see the section 6 results, with preview health, noindex and held-back media 404.
    Do not treat a login page returning 200 after redirects as a passed health check.
-   If any unauthorized request serves content, keep the release hold and have the owner
-   close the endpoint while preserving Access. Record results before signing off PLT-1/4/5/6.
+   If any unauthorized request serves content, keep the release hold and immediately disable only the preview workers.dev endpoint while preserving Access. Record results before signing off PLT-1/4/5/6.
 
 References include [Access for one Worker](https://developers.cloudflare.com/workers/configuration/cloudflare-access/),
 [workers.dev settings](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and
@@ -120,8 +109,9 @@ References include [Access for one Worker](https://developers.cloudflare.com/wor
 
 - Local: `npm run db:migrate:local`. Check for unexpected dependencies and invalid rows before
   0002 per [ROLLBACK_PLAN](ROLLBACK_PLAN.md). Follow with `npm run db:migrations:list:local`.
-  No remote D1 or R2 resource is required now.
-- Preview/dev database (after it exists): `npx wrangler d1 migrations apply fivemdepot-dev --remote --env preview` (owner-approved).
+  Local checks do not use remote resources.
+- [Preview D1](PREVIEW_DATABASE_REPORT.md) has migrations 0001–0003. No further writes approved.
+  For a future approved migration, verify the account, name, UUID and preview binding first.
 - Production database: applied by the owner during the release that needs it, after the same
   migration has run on the dev database. Never reset or delete a production database. D1 Time
   Travel allows point-in-time restore: `npx wrangler d1 time-travel info fivemdepot-db`.

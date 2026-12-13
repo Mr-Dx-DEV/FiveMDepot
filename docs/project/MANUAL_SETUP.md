@@ -15,7 +15,7 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 2. **Check the production admin account.** If `database.sql` was ever imported into production,
    make sure the seeded admin's password was changed, or disable that account. *(C2)*
 3. **Reconcile the deployed version with the confirmed Cloudflare settings.** The owner
-   confirmed main-only builds, non-production builds off and the expected commands.
+   reports automatic production builds disabled. Confirm non-production filters and other triggers in section L.
    Follow section J to verify the actual revision, build root, logs and asset directory
    for the live deployment. Keep any evidence redacted. *(C5)*
 4. **Protect `main` on GitHub.** Require a pull request and review, block force pushes and deletion,
@@ -54,11 +54,7 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
     Apply GitHub protection following [GIT_WORKFLOW](GIT_WORKFLOW.md#owner-dashboard-steps).
 13. **Review the Workers plan** before Phase 4. Measure CPU for password hashing and rendering.
     Verify current pricing and obtain written approval before activating paid features. *(D2)*
-14. Local D1 is sufficient now. Defer remote dev D1 to the first data-backed preview and
-    production D1 to cutover. Approve each separately before using your
-    wrangler login (names confirmed 2026-12-13; commands in [CLOUDFLARE_SETUP](CLOUDFLARE_SETUP.md) §3–4):
-    - D1 databases: `fivemdepot-dev` (preview/dev), `fivemdepot-db` (production). Wrangler login
-      already works, so approving in the session is enough for the agent to run `wrangler d1 create`.
+14. Development D1 is provisioned for the isolated preview (section L). Defer production D1 to a separately approved cutover.
     - R2 buckets (Phase 6): `fivemdepot-private`, `fivemdepot-public`, optional `fivemdepot-backups`;
       recommended preview copies `fivemdepot-private-dev`, `fivemdepot-public-dev`. All private,
       r2.dev public access off.
@@ -77,10 +73,9 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
     or CMD): `npx wrangler secret put NAME --env preview`, then paste the value at the prompt, never
     into chat.
 15a. **URGENT** Verify the last deployed artifact and contain unauthorized media (section J).
-    The owner confirmed main-only builds, `npm ci && npm run build` and `npx wrangler deploy`.
+    Previously recorded commands for main were `npm ci && npm run build` and `npx wrangler deploy`.
     Do not rerun a production build to test this.
-15b. No preview has been deployed. Review [the isolated preview procedure](DEPLOYMENT_GUIDE.md#4-isolated-verification)
-    before approving creation, Access and endpoint activation.
+15b. Protected preview activated. See section L for Access and test evidence.
 15c. **Verify Cloudflare Access and alternate hosts.** Record the intended protected hosts and
     paths, effective policies, exceptions and whether workers.dev or version URLs are enabled.
     Check both admin URL forms, privileged APIs and each preview host with signed-out and
@@ -104,6 +99,8 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 20. Optional: apply for the **Cfx Marketplace** (approved Tebex partners only; Cfx Team review).
 
 ## E. Sign-in providers (Phase 4)
+
+Refer to [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) before any provider action. No account or secret changes are authorized now.
 
 21. **Google Cloud Console** → OAuth client (Web): add redirect URIs for preview and production
     (`https://<host>/auth/google/callback`). Set the secrets.
@@ -150,6 +147,8 @@ or unredacted screenshots. Removing the seed affects future SQL imports only.
   copies and public media separately. History rewrite requires a separate decision.
 
 ## J. Contain current exposure first
+
+**13 December 2026 at 08:00 UTC.** The owner restored full Worker coverage. [The anonymous retest passed](SECURITY_AUDIT.md#production-access-recheck) on all 30 samples. Preserve full coverage and the shared owner policy. Do not repeat the historic remediation below. Check the saved destination using the section L verifier. Retain separate authenticated media removal and build verification.
 
 Production remains on hold. The two sampled objects are listed in
 [HOSTED_VERIFICATION_REPORT](HOSTED_VERIFICATION_REPORT.md). Both the custom domain and the
@@ -214,42 +213,27 @@ A clean alert list cannot establish revocation. Keep provider recovery codes out
 
 ## L. Isolated catalogue preview
 
-**Pending separate owner approvals.** This is a future procedure. No remote setup, deployment, billing or endpoint activation was performed in the independent review.
+[Initial provisioning](PREVIEW_SETUP_REPORT.md) is complete. No recreation, migration or reimport. The refreshed account API confirmed **FiveMDepot Owner Access** on both Workers for All traffic. The [protected preview](https://fivemdepot-preview.taneon88.workers.dev/) is active. See [production recovery](#j-contain-current-exposure-first). Do not modify this shared policy.
 
-1. Verify the intended Cloudflare account and free allowance. Keep production builds limited to main. Confirm the named preview and development DB inventory. Reuse only an explicitly verified isolated development resource. For an absent DB, after creation approval, use `npx --no-install wrangler d1 create fivemdepot-dev --location apac` if the owner confirms that location hint. Decline automatic config edits. Record the actual UUID.
-2. Under **env.preview only**, add one `d1_databases` entry. The following sketch is documentation only. Replace the placeholder with the returned ID before any Wrangler command uses the edited config.
+1. The preview application displays six hours and production displays 24 hours. The owner confirmed and approved the saved 15-minute policy override. Leave both applications and the shared policy unchanged.
+2. Check Zero Trust → Access controls → Applications for matching hostnames, wildcard and path entries, including any public exception, and note One Client authentication settings. The third application is attached to preview deployments of the named preview. Do not delete or edit it. Keep version URLs disabled.
+3. Share only redacted evidence. Never share passwords, OTPs, IDs, login links, cookies or JWTs. Keep screenshots out of Git. [Security report](PREVIEW_SECURITY_REPORT.md) lists acceptance criteria. The protected endpoint passed all 34 anonymous checks. Follow [deployment guide §4](DEPLOYMENT_GUIDE.md#4-isolated-verification) and the [browser checklist](PREVIEW_BROWSER_TEST_REPORT.md). The owner signs in personally after signed-out checks pass.
+4. Separately inspect `fivemdepot` → Settings → Build. Keep automatic production builds disabled. No production deploy hooks are configured. Check the adjacent Previews Base tab for non-production branch controls and commands affecting `develop`. Report settings without hook URLs or secrets. The current trigger inventory excludes develop. Publish only verified changes to develop.
 
-```json
-{
-  "d1_databases": [{
-    "binding": "DB",
-    "database_name": "fivemdepot-dev",
-    "database_id": "<actual development UUID>",
-    "migrations_dir": "worker/migrations"
-  }]
-}
-```
+### Read-only API verification
 
-Keep the Worker name resolved as `fivemdepot-preview`, ASSETS, CF_VERSION_METADATA, ENVIRONMENT=preview, LOG_LEVEL=info, and SITE_ORIGIN blank until an approved HTTPS origin is known. Keep workers_dev and preview_urls false, routes empty. No changes to top-level production, development or PR previews. No R2, API secrets, payment keys, custom domain or production binding needed. Confirm [environment separation](https://developers.cloudflare.com/workers/wrangler/environments/) and [D1 migration configuration](https://developers.cloudflare.com/d1/reference/migrations/).
+Use [My Profile → API Tokens](https://dash.cloudflare.com/profile/api-tokens) → Create Token → Create Custom Token. Include only the account that owns this project. Set a short expiry. Select these [account permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/).
 
-3. After config review run local checks, regenerate binding types and confirm the dry run lists only the intended development DB alongside existing preview bindings.
+- **Workers CI → Read** for [build triggers](https://developers.cloudflare.com/api/builds/triggers/methods/list/) on both Workers.
+- **Access: Apps and Policies → Read** for [account applications](https://developers.cloudflare.com/api/zero-trust/access/applications/methods/list/) and [reusable policies](https://developers.cloudflare.com/api/zero-trust/access/policies/methods/list/).
 
-```powershell
-npm run cf-typegen
-npm run check
-npm run build:preview
-npm run verify:assets
-npx --no-install wrangler deploy --dry-run --env preview
-```
+No edits, billing permissions, zone grants or token management are required for this account-level check. A zone-only inventory is a separate operation and does not cover the account's workers.dev service. Use existing Wrangler OAuth to map the known account and Worker tags. Avoid global Wrangler authentication variables, shell history, files, screenshots and chat for credentials. Revoke any token disclosed in chat and issue a replacement. Use an interactive masked Windows prompt in the verifier process. A variable set in another PowerShell window is not inherited by an already running agent.
 
-4. After **separate remote data approval** verify the DB name and UUID before writes. Apply the three migrations in order to the development DB. Review a separate synthetic-only staging seed before any import. The current local fixture and npm seed script remain local only. No customer data or historical dumps.
+1. Verify the user token with [GET /user/tokens/verify](https://developers.cloudflare.com/api/user/tokens/methods/verify/). Require active status. Send the credential only to the official HTTPS API and reject redirects.
+2. For each Worker use its system tag as the external script ID. Inspect every page of triggers, connected repository, branch includes and excludes, disabled state and command type. Do not print commands, hook URLs or IDs. An HTTP 403, conflicting toggle or ambiguous command leaves publication on hold.
+3. Enumerate all account apps, inspect each detail and match every policy by ID to its reusable definition or inline rules. Check public and wildcard destinations and path overrides before Worker rules. Require one verified owner Allow rule, the approved override, no bypass, Everyone, service token or alternate client sign-in. Verify the third app's actual type and destination. An empty inventory contradicting the dashboard leaves this gate open.
+4. Keep the read-only credential separate from deployment. Continue using Wrangler OAuth only for the approved preview operation. Run the complete anonymous matrix before any owner login after a new deployment.
 
-```powershell
-npx --no-install wrangler d1 migrations list fivemdepot-dev --remote --env preview
-npx --no-install wrangler d1 migrations apply fivemdepot-dev --remote --env preview
-npx --no-install wrangler d1 migrations list fivemdepot-dev --remote --env preview
-npx --no-install wrangler d1 execute fivemdepot-dev --remote --env preview --file "<approved synthetic preview SQL path>"
-npx --no-install wrangler d1 execute fivemdepot-dev --remote --env preview --command "PRAGMA foreign_key_check"
-```
+## M. Identity preparations
 
-5. Only after **separate deployment approval** use `npm run deploy:preview` for initial unrouted provisioning. Follow [deployment guide §4](DEPLOYMENT_GUIDE.md#4-isolated-verification) for owner-approved Access setup, authorized identities and subsequent endpoint activation. Verify anonymous denial and authorized access on all aliases before accepting hosted results. Repeat API, SSR, noindex, static exclusions, browser checks and parity there. Do not point an alias at production.
+Read [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) for the compute decision, local test plan, provider registration, session and admin controls. No implementation, billing, credential change, DNS edit or account import is approved by this checklist.

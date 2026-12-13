@@ -4,7 +4,7 @@
 records the verified application checkpoint and the remaining containment work.
 For local remediation details see [SECURITY_REMEDIATION_REPORT](SECURITY_REMEDIATION_REPORT.md).
 
-Updated 13 December 2026 (times UTC). Recheck before acting. Cloudflare inspection was read-only.
+Updated 13 December 2026 (times UTC). Recheck before acting. The earlier audit was read-only. [Private provisioning](PREVIEW_SETUP_REPORT.md) followed under separate owner approval. Later checks covered Access, deployment isolation and preview data. No production writes.
 
 Status words: COMPLETED · PENDING · BLOCKED · REQUIRES USER APPROVAL · NOT REQUIRED.
 
@@ -20,21 +20,23 @@ Status words: COMPLETED · PENDING · BLOCKED · REQUIRES USER APPROVAL · NOT R
 | Cloudflare MCP sign-in (plugin) | not signed in; not needed for local work | PENDING (optional, owner) |
 | Branches | `develop` active, `feat/phase3-cloudflare-infra` retained, `main` unchanged. GitHub reports all three unprotected | REQUIRES MANUAL ACTION |
 
-## 2. Cloudflare account (read-only audit)
+## 2. Cloudflare account and approved preview
 
 | Resource | Found | Status |
 |---|---|---|
 | Authentication | Wrangler OAuth works; one account; token scopes include workers/d1/kv write, zone read | COMPLETED |
 | Worker `fivemdepot` | exists; 4 deployments, latest `06d22f52` at 2026-12-12 19:40 (compatibility date 2026-12-08, bindings ASSETS, CF_VERSION_METADATA, 3 vars) | COMPLETED |
-| Worker `fivemdepot-preview` | does not exist | NOT REQUIRED until a preview is wanted |
+| Worker `fivemdepot-preview` | version `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e`, no custom domains or routes, protected workers.dev only, zero secrets | ACTIVE, [34/34 challenges](PREVIEW_SECURITY_REPORT.md) |
 | Custom domain | API mapping and public health response confirm `fivemdepot.com` on `fivemdepot`. Default workers.dev enabled and public | COMPLETED (apex mapping) |
-| D1 databases | none | REQUIRES USER APPROVAL to create |
+| D1 databases | [fivemdepot-dev](PREVIEW_DATABASE_REPORT.md) in APAC, migrations 0001–0003, 25 visible synthetic and 3 hidden | READY |
 | R2 | not enabled on the account (API code 10042) | BLOCKED (owner: dashboard) |
 | KV namespaces | none | NOT REQUIRED |
 | Worker secrets (production) | none | NOT REQUIRED yet |
-| Cloudflare Access | Anonymous requests reached held-back images on both public hosts. Active version URL challenged. Policy scope unverified | REQUIRES MANUAL ACTION |
+| Cloudflare Access | [Production challenges restored](SECURITY_AUDIT.md#production-access-recheck) on all 30 retest requests across six hosts. The [named preview](PREVIEW_SECURITY_REPORT.md) has owner-only All traffic and the shared 15-minute override. | Both All traffic scopes verified |
 
 ## 3. Live artifact mismatch
+
+The table below records findings before full-site Access. Following a temporary regression, the latest anonymous retest returned only Access challenges. Recheck the underlying responses with authorized access and compare the deployed artifact before closing this issue.
 
 `origin/main` is at `5427eab`. Health reports production and the legacy store endpoint
 returns 503. Confirm the actual deployed source revision and artifact from the build log.
@@ -46,24 +48,27 @@ returns 503. Confirm the actual deployed source revision and artifact from the b
 | Two sampled WebPs under `/images/products/` and `/images/articles/` | 404 pending rights review (C4) | **200** |
 | `config.php`, `database.sql`, `*.md`, `worker/`, `core/`, `migrations/` and other repo files | 404 | 404 (no leak found in 28 probes) |
 
-The owner confirmed `npm ci && npm run build` then `npx wrangler deploy` on main only.
-Builds API access returned 403. The mismatch remains unexplained. Follow MANUAL_SETUP J
+[Build isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) passed for develop. The replacement token resolved the 403. Only main appears in the production trigger inventory and the preview has no triggers. GitHub has verification-only CI and no active repository hooks. Keep production builds disabled. The mismatch remains unexplained. Follow MANUAL_SETUP J
 urgently. Preserve Access and verify output, cache and host mappings before any release.
 
 ## 4. Repository configuration
 
 | Item | Status |
 |---|---|
-| `wrangler.jsonc` on develop, assets `dist/public`, Worker first for `/api` and `/api/*`, isolated unrouted named preview | COMPLETED locally |
+| `wrangler.jsonc` on develop, assets `dist/public`, Worker first for `/api` and `/api/*`, isolated Access-protected named preview | COMPLETED locally |
 | D1 binding `DB` in `env.development` (local only, no `database_id` on purpose) | COMPLETED |
-| D1 bindings for preview/previews/production | REQUIRES USER APPROVAL (needs real IDs) |
+| Named preview DB binding only, UUID `142c2bc5-b4ed-4b07-b231-cfccac50188b`. PR previews and production unbound | VERIFIED |
 | R2 bindings | NOT REQUIRED yet (Phase 6) |
-| Migrations 0001 and 0002, tested locally and in GitHub Actions | COMPLETED |
+| Migrations 0001–0003 applied on development D1, no pending migrations or foreign-key violations | COMPLETED |
 | `.dev.vars.example`, `.gitignore` (`.dev.vars*`, `.env*`, `.wrangler/`, `dist/`) | COMPLETED |
 | Allowlisted asset build + verification (no PHP/SQL/config/docs/worker source in `dist/public`) | COMPLETED |
 | `npm run deploy:dry-run` (production config, for the owner) and preview dry run | COMPLETED (preview dry run run by the agent; production dry run is the owner's) |
 
 ## 5. Verification (2026-12-13)
+
+Current [verification](PREVIEW_HOSTED_VERIFICATION.md) passed 227 local tests, preview asset verification, preview dry run and exact fixture comparison. After an initial rollback the retry passed all 34 anonymous checks. Hosted application verification requires owner sign-in. Confirm CI for each pushed revision.
+
+### Earlier foundation evidence
 
 - Local and hosted Windows checks passed, 9 test files / 82 tests. See the hosted report.
 - GitHub Actions applied 0001 and 0002 to local D1 (8 and 17 commands), then no migrations pending.
@@ -76,6 +81,4 @@ urgently. Preserve Access and verify output, cache and host mappings before any 
 
 ## 6. Costs today
 
-No paid services were enabled. Billing and remaining quotas were not verified. Check Workers
-requests, CPU, logs, build minutes and Access seats before approving a preview. Local D1 needs
-no paid resource. Defer remote D1, R2 and the D2 plan decision. See [CLOUDFLARE_SETUP §6](CLOUDFLARE_SETUP.md#6-official-references).
+Expected incremental cost $0 under the documented Free limits. No paid service activated. Account-wide consumption and Access seats were not verified. See [cost evidence](PREVIEW_SETUP_REPORT.md#cost-boundary).

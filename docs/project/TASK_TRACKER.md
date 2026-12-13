@@ -12,8 +12,8 @@ Last updated: 2026-12-13
 See [hosted evidence](HOSTED_VERIFICATION_REPORT.md) and [Phase 3 handoff](NEXT_PHASE_HANDOFF.md).
 `develop` is the active integration branch. **Phase 3 (local) implemented 2026-12-13** on
 `develop` with local D1 and synthetic fixtures only: see [PHASE3_CATALOGUE_REPORT](PHASE3_CATALOGUE_REPORT.md).
-[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). Preview pending. **HOLD PRODUCTION RELEASES.** Contain both public media paths first (MANUAL_SETUP J).
-No hosted preview or preview parity has been approved.
+[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). Restricted hosted testing pending. **HOLD PRODUCTION RELEASES.** [Production anonymous protection restored on sampled routes](SECURITY_AUDIT.md#production-access-recheck). Media removal and deployment reconciliation remain open.
+The owner approved conditional preview activation. A preview-only deployment succeeded. After an initial rollback, the protected endpoint passed 34/34 cases on retry. [Preview policy verified](PREVIEW_SECURITY_REPORT.md). [Phase 3 sign-off](PHASE3_SIGNOFF_REPORT.md) remains blocked.
 
 ## Phase 0: Audit ✅
 - [x] Repository, pages, modules and technologies inventoried (PROJECT_AUDIT, EXISTING_FEATURES)
@@ -28,7 +28,7 @@ No hosted preview or preview parity has been approved.
 ## Phase 1: Stabilise and decide
 - [ ] **(owner)** Rotate DB passwords and any reused credentials (C1) — MANUAL_SETUP A1
 - [ ] **(owner)** Verify or disable the seeded production admin (C2) — A2
-- [~] Owner confirmed main-only deployment and build commands. Verify last deployed artifact and root (C5) — A3
+- [~] Owner disabled automatic production builds. Trigger inventory excludes develop. Verify last deployed artifact and root (C5) — A3
 - [~] **(owner)** Protect main and require CI. GitHub secret scanning and push protection verified enabled — A4
 - [ ] **(owner)** Decide the live-site notice (D8) — A5
 - [ ] **(owner)** Catalogue rights review; list of products allowed to sell (C4/D5) — A6
@@ -39,10 +39,9 @@ No hosted preview or preview parity has been approved.
 - [ ] (if D8 = notice) Static maintenance banner on the live site via preview → owner-approved deploy
 
 ## Phase 2: Foundation (no behaviour change)
-Branch `feat/phase2-foundation`. Verified locally (`npm run check`); **not yet on preview**, so the
+Branch `feat/phase2-foundation`. Verified locally (`npm run check`); **hosted page parity still pending**, so the
 items stay `[~]` until checked there (status rule above).
-**2026-12-13:** Phase 2 commit `5427eab` is on `main`. The live Worker answers health requests
-but serves different assets. Owner confirmed current commands and main-only deployment. Check the last successful build log.
+**2026-12-13:** Phase 2 commit `5427eab` is on `main`. Earlier public checks found an artifact mismatch before Access containment. Check the last successful build log.
 - [~] `package.json` + `package-lock.json` (wrangler 4.173.1, hono 5.0.2, zod 4.6.7, typescript 6.0.3, vitest 5.1.2, @cloudflare/vitest-plugin 1.11.3, eslint 10), `tsconfig.json` + `tsconfig.node.json`, `eslint.config.mjs`
 - [~] `wrangler.jsonc`: Worker `fivemdepot`, compatibility date 2026-12-08, verified `dist/public`, Worker first on `/api` and `/api/*`, development, preview, previews and production isolated
 - [~] Allowlisted static build `scripts/build-assets.mjs` + `verify-assets.mjs` + manifest; tests for leaks (PLT-4)
@@ -52,7 +51,8 @@ but serves different assets. Owner confirmed current commands and main-only depl
 - [~] `.dev.vars.example`; `.gitignore` additions (`.dev.vars*`, `.wrangler/`, `node_modules/`, `dist/`, `.env*`)
 - [~] README.md; AGENTS.md/CLAUDE.md commands and test tooling updated
 - [~] `docs/project/DEPLOYMENT_MIGRATION.md`: replacing the static-only Cloudflare build settings
-- [ ] **(owner) URGENT** Restrict held-back media on apex and workers.dev, then reconcile served assets with the build history (MANUAL_SETUP J).
+- [x] Production anonymous restoration check passed at 07:59–08:00 UTC. All 30 first responses challenged on six hosts, including every previously failing request.
+- [ ] **(owner)** Confirm effective policy, allowed and denied identities, approved 15-minute shared override and exceptions. Keep Access enabled. Reconcile deployed assets, previous versions, cache and Git distribution. Verify removal with authenticated 404s and build evidence (MANUAL_SETUP J).
 - [~] Windows CI passed on the feature branch and develop with 82 tests each. Hosted check enforcement on main remains pending.
 - [ ] Preview deployment verified page by page (PLT-1); SEO/Lighthouse baseline recorded
 - [~] `docs/DEPLOY.md` points to the Workers docs (Plesk section kept, marked legacy)
@@ -68,24 +68,30 @@ Cloudflare inspection was read-only. The owner approved Git publication on featu
 - [~] [Remediation](SECURITY_REMEDIATION_REPORT.md) and [tests](REMEDIATION_TEST_REPORT.md)
   complete locally. 82/82 passed. Hosted release hold remains in effect.
 - [x] Environment audit: Node 26.13.0, npm 11.20.0, Git 2.56.0, Wrangler 4.173.1, Cloudflare plugin 1.0.4 (INFRASTRUCTURE_STATUS §1)
-- [x] Read-only account audit: Worker `fivemdepot` (4 deployments), no D1, no KV, no secrets, R2 not enabled (INFRASTRUCTURE_STATUS §2)
+- [x] Earlier read-only account audit before provisioning: Worker `fivemdepot` (4 deployments), no D1, no KV, no secrets, R2 not enabled (INFRASTRUCTURE_STATUS §2)
 - [x] Live-site check found an artifact mismatch and two publicly accessible held-back assets (INFRASTRUCTURE_STATUS §3)
 - [x] Local D1: binding `DB` in `env.development` (no `database_id`, never deployed), `npm run db:migrate:local`, migration tests
 - [x] `.dev.vars.example` and ENVIRONMENT_VARIABLES.md (names evaluated; payment/Stripe not configured)
-- [x] `deploy:dry-run` script; preview dry run verified (no D1 binding would be provisioned)
+- [x] `deploy:dry-run` script; initial dry run verified before remote D1 provisioning
 - [x] Docs: CLOUDFLARE_SETUP, INFRASTRUCTURE_STATUS, ENVIRONMENT_VARIABLES, DEPLOYMENT_GUIDE; MANUAL_SETUP, DEPLOYMENT_MIGRATION, README, AGENTS.md, CLAUDE.md updated
-- [ ] **(owner approval)** Defer remote D1. Request `fivemdepot-dev` for a data-backed preview and `fivemdepot-db` separately at cutover (CLOUDFLARE_SETUP §3).
+- [x] Approved remote development D1 created in APAC. Production D1 remains deferred to a separately approved cutover.
 - [ ] **(owner)** Enable R2 when Phase 6 starts (MANUAL_SETUP 14b); then buckets with approval
 - [x] Owner-approved feature integration published to `develop` by fast-forward. Git verification recorded in [GIT_WORKFLOW](GIT_WORKFLOW.md).
 
 ## Phase 3: Data, catalogue, SEO
 Owner instruction 2026-12-13: start Phase 3 with local D1 only. Implemented locally and verified
 with `npm run check` (223/223 after independent review). See [test report](PHASE3_TEST_REPORT.md).
-Items stay `[~]` until verified on preview, which needs the remote `fivemdepot-dev` D1 (owner approval).
-- [~] D1 schema v1 migrations (MIGRATION_PLAN §4.2): `0001_platform.sql`, `0002_platform_integrity.sql`, and `0003_catalogue.sql` (categories, tag groups, tags, products, link tables; publish gate on `rights_status`) applied locally and tested. Reviews, files, Tebex mapping, homepage sections and promo tables follow in their phases
+Hosted parity items stay `[~]` until restricted application checks pass.
+- [~] D1 schema v1 migrations (MIGRATION_PLAN §4.2): `0001_platform.sql`, `0002_platform_integrity.sql`, and `0003_catalogue.sql` (categories, tag groups, tags, products, link tables; publish gate on `rights_status`) applied locally and to development D1, tested. Reviews, files, Tebex mapping, homepage sections and promo tables follow in their phases
 - [~] Synthetic development fixtures `worker/fixtures/catalogue.synthetic.sql` + `npm run db:seed:local`; guarded by tests (no e-mails, no held-back media, `fx-` ids, synthetic rights on published fixtures)
 - [ ] Offline transform script MariaDB dump → D1 SQL (content tables); needs the per-product rights review (A6) first
-- [ ] **(owner approval)** Remote `fivemdepot-dev` D1, then import to preview D1 and verify counts
+- [x] [Remote development D1](PREVIEW_DATABASE_REPORT.md) migrations 0001–0003 and independent preview seed. 25 visible synthetic, 3 hidden.
+- [x] [Private Worker](PREVIEW_SETUP_REPORT.md) provisioned, endpoints disabled and remote bindings checked. Local regression 223/223.
+- [x] Read-only [preview recheck](SECURITY_AUDIT.md#production-access-recheck) confirmed 8/8 anonymous 404s, matching DB binding, migrations, fixture counts and foreign keys. Hosted application parity remains pending.
+- [x] [Read-only D1 fixture comparison](PREVIEW_HOSTED_VERIFICATION.md) matched all six tables. Local 227/227 including four preview tests.
+- [x] [Account API](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) confirmed the preview owner-only attachment and 15-minute override. The third app is attached to its preview deployments. Leave version URLs disabled.
+- [x] [Develop trigger isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) verified. Production Worker lists main only. No preview triggers, deployment workflow or active repository hooks. New CI pending.
+- [x] Verified production All traffic via REST, deployed the [protected preview](PREVIEW_SECURITY_REPORT.md#protected-deployment) with version URLs off, and confirmed 17 GET and 17 HEAD login challenges after a startup retry.
 - [~] `/api/v2/catalogue/{nav,home,packs,categories/:slug,products/:slug}` with `store.php` shapes (CAT-1, CAT-2, CAT-6 done locally; CAT-3/4/5 partial: no reviews, homepage builder, FAQ or promo yet; CAT-7 docs not started)
 - [~] Sanitiser port + tests (CAT-8)
 - [~] SSR product, category and store pages + JSON-LD (CAT-9 partial: article, legal and home pages later); clean URLs `/products/:slug`, `/c/:slug`, `/store` + catalogue 301s (MIGRATION_PLAN §5)
@@ -97,8 +103,11 @@ Items stay `[~]` until verified on preview, which needs the remote `fivemdepot-d
 
 ## Phase 4: Identity
 
-**BLOCKED.** Phase 3 hosted exit checks and owner authorization pending. No identity work started.
-- [ ] **(owner)** Approve the Workers Paid plan (D2); choose an email provider (D6); OAuth redirect URIs; Turnstile keys
+**BLOCKED.** No identity work started. The [Phase 3 exit criteria](MASTER_PLAN.md) require restricted hosted storefront and redirect verification with cleared content and CAT parity. The synthetic setup alone cannot close those requirements.
+- [ ] Verify owner access, hosted browser, SEO and redirect checks and PLT/CAT evidence.
+- [ ] Resolve D5 rights, D7 data source and D9 public identity for real content. Complete or explicitly agree scope changes for outstanding CAT-3/4/5/7/9 items, including later-phase dependencies.
+- [ ] Record Phase 3 sign-off and explicit owner authorization to begin Phase 4.
+- [ ] **(owner)** Resolve [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) including D2 budget, D6 sender, OAuth, Turnstile, legacy accounts and admin MFA.
 - [ ] Sessions table + middleware; CSRF + Origin check
 - [ ] Register / verify email / login / logout / reset (AUTH-1…5, AUTH-10)
 - [ ] PBKDF2 + legacy bcrypt verify-and-rehash (AUTH-9)
@@ -141,10 +150,10 @@ Items stay `[~]` until verified on preview, which needs the remote `fivemdepot-d
 ## Open questions log
 | # | Question | Raised | Answer |
 |---|---|---|---|
-| Q1 | Which branch auto-deploys to production in Cloudflare? | 2026-12-13 | Owner confirmed only main deploys. Non-production builds are off. |
+| Q1 | Which branch auto-deploys to production in Cloudflare? | 2026-12-13 | Only main listed in Builds. No develop trigger. Main enabled state unavailable through the sanitized API output. |
 | Q2 | Does the old MariaDB still exist, and are there real customers? | 2026-12-13 | |
 | Q3 | Was the DB password rotated after it was committed? | 2026-12-13 | |
 | Q4 | Why does `/dashboard/buyer.html` return 404 on the live site? | 2026-12-13 | |
 | Q5 | Exact Tebex FiveM basket-auth and delivery behaviour for n3x.tebex.io | 2026-12-13 | |
 | Q6 | Branch model and preview builds | 2026-12-13 | develop published for daily work, optional feat/* branches. No hosted previews without approval. |
-| Q7 | Which hosts and paths are covered by Cloudflare Access? | 2026-12-13 | Active version URL health challenged. Apex and default workers.dev served excluded images anonymously. Effective policies need owner verification. |
+| Q7 | Which hosts and paths are covered by Cloudflare Access? | 2026-12-13 | [Production challenged 30/30](SECURITY_AUDIT.md#production-access-recheck) after the owner repair. Both All traffic rules verified via REST. Standard preview protected, version URLs off. |

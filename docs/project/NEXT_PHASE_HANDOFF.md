@@ -1,15 +1,13 @@
 # Phase 3 handoff · 13 December 2026
 
-Local development **GO**. Assigned Phase 3 verification **PASS** locally. Phase 4 **BLOCKED**. Production **HOLD**.
+**[Protected preview active](https://fivemdepot-preview.taneon88.workers.dev/).** Local development GO. Development D1 READY. Preview Access PASS. Hosted catalogue and browser checks await owner sign-in. Phase 3 sign-off and Phase 4 BLOCKED. Production HOLD.
 
-Read the [independent review](PHASE3_INDEPENDENT_REVIEW.md), [test results](PHASE3_TEST_REPORT.md) and [browser evidence](PHASE3_BROWSER_TEST_REPORT.md). The [initial report](PHASE3_CATALOGUE_REPORT.md) records the earlier 209-test baseline. Local verification now covers 223 tests and real Chrome. Hosted CI requires the matching develop SHA. Hosted preview remains unverified.
-
-## Next steps within Phase 3
-
-1. Keep the [urgent owner containment work](MANUAL_SETUP.md#j-contain-current-exposure-first) active. No changes to production or main.
-2. Follow the [isolated preview checklist](MANUAL_SETUP.md#l-isolated-catalogue-preview) after separate approvals. Verify restricted access, migration replay, catalogue routes, excluded assets, metadata, browser parity and Lighthouse on that host.
-3. Complete outstanding parity and rights decisions. Track CAT-3/4/5/7/9 and PLT-1/6/7/8. Keep real imports, sales, legal identity and pricing gated. Review remaining static shells for legacy copy and contact defaults.
-4. Stop before authentication. Confirm owner approval, the plan/cost decision, transactional email, Turnstile and OAuth callback choices. Review CSP before identity rollout.
+- [Production containment](SECURITY_AUDIT.md#production-access-recheck) restored on 30/30 targeted anonymous requests across six hosts. The updated API evidence verified All traffic on both Workers. Preserve the shared owner rule.
+- [Access inventory](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) verifies the named preview owner rule and 15-minute override. The third app covers preview deployments of that Worker only. Keep version URLs off. The retry passed all 34 checks following an initial edge 404.
+- [Verification checkpoint](PREVIEW_HOSTED_VERIFICATION.md) confirms the development DB and 227 local tests. Never recreate or reseed it. Use the [develop CI runs](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/workflows/ci.yml?query=branch%3Adevelop) to check the exact commit.
+- Complete the [authorized browser plan](PREVIEW_BROWSER_TEST_REPORT.md) on the protected endpoint. No production changes.
+- [Develop isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) verified. No develop build trigger or deployment workflow found. Publish only after verification. No main update.
+- Resolve [scope and deferrals](PHASE3_SIGNOFF_REPORT.md) before authorizing [identity work](PHASE4_PREREQUISITES.md). Historical credential rotation, legacy admin and session remediation remain urgent.
 
 ## Decisions and boundaries
 
@@ -17,8 +15,8 @@ Read the [independent review](PHASE3_INDEPENDENT_REVIEW.md), [test results](PHAS
 |---|---|
 | Local synthetic catalogue | Owner start instruction. No hosted D1, R2, credentials, live customer data, paid plan or production fix needed to write local tests. |
 | Real data and public SEO | Resolve D7 before any real import. Confirm D9 public business identity before publishing metadata. Require per-product and media rights (C4/D5). Keep dumps outside Git and public output. |
-| Hosted preview | Separate approvals for staging and Access per [deployment guide](DEPLOYMENT_GUIDE.md#4-isolated-verification). Only a data-backed preview needs an approved remote `fivemdepot-dev`, its real ID and synthetic fixtures. Never bind production. |
-| Production | Urgently contain media, reconcile Access and the build log, finish credential and session remediation, protect main, verify a restricted preview, dashboard and headers, prove recovery, and obtain explicit release approval. Defer `fivemdepot-db` until a separate cutover decision. |
+| Hosted preview | Worker and synthetic DB provisioned. Anonymous enforcement verified. Complete the owner session tests. |
+| Production | Keep Access enabled. Verify policy scope, authenticated media removal and build evidence, finish credential and session remediation, protect main, verify a restricted preview, dashboard and headers, prove recovery, and obtain explicit release approval. Defer `fivemdepot-db` until a separate cutover decision. |
 | Sales | Identity, legal and licence checks, Tebex integration and fulfillment verification remain separate gates. Static pages and a 503 guard cannot support orders. |
 
 See the [tracker](TASK_TRACKER.md), [Git workflow](GIT_WORKFLOW.md) and

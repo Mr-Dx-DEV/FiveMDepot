@@ -27,7 +27,7 @@ a task asks for an audit: `wrangler whoami`, `d1 list`, `r2 bucket list`, `kv na
 | Environment | What | Worker | D1 `DB` | R2 |
 |---|---|---|---|---|
 | `development` | local only, `npm run dev` | (none, local workerd) | local `fivemdepot-dev` (Miniflare, `.wrangler/state`) | not bound |
-| `preview` | [approved manual checks only](DEPLOYMENT_GUIDE.md#4-isolated-verification) | `fivemdepot-preview` absent, initially unrouted pending Access | not bound (planned: remote `fivemdepot-dev`) | not bound |
+| `preview` | [approved manual checks only](DEPLOYMENT_GUIDE.md#4-isolated-verification) | `fivemdepot-preview` provisioned, Access protected, workers.dev active and version URLs disabled | remote [`fivemdepot-dev`](PREVIEW_DATABASE_REPORT.md) | not bound |
 | `previews` block | Workers Builds PR previews of `fivemdepot` (off) | Previews of `fivemdepot` | not bound (planned: remote `fivemdepot-dev`) | not bound |
 | production (top level) | `fivemdepot.com` | `fivemdepot` | not bound (planned: `fivemdepot-db`) | not bound |
 
@@ -62,18 +62,9 @@ Tests apply the same migrations to an isolated database per test file
 
 ### Creating the remote databases (needs owner approval)
 
-1. Local D1 is sufficient now. After separate approvals, create only the database required
-   at that phase (dev for data-backed preview, production at cutover). Each prints its UUID.
-   ```
-   npx wrangler d1 create fivemdepot-dev --location apac
-   npx wrangler d1 create fivemdepot-db  --location apac
-   ```
-   `--location` is only a placement hint. `apac` assumes most traffic is from Asia; drop it to let
-   Cloudflare choose.
-2. For the first named preview, follow [MANUAL_SETUP L](MANUAL_SETUP.md#l-isolated-catalogue-preview) and bind only `env.preview`. The eventual mapping after separate approvals is `env.preview` and `previews` → `fivemdepot-dev`, top level →
-   `fivemdepot-db`, each with `"migrations_dir": "worker/migrations"`. Run `npm run cf-typegen`.
-3. Apply migrations to the **dev** database only:
-   `npx wrangler d1 migrations apply fivemdepot-dev --remote --env preview`.
+1. [Development D1](PREVIEW_DATABASE_REPORT.md) already exists in APAC. Do not repeat creation or import.
+2. Only `env.preview` has a remote database binding. The introductory comment in `wrangler.jsonc` predates this change. Production and PR previews remain unbound. The next step is [Access verification](MANUAL_SETUP.md#l-isolated-catalogue-preview).
+3. Migrations 0001–0003 are complete. For future approved migrations, verify the account, name, UUID and binding before using `npx --no-install wrangler d1 migrations apply fivemdepot-dev --remote --env preview`. Regenerate types after any approved binding changes.
 4. Production migrations are applied by the owner at cutover (Phase 10), never by an agent.
 
 ## 4. R2
