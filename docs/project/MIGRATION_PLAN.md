@@ -139,9 +139,7 @@ messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unl
 | `/sitemap.php` | `/sitemap.xml` | 301 |
 | `/api/*.php` | `/api/v2/*` | 410 after cutover |
 
-Phase 3 status (local, 2026-12-13): the `product`, `category`, `shop`, `free-assets` and `sitemap.php`
-rows are implemented (Worker for query-string URLs, `_redirects` for plain paths, because
-`_redirects` never applies to Worker-served paths). See [PHASE3_CATALOGUE_REPORT](PHASE3_CATALOGUE_REPORT.md).
+[Interim scope](PHASE3_SIGNOFF_REPORT.md#approved-interim-scope) accepted for synthetic data. Product, category, shop, free-assets and sitemap redirects passed on the earlier preview. Local tests cover the additional index, packs, pricing, welcome and reviewed documentation targets in `286732e`. Unknown article slugs return 404 pending approved mappings. Legal aliases and account, wishlist and admin redirects remain open. Keep the old admin slash handling until its assets support the new destination.
 
 SSR pages carry `<title>`, meta description, canonical, Open Graph and Twitter tags, plus JSON-LD
 (`Product`/`Offer` with Tebex price, `BreadcrumbList`, `Article`, `FAQPage`). `robots.txt` points to
@@ -179,13 +177,13 @@ intentionally not carried over, with the decision ID.
 [Independent local verification](PHASE3_INDEPENDENT_REVIEW.md) covers CAT-1/2/6/8, parts of CAT-3/4/5/9 and PLT-7/8. [Hosted evidence](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) covers the synthetic listing and pack landing on version `9a9f1b2a`. [Local store regression](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) covers server-rendered subcategory navigation, layout stability and accessible labels (PLT-1, CAT-1/2/9).
 - [ ] CAT-1 Category tree with tag ownership, descendants, orphan promotion, product counts, auto cover images. *Local 2026-12-13.*
 - [x] CAT-2 Listing: search, tag filters (OR within a group, AND across groups), price range, six sort options, paging. *Hosted 2026-12-13 (rating sort falls back to featured until reviews exist).*
-- [ ] CAT-3 Product page: gallery, video embed (YouTube-nocookie/Vimeo), description, install guide, features, compatibility, changelog, pack meta, reviews + distribution, related products, breadcrumb. *Hosted synthetic details and related products passed. Rich media and review timing remain open pending the [scope decision](PHASE3_SIGNOFF_REPORT.md#proposed-boundaries-requiring-an-owner-decision).*
-- [ ] CAT-4 Home: sections from the builder, featured/new/free/popular rows, packs, best reviews (name masking), popular tags, stats, FAQ
-- [ ] CAT-5 Nav payload: settings, promo bar with live-coupon check, resources highlights
+- [ ] CAT-3 Product page: gallery, video embed (YouTube-nocookie/Vimeo), description, install guide, features, compatibility, changelog, pack meta, reviews + distribution, related products, breadcrumb. *Hosted synthetic details and related products passed. Media rights remain open. Reviews and ratings are deferred to Phase 6.*
+- [ ] CAT-4 Home. Existing dynamic rows and new SSR verified locally. Advanced builder and FAQ management deferred to Phase 8, reviews to Phase 6.
+- [ ] CAT-5 Nav. Read-only resource highlights verified locally. Paid promotions and coupons deferred to Phase 5.
 - [x] CAT-6 Server packs landing. *Hosted 2026-12-13 (API and browser).*
-- [ ] CAT-7 Docs/blog/tutorials/tools list + article, view counter, business tokens in legal pages
+- [ ] CAT-7 Read-only guides and indexes verified locally. Management deferred to Phase 8. Legacy content, view counts and approved legal details remain open.
 - [ ] CAT-8 HTML sanitiser parity (allowed tags, URL scheme rules, external link attributes). *Local 2026-12-13.*
-- [ ] CAT-9 SSR + JSON-LD for product, category, article, legal and home pages. *Hosted 2026-12-13: product, category, store.*
+- [ ] CAT-9 SSR + JSON-LD for product, category, article, legal and home pages. *Earlier hosted product, category and store passed. Home, pack and guide pages locally verified. Legal content pending.*
 
 ### Identity (Phase 4)
 - [ ] AUTH-1 Register (name, email, password ≥ 8) — **plus email verification (new)**

@@ -1,5 +1,24 @@
 # Hosted preview checkpoint
 
+## Protected deployment of 286732e
+
+13 December 2026 UTC. **Deployment and anonymous protection passed. Authenticated checks on this version are pending.** [Application commit](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/286732e8a911b7cff5a256d11784141a51c6cee4) in develop passed [push CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49143192696) with 232 tests in 17 files and [PR CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49143197506). The checkout was clean and matched the remote tip before upload.
+
+| Evidence | Result |
+|---|---|
+| Target | Existing [fivemdepot-preview](https://fivemdepot-preview.taneon88.workers.dev/) at 100% on `317459ca-3207-4e45-9d0b-c43e125b2875`. Wrangler output matched active deployment and version metadata. |
+| Rollback | Prior version `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e` verified at 100% before upload. No rollback needed. See [Worker rollback guidance](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/). |
+| Isolation | Before and after, named workers.dev enabled, version URLs disabled, no preview custom domain, development D1 UUID matched the binding below. ASSETS, version metadata and preview variables verified. No schema, seed, Access or credential changes. |
+| Assets | Preview build and independent verification passed for 74 files including two controls. Wrangler uploaded 18 changed assets and reused 54. Version metadata confirms ASSETS. Individual authenticated HTTP response bytes remain unchecked on this version. |
+| Preview protection | Eight anonymous first responses before and eight after were 302 to Access without an application request ID. Tested health, store, all-products API, home, product guide, packs, home JS and pricing. No redirect followed. |
+| Production | Same deployment ID and version `06d22f52-572c-4eb1-bc11-a72b89a274d2` before and after. Apex and default Worker roots both returned Access 302 after upload. No policy inventory repeated. |
+| Local regressions | 96 targeted tests passed. Follow-up checks included 52 tests after fragment navigation fixes, overlapping the first set. TypeScript, lint, asset controls and preview dry run passed. |
+| Local Chrome | 21 checks across home, store, Scripts, packs, docs index, product guide and pricing at 390, 768 and 1440 pixels. No overflow, broken images, page exceptions or failed local responses observed. Four additional mobile and desktop checks confirmed pack and keyboard skip links stayed on the page. |
+
+Use the [owner Chrome checklist](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist). All earlier authenticated HTTP, performance, browser and D1 results below remain tied to their original checkpoints.
+
+## Earlier authenticated checkpoint
+
 13 December 2026 · **Authenticated synthetic catalogue passed on version `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e`.** See [browser and performance results](PREVIEW_BROWSER_TEST_REPORT.md#hosted-browser-and-lighthouse) and [phase decision](PHASE3_SIGNOFF_REPORT.md).
 
 ## Verified remote data
@@ -79,7 +98,7 @@ The [HTTP runner](../../scripts/qa-preview.mjs) passed **32/32 checks**. Supplem
 | Headers | Sampled admin, dashboard, JS, CSS, health, legacy API, robots, sitemap and excluded paths all supplied noindex and nosniff. Four versioned static assets carried the seven-day cache rule. |
 | SEO | Store pages 1 and 2, Jobs and Ferry had a single title and description, expected preview canonical and Open Graph URLs, JSON-LD and preview breadcrumbs. Collection counts were 24, 1 and 2. Ferry identified the product SKU. No invented offer, seller or review fields appeared. The sitemap contained all 25 expected product URLs, with no observed hidden, admin, dashboard or production entries. |
 
-The deployed `js/store.js`, `js/category.js`, `css/store.css` and `css/design-system.css` matched the files in `8c90f46` after line-ending normalization. Each differed from `9576608`. The newer layout and accessibility fixes require a separately approved preview deployment and targeted retest.
+The deployed `js/store.js`, `js/category.js`, `css/store.css` and `css/design-system.css` matched the files in `8c90f46` after line-ending normalization. Each differed from `9576608`. The [new deployment](#protected-deployment-of-286732e) includes those fixes. Authenticated verification remains pending.
 
 ## Approved machine QA attempt
 
@@ -99,4 +118,4 @@ Local simulations exercised cleanup after token issuance, policy creation, attac
 
 The HTTP runner passed three network-free checks using synthetic credentials. A redirect to another origin, a challenge response and a mismatched deployment version each stopped the run after one request. Diagnostic output contained neither credential field value. A separate local run intercepted all 32 runner requests and exercised the local Worker and preview seed with simulated version and origin metadata. Typecheck, lint and 44 targeted regression tests passed after the storefront changes. The previous full baseline was 227 tests.
 
-The owner confirmed regular Chrome sign-in. [CI for 9576608](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49113553521) passed all 227 tests. The current QA deployment checkpoint predates that commit.
+The owner confirmed regular Chrome sign-in. [CI for 9576608](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49113553521) passed all 227 tests. The original authenticated QA checkpoint predates that commit.

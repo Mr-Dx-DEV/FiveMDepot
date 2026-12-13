@@ -1,13 +1,22 @@
 # Phase 4 identity prerequisites
 
-**BLOCKED · planning only · 13 December 2026.** Resolve [Phase 3 sign-off](PHASE3_SIGNOFF_REPORT.md) and obtain explicit authorization before implementation. No account, DNS, secret, subscription or migration change is part of this checklist. Never enter private values into chat, Git, CI logs or browser test artifacts.
+**Planning only · 13 December 2026.** The owner accepted the [synthetic milestone](PHASE3_SIGNOFF_REPORT.md#approved-interim-scope). Identity implementation remains blocked. Never enter private values into chat, Git, CI logs or browser artifacts.
+
+## Architecture decision for review
+
+Retain the Hono Worker, strict TypeScript, D1 and opaque first-party sessions. Cloudflare Access protects preview ingress. Customer authentication and authorization belong to the application. Use a separate identity router, provider adapters and shared session, role, CSRF and audit middleware. Store unique provider and subject pairs independently of email and link only after reauthentication. Keep session tokens out of URLs and browser storage.
+
+The proposed protocol dependency is [oauth4webapi](https://github.com/panva/oauth4webapi) for OAuth authorization code and OpenID Connect validation. Its supported runtimes include Workers. Confirm provider interoperability, license, dependency tree, version pinning and negative tests before adoption. Use Google OIDC and Discord OAuth with a verified provider subject. Never trust an email match alone. No dependency was installed.
+
+Use [Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) for randomness and evaluate password hashing separately. Password feasibility is **unverified**. Test the target work factor in the exact runtime and measure CPU on an authorized preview before selecting a production scheme. If unsupported, stop for an architecture decision. Never reduce the work factor to meet a budget. No benchmark, account setup or activation was performed.
 
 ## Approval checklist
 
 Before starting identity work
 
-- [ ] Close the [preview verification gap](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan) and record session and denied-identity results.
-- [ ] Complete or explicitly revise the Phase 3 exit scope, including cleared content, CAT and PLT gaps, D5 rights, D7 source and D9 public identity. Record sign-off.
+- [x] Record the interim scope decision. D5 rights, D7 customer data and D9 legal identity remain unapproved for real use.
+- [ ] Record [owner verification](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist) and any open session or denied-identity observations.
+- [ ] Review the proposed protocol library and identity architecture.
 - [ ] Resolve D2 or explicitly authorize a limited local benchmark to inform the decision. No plan change is authorized.
 - [ ] Obtain separate owner authorization to start Phase 4.
 
@@ -43,7 +52,7 @@ Use isolated local D1, synthetic accounts, a capturing mail adapter, mock provid
 
 Use separate development clients, key material and sender identities. The approved development origin is `https://fivemdepot-preview.taneon88.workers.dev`. Keep Access enabled and do not register the disabled version URLs. The proposed callback contract follows [manual setup E](MANUAL_SETUP.md#e-sign-in-providers-phase-4). Confirm it with the implementation first. These endpoints do not exist yet.
 
-1. **Email (D6)** — select the provider, sender address, approved test recipient and an isolated sending subdomain. Example if Resend is approved, open [Domains](https://resend.com/docs/dashboard/domains/introduction) → Add Domain, enter the development subdomain and region, then review the generated SPF and DKIM records. Obtain separate DNS approval before adding records. Verify the domain, then open [API Keys](https://resend.com/docs/dashboard/api-keys/introduction) → Create API Key → Sending access, scoped to that domain. Store as `EMAIL_API_KEY`. Test verification and reset only with approved inboxes. Confirm delivery, expiry, duplicate sends and bounce handling.
+1. **Email (D6)** — review the proposed Resend integration and approve the provider, sender address, approved test recipient and an isolated sending subdomain. Example if Resend is approved, open [Domains](https://resend.com/docs/dashboard/domains/introduction) → Add Domain, enter the development subdomain and region, then review the generated SPF and DKIM records. Obtain separate DNS approval before adding records. Verify the domain, then open [API Keys](https://resend.com/docs/dashboard/api-keys/introduction) → Create API Key → Sending access, scoped to that domain. Store as `EMAIL_API_KEY`. Test verification and reset only with approved inboxes. Confirm delivery, expiry, duplicate sends and bounce handling.
 2. **Google** — select an isolated development project in Google Cloud → Google Auth Platform. Configure Branding, Audience in Testing with only authorized test users, and Data Access for openid, email and profile. Clients → Create client → Web application → Authorized redirect URIs → `https://fivemdepot-preview.taneon88.workers.dev/auth/google/callback`. Use `http://localhost:8787/auth/google/callback` only for a separate approved local client. Save `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` separately. [Web server OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server).
 3. **Discord** — [Developer Portal](https://discord.com/developers/applications) → New Application → OAuth2 → Redirects → Add Redirect → `https://fivemdepot-preview.taneon88.workers.dev/auth/discord/callback` → Save Changes. Use a separate local application for `http://localhost:8787/auth/discord/callback` if needed. Request only identify and email. No bot permissions. Store `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. [OAuth2 guide](https://docs.discord.com/developers/topics/oauth2).
 4. **Turnstile** — Cloudflare → [Turnstile](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/) → Add widget → name the development widget → Managed. Add only the exact preview [hostname](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/) without scheme, port or path. Record `TURNSTILE_SITE_KEY` and protect `TURNSTILE_SECRET_KEY`. Require [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) on signup, login and reset. Verify hostname and action, reject timeout and replay. Tokens expire in five minutes.

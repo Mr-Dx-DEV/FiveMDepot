@@ -12,8 +12,8 @@ Last updated: 2026-12-13
 See [hosted evidence](HOSTED_VERIFICATION_REPORT.md) and [Phase 3 handoff](NEXT_PHASE_HANDOFF.md).
 `develop` is the active integration branch. **Phase 3 (local) implemented 2026-12-13** on
 `develop` with local D1 and synthetic fixtures only: see [PHASE3_CATALOGUE_REPORT](PHASE3_CATALOGUE_REPORT.md).
-[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). [Synthetic hosted QA passed](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) on the earlier version. The newer storefront fixes await preview approval. **HOLD PRODUCTION RELEASES.** [Production anonymous protection restored on sampled routes](SECURITY_AUDIT.md#production-access-recheck). Media removal and deployment reconciliation remain open.
-The owner approved conditional preview activation. A preview-only deployment succeeded. After an initial rollback, the protected endpoint passed 34/34 cases on retry. [Preview policy verified](PREVIEW_SECURITY_REPORT.md). [Phase 3 sign-off](PHASE3_SIGNOFF_REPORT.md) remains blocked.
+[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). [Synthetic hosted QA passed](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) on the earlier version. The owner accepted the [synthetic engineering milestone](PHASE3_SIGNOFF_REPORT.md#approved-interim-scope). [Deployment 286732e](PREVIEW_HOSTED_VERIFICATION.md#protected-deployment-of-286732e) passed anonymous verification. **HOLD PRODUCTION RELEASES.** [Production anonymous protection restored on sampled routes](SECURITY_AUDIT.md#production-access-recheck). Media removal and deployment reconciliation remain open.
+The owner approved conditional preview activation. A preview-only deployment succeeded. After an initial rollback, the protected endpoint passed 34/34 cases on retry. [Preview policy verified](PREVIEW_SECURITY_REPORT.md). [Latest hosted browser acceptance](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist) remains open.
 
 ## Phase 0: Audit ✅
 - [x] Repository, pages, modules and technologies inventoried (PROJECT_AUDIT, EXISTING_FEATURES)
@@ -47,7 +47,7 @@ items stay `[~]` until checked there (status rule above).
 - [~] Allowlisted static build `scripts/build-assets.mjs` + `verify-assets.mjs` + manifest; tests for leaks (PLT-4)
 - [~] Hono app: config validation, error envelope, request validation, body limit, structured redacted logging, API security headers (PLT-6 partial), `GET /api/health`, legacy `/api/*.php` → 503 envelope
 - [~] Static parity via `_headers` / `_redirects`: clean URLs (PLT-2 pages; legal routes need Phase 3), real 404 (PLT-3), cache rules (PLT-5), `/dashboard` → buyer, noindex on private pages; end-to-end tests with `unstable_startWorker`
-- [~] 301 redirects for legacy stubs (PLT-7). Catalogue stubs done locally in Phase 3 (`product.html`, `category.html`, `shop.html`, `free-assets.html`, `sitemap.php`). Still deferred: `admin.html`, `wishlist.html`, `documentation.html`, `dashboard/*` until their destinations exist
+- [~] 301 redirects for legacy stubs (PLT-7). Catalogue stubs done locally in Phase 3 (`product.html`, `category.html`, `shop.html`, `free-assets.html`, `sitemap.php`). Guide links now redirect for known resources. Admin, wishlist and account mappings await their destinations.
 - [~] `.dev.vars.example`; `.gitignore` additions (`.dev.vars*`, `.wrangler/`, `node_modules/`, `dist/`, `.env*`)
 - [~] README.md; AGENTS.md/CLAUDE.md commands and test tooling updated
 - [~] `docs/project/DEPLOYMENT_MIGRATION.md`: replacing the static-only Cloudflare build settings
@@ -99,24 +99,22 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] [Hosted synthetic QA](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) passed after the owner saved the Service Auth attachment. 32 HTTP checks, 25 cards and details, all six sort orders and 28 responsive cases passed. Three anonymous paths still challenged.
 - [x] [QA cleanup](PREVIEW_HOSTED_VERIFICATION.md#post-qa-cleanup) confirmed by owner on Cloudflare, including owner-only restoration. Windows QA entry deleted and verified absent. Anonymous Access checks passed on preview (3/3) and production (2/2).
 - [x] Reviewed the [deployment gap and readiness](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan). Preview build, asset checks and dry run passed on `9576608`.
-- [ ] Obtain approval for the preview-only deployment and rollback. Record owner session reevaluation and denied-identity observations.
-- [ ] Verify the storefront fixes on an approved preview revision. Four deployed files matched `8c90f46`. [CI on `9576608`](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49113553521) passed all 227 tests.
+- [x] Owner approved isolated deployment and rollback. Verified [286732e](PREVIEW_HOSTED_VERIFICATION.md#protected-deployment-of-286732e) on preview version `317459ca` at 100%, Access 8/8 before and after, production deployment unchanged. CI passed 232 tests.
+- [x] Local targeted checks passed for dynamic home, packs, links, guide highlights, canonicals, JSON-LD, preview pricing notice and noindex. 21 responsive cases and four focused anchor checks passed.
+- [ ] **(owner)** Verify the new hosted revision using [regular Chrome](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist). Record session and denied-identity observations.
 - [x] Verified production All traffic via REST, deployed the [protected preview](PREVIEW_SECURITY_REPORT.md#protected-deployment) with version URLs off, and confirmed 17 GET and 17 HEAD login challenges after a startup retry.
-- [~] `/api/v2/catalogue/{nav,home,packs,categories/:slug,products/:slug}` with `store.php` shapes (CAT-2 and CAT-6 verified on the synthetic preview, CAT-1 partially verified there; CAT-3/4/5 partial: no reviews, homepage builder, FAQ or promo yet; CAT-7 docs not started)
-- [~] Sanitiser port + tests (CAT-8)
-- [~] SSR product, category and store pages + JSON-LD (CAT-9 partial: article, legal and home pages later); clean URLs `/products/:slug`, `/c/:slug`, `/store` + catalogue 301s (MIGRATION_PLAN §5)
-- [~] Generated `sitemap.xml` / `robots.txt` (PLT-8)
-- [~] `store.js` API adapter switched to v2 and internal links moved to clean URLs (hosted synthetic routes verified, follow-up fixes pending)
+- [~] Basic CAT-1–6 catalogue behavior verified on synthetic fixtures. New read-only resource highlights, homepage rows and pack rendering await owner checks. Keep unverified real media and rich-text parity open.
+- [~] CAT-7/9 and PLT-7/8. Read-only resource indexes and articles, SSR, redirects and sitemap coverage passed locally. Legal content, unmapped legacy slugs and full parity remain open. See the [parity checklist](MIGRATION_PLAN.md#7-feature-parity-checklist).
+- [~] CAT-8 sanitizer tested locally. Representative hosted evidence pending.
+- [~] Storefront adapter and clean catalogue URLs passed earlier hosted QA. Updated layout, labels and SSR navigation pending authenticated verification.
 - [ ] `Offer` JSON-LD with Tebex prices (Phase 5); organisation identity after D9
 - [~] [Local Playwright verification](PHASE3_BROWSER_TEST_REPORT.md) passed at four sizes. [Hosted browser and performance checks](PREVIEW_BROWSER_TEST_REPORT.md#hosted-browser-and-lighthouse) completed on the earlier deployment.
 - [~] PLT-6 review recorded in [independent review](PHASE3_INDEPENDENT_REVIEW.md). CSP work starts with identity, HSTS before cutover after HTTPS checks.
 
 ## Phase 4: Identity
 
-**BLOCKED.** No identity work started. The [Phase 3 exit criteria](MASTER_PLAN.md) require restricted hosted storefront and redirect verification with cleared content and CAT parity. The synthetic setup alone cannot close those requirements.
-- [~] Owner login, synthetic browser, SEO and catalogue redirects observed. Complete human session and remaining PLT/CAT checks.
-- [ ] Resolve D5 rights, D7 data source and D9 public identity for real content. Resolve the [open scope](PHASE3_SIGNOFF_REPORT.md#proposed-boundaries-requiring-an-owner-decision) for CAT-1/3/4/5/7/8/9 and PLT-1/7/8, including later-phase dependencies.
-- [ ] Record Phase 3 sign-off and explicit owner authorization to begin Phase 4.
+**BLOCKED.** No identity work started. The [interim approval and deferrals](PHASE3_SIGNOFF_REPORT.md#owner-approved-deferrals) preserve full launch requirements. Keep D5 rights, D7 customer import and D9 legal identity pending.
+- [ ] Record the authenticated follow-up and obtain explicit authorization to begin Phase 4.
 - [ ] **(owner)** Resolve [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) including D2 budget, D6 sender, OAuth, Turnstile, legacy accounts and admin MFA.
 - [ ] Sessions table + middleware; CSRF + Origin check
 - [ ] Register / verify email / login / logout / reset (AUTH-1…5, AUTH-10)

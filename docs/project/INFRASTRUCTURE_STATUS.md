@@ -8,6 +8,10 @@ Updated 13 December 2026 (times UTC). Recheck before acting. The earlier audit w
 
 Status words: COMPLETED · PENDING · BLOCKED · REQUIRES USER APPROVAL · NOT REQUIRED.
 
+## Current protected preview
+
+[Deployment evidence](PREVIEW_HOSTED_VERIFICATION.md#protected-deployment-of-286732e) supersedes older preview snapshots. Develop application `286732e` is active at 100%. Preview rollback target `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e` remains recorded. The existing development D1 binding and named hostname were retained. No Access policy, service credential, database, Worker or paid feature was created. Production deployment ID and version were unchanged. The [owner browser check](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist) remains open.
+
 ## 1. Local environment
 
 | Item | Found | Status |
@@ -26,8 +30,8 @@ Status words: COMPLETED · PENDING · BLOCKED · REQUIRES USER APPROVAL · NOT R
 |---|---|---|
 | Authentication | Wrangler OAuth works; one account; token scopes include workers/d1/kv write, zone read | COMPLETED |
 | Worker `fivemdepot` | exists; 4 deployments, latest `06d22f52` at 2026-12-12 19:40 (compatibility date 2026-12-08, bindings ASSETS, CF_VERSION_METADATA, 3 vars) | COMPLETED |
-| Worker `fivemdepot-preview` | version `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e`, no custom domains or routes, protected workers.dev only, zero secrets | ACTIVE, [34/34 challenges](PREVIEW_SECURITY_REPORT.md) |
-| Custom domain | API mapping and public health response confirm `fivemdepot.com` on `fivemdepot`. Default workers.dev enabled and public | COMPLETED (apex mapping) |
+| Worker `fivemdepot-preview` | Version `317459ca-3207-4e45-9d0b-c43e125b2875`, version URLs off, routes empty in configuration, no custom domain | ACTIVE, 8/8 signed-out challenges after upload |
+| Custom domain | Apex remains on production `fivemdepot`. Apex and default Worker roots returned Access 302. | PROTECTED on sampled paths |
 | D1 databases | [fivemdepot-dev](PREVIEW_DATABASE_REPORT.md) in APAC, migrations 0001–0003, 25 visible synthetic and 3 hidden | READY |
 | R2 | not enabled on the account (API code 10042) | BLOCKED (owner: dashboard) |
 | KV namespaces | none | NOT REQUIRED |
@@ -55,7 +59,7 @@ urgently. Preserve Access and verify output, cache and host mappings before any 
 
 | Item | Status |
 |---|---|
-| `wrangler.jsonc` on develop, assets `dist/public`, Worker first for `/api` and `/api/*`, isolated Access-protected named preview | COMPLETED locally |
+| `wrangler.jsonc` on develop, assets `dist/public`, Worker first for API, catalogue, guides, crawl files and selected legacy paths, isolated Access-protected named preview | COMPLETED locally |
 | D1 binding `DB` in `env.development` (local only, no `database_id` on purpose) | COMPLETED |
 | Named preview DB binding only, UUID `142c2bc5-b4ed-4b07-b231-cfccac50188b`. PR previews and production unbound | VERIFIED |
 | R2 bindings | NOT REQUIRED yet (Phase 6) |
@@ -64,9 +68,9 @@ urgently. Preserve Access and verify output, cache and host mappings before any 
 | Allowlisted asset build + verification (no PHP/SQL/config/docs/worker source in `dist/public`) | COMPLETED |
 | `npm run deploy:dry-run` (production config, for the owner) and preview dry run | COMPLETED (preview dry run run by the agent; production dry run is the owner's) |
 
-## 5. Verification (2026-12-13)
+## 5. Earlier foundation verification (2026-12-13)
 
-Current [verification](PREVIEW_HOSTED_VERIFICATION.md) passed 227 local tests, preview asset verification, preview dry run and exact fixture comparison. After an initial rollback the retry passed all 34 anonymous checks. Hosted application verification requires owner sign-in. Confirm CI for each pushed revision.
+Earlier [verification](PREVIEW_HOSTED_VERIFICATION.md) passed 227 local tests, preview asset verification, preview dry run and exact fixture comparison. After an initial rollback the retry passed all 34 anonymous checks. Current revision checks require owner sign-in. Confirm CI for each pushed revision.
 
 ### Earlier foundation evidence
 
