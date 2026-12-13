@@ -41,7 +41,9 @@
     // the query string (_redirects cannot match query strings). See worker/src/routes/pages.ts.
     "run_worker_first": [
       "/api", "/api/*",
-      "/products/*", "/c/*", "/store",
+      "/", "/index.html", "/products/*", "/c/*", "/store", "/server-packs", "/pricing",
+      "/documentation", "/documentation.html", "/blog", "/blog/*", "/tutorials", "/tutorials/*",
+      "/tools", "/tools/*", "/docs", "/docs/*",
       "/sitemap.xml", "/robots.txt",
       "/product", "/product.html", "/category", "/category.html", "/shop", "/shop.html"
     ]

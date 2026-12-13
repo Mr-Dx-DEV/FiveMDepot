@@ -89,11 +89,27 @@ describe('legacy URLs and crawl files', () => {
     expect(xml).toContain('/products/example-police-job</loc>');
   });
 
-  it('leaves ordinary static pages to the assets layer', async () => {
-    for (const path of ['/', '/pricing', '/server-packs']) {
+  it('routes home, packs, pricing and resources through the Worker with page protections', async () => {
+    for (const path of ['/', '/pricing', '/server-packs', '/docs', '/docs/product-details']) {
       const res = await get(path);
       expect(res.status, path).toBe(200);
-      expect(res.headers.get('x-request-id'), path).toBeNull();
+      expect(res.headers.get('x-request-id'), path).toBeTruthy();
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+      expect(res.headers.get('x-robots-tag')).toContain('noindex');
+      const html = await res.text();
+      if (path === '/') expect(html).toContain('<title>FiveMDepot');
+      expect(html).toContain('rel="canonical" href="http://localhost:8787' + path + '"');
+    }
+    expect((await get('/welcome')).headers.get('x-request-id')).toBeNull();
+  });
+
+  it('redirects the legacy landing pages and guide links in a single hop', async () => {
+    for (const [from, to] of [['/index.html', '/'], ['/server-packs.html', '/server-packs'], ['/pricing.html', '/pricing'],
+      ['/welcome.html', '/welcome'], ['/documentation.html?type=doc&slug=product-details', '/docs/product-details']] as const) {
+      const res = await get(from);
+      expect(res.status, from).toBe(301);
+      expect(new URL(res.headers.get('location') ?? '', 'http://localhost').pathname).toBe(to);
     }
   });
 

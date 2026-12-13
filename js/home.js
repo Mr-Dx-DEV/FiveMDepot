@@ -185,8 +185,8 @@
       tabs.forEach(function (t) { TAB_DATA[t[0]] = t; });
       return '<section class="section section-alt" id="showcase"><div class="container">' +
         '<div class="section-head reveal"><div><span class="eyebrow">Shop</span><h2 class="section-title">' + esc(c.heading || 'Featured Resources') + '</h2></div>' +
-        '<div class="ptab-pills" role="tablist">' + tabs.map(function (t, i) {
-          return '<button role="tab" data-ptab="' + t[0] + '" aria-selected="' + (i === 0) + '" class="' + (i === 0 ? 'on' : '') + '">' + t[1] + '</button>';
+        '<div class="ptab-pills" role="group" aria-label="Product lists">' + tabs.map(function (t, i) {
+          return '<button type="button" aria-controls="ptabGrid" data-ptab="' + t[0] + '" aria-pressed="' + (i === 0) + '" class="' + (i === 0 ? 'on' : '') + '">' + t[1] + '</button>';
         }).join('') + '</div></div>' +
         '<div class="product-grid" id="ptabGrid">' + tabs[0][2].map(S.productCard).join('') + '</div>' +
         '<div style="text-align:center;margin-top:26px"><a class="btn btn-ghost" id="ptabMore" href="' + tabs[0][3] + '">View all →</a></div>' +
@@ -422,7 +422,7 @@
     var b = e.target.closest('[data-ptab]');
     if (!b || !TAB_DATA[b.dataset.ptab]) return;
     var t = TAB_DATA[b.dataset.ptab];
-    document.querySelectorAll('[data-ptab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+    document.querySelectorAll('[data-ptab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     var grid = document.getElementById('ptabGrid');
     grid.classList.add('swap');
     setTimeout(function () { grid.innerHTML = t[2].map(S.productCard).join(''); grid.classList.remove('swap'); S.syncWishlist(); }, 150);
@@ -451,7 +451,7 @@
   }
 
   var nav = S.nav();
-  nav.then(function (n) { render(DEFAULTS, n); });
+  if (!document.querySelector('#home-catalogue [data-ssr]')) nav.then(function (n) { render(DEFAULTS, n); });
 
   Promise.all([S.api('home'), nav]).then(function (res) {
     var data = res[0];

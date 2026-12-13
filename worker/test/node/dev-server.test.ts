@@ -26,10 +26,10 @@ const get = (path: string, init?: RequestInit) =>
   worker.fetch('http://localhost' + path, { redirect: 'manual', ...init } as never) as unknown as Promise<Response>;
 
 describe('static site served from Workers assets', () => {
-  it('serves the home page with security headers from _headers', async () => {
-    const res = await get('/');
+  it('serves a static page with security headers from _headers', async () => {
+    const res = await get('/welcome');
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>FiveMDepot');
+    expect(await res.text()).toContain('<title>Welcome');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   });

@@ -19,6 +19,65 @@ beforeAll(async () => {
   for (const f of testEnv.TEST_FIXTURES) await testEnv.DB.batch(f.queries.map((q) => testEnv.DB.prepare(q)));
 });
 
+describe('catalogue landing pages and read-only guides', () => {
+  it('includes public home rows and server packs before hydration', async () => {
+    const html = await (await get('/')).text();
+    expect(jsonLd(html)[0]['@type']).toBe('WebSite');
+    for (const label of ['Featured resources', 'New releases', 'Popular resources', 'Free assets', 'Server packs']) {
+      expect(html).toContain('<h2>' + label + '</h2>');
+    }
+    expect(html).toContain('/products/example-police-job');
+    expect(html).not.toMatch(/example-draft|example-archived|example-unverified/);
+    const packs = await (await get('/server-packs')).text();
+    expect(packs).toContain('/products/example-starter-server-pack');
+    expect(packs).toContain('href="/server-packs#packs"');
+    expect(packs).not.toContain('href="/server-packs#compare"');
+    expect(jsonLd(packs)[0].mainEntity.numberOfItems).toBe(1);
+    expect(packs).not.toContain('/products/example-police-job');
+  });
+
+  it('keeps subscription scripts and legacy prices off the preview', async () => {
+    const html = await (await get('/pricing')).text();
+    expect(html).toContain('Checkout and subscriptions are unavailable');
+    expect(html).not.toMatch(/pricing\.js|\$10|Lemon Squeezy/);
+  });
+
+  it('links navigation highlights, redirect targets, canonical pages and sitemap', async () => {
+    const xml = await (await get('/sitemap.xml')).text();
+    const nav = await (await get('/api/v2/catalogue/nav')).json<{ data: {
+      resources: Record<string, { top: { slug: string; title: string }[] }>;
+    } }>();
+    for (const [type, path] of Object.entries({ blog: '/blog', tutorial: '/tutorials', tool: '/tools', doc: '/docs' })) {
+      const item = nav.data.resources[type]?.top[0];
+      expect(item).toBeDefined();
+      const article = path + '/' + item?.slug;
+      for (const [query, target] of [['', path], ['&slug=' + item?.slug, article]] as const) {
+        const res = await get('/documentation.html?type=' + type + query);
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe(target);
+        const page = await get(target);
+        expect(page.status).toBe(200);
+        expect(page.headers.get('x-robots-tag')).toContain('noindex');
+        const html = await page.text();
+        expect(html).toContain(item?.title);
+        expect(html).toContain('href="' + target + '#docs"');
+        expect(html).toContain('rel="canonical" href="http://localhost:8787' + target + '"');
+        expect(jsonLd(html)[0]['@type']).toBe(query ? 'Article' : 'CollectionPage');
+        expect(xml).toContain('<loc>http://localhost:8787' + target + '</loc>');
+      }
+    }
+    expect(xml).not.toMatch(/pricing|checkout|dashboard/);
+  });
+
+  it('rejects unreviewed slugs and redirect destinations', async () => {
+    for (const url of ['/docs/unpublished', '/documentation?type=constructor', '/documentation?type=doc&slug=//example.com']) {
+      const res = await get(url);
+      expect(res.status).toBe(404);
+      expect(res.headers.get('location')).toBeNull();
+    }
+  });
+});
+
 describe('product pages /products/:slug', () => {
   it('renders the product template with SEO tags, JSON-LD and visible content', async () => {
     const res = await get('/products/example-police-job');

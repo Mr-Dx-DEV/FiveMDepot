@@ -15,7 +15,7 @@ export interface PageMeta {
   canonical: string;
   /** Absolute image URL. */
   image: string | null;
-  ogType: 'website' | 'product';
+  ogType: 'website' | 'product' | 'article';
   /** Robots directive, or null when the page may be indexed. */
   robots: string | null;
   jsonLd: object[];

@@ -88,7 +88,7 @@ describe('verifyDirectory catches leaks', () => {
 });
 
 it('keeps catalogue fallback HTML free of unapproved identity and sales claims', () => {
-  for (const file of ['index.html', 'category.html', 'product.html', '404.html', 'server-packs.html']) {
+  for (const file of ['index.html', 'category.html', 'product.html', '404.html', 'server-packs.html', 'documentation.html']) {
     const html = readFileSync(join(PUBLIC, file), 'utf8');
     expect(html, file).toContain('data-catalogue-only');
     expect(html, file).not.toMatch(/operated by|mailto:|Merchant of Record|instant downloads|href="\/?(?:terms|contact|privacy|refunds)"/i);

@@ -2,10 +2,11 @@
  * Catalogue use cases shared by the JSON API (routes/catalogue.ts) and the server-rendered pages
  * (routes/pages.ts). Response shapes follow api/store.php so js/store.js can switch with a thin
  * adapter. Content that needs later phases is returned empty, never invented:
- *   reviews, ratings (accounts, DEL-5) · promo bar (promos, COM-9) · articles (CAT-7) ·
+ *   reviews, ratings (accounts, DEL-5) · promo bar (promos, COM-9) ·
  *   homepage builder and FAQ (CAT-4) · business identity (D9).
  */
 import { z } from 'zod';
+import { resourceHighlights } from '../domain/resources';
 import {
   ALL_CATEGORY,
   SLUG_RE,
@@ -128,12 +129,10 @@ export async function productPage(db: D1Database, vis: Visibility, slug: string)
   return toDetail(row, tags.rows, categories, related);
 }
 
-const NO_RESOURCES = Object.fromEntries(['blog', 'tutorial', 'tool', 'doc'].map((t) => [t, { count: 0, top: [] }]));
-
 /** Header and footer payload (CAT-5 subset). */
 export async function nav(db: D1Database, vis: Visibility) {
   const [tree, settings] = await Promise.all([loadTree(db, vis), publicSettings(db, vis)]);
-  return { categories: tree.map(publicCategory), settings, promo: null, resources: NO_RESOURCES };
+  return { categories: tree.map(publicCategory), settings, promo: null, resources: resourceHighlights };
 }
 
 /** Home page product rows (CAT-4 subset; sections and FAQ come from the builder in Phase 8). */
