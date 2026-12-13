@@ -34,6 +34,7 @@ payments will go through **Tebex**.
 ```sh
 npm ci            # install the exact locked dependencies
 npm run db:migrate:local   # create the local D1 tables (once, and after new migrations)
+npm run db:seed:local      # optional: load the synthetic development catalogue
 npm run dev       # build the static site, start wrangler dev → http://localhost:8787
 ```
 
@@ -55,6 +56,7 @@ connects to Cloudflare. To override local variables, copy `.dev.vars.example` to
 | `npm run check` | typecheck + lint + test |
 | `npm run db:migrate:local` | Applies `worker/migrations/*.sql` to the local D1 database `fivemdepot-dev` |
 | `npm run db:migrations:list:local` | Lists applied and pending local migrations |
+| `npm run db:seed:local` | Loads `worker/fixtures/catalogue.synthetic.sql` (invented, development-only catalogue) into the local D1 |
 | `npm run deploy:dry-run` | Build, then `wrangler deploy --dry-run` with the production config: bundles and lists bindings, uploads nothing |
 | `npm run cf-typegen` | Regenerates `worker/worker-configuration.d.ts` after `wrangler.jsonc` changes |
 | `npm run deploy:preview` | Deploys the separate **preview** Worker (`fivemdepot-preview`). Owner login required; only when asked |

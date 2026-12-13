@@ -114,6 +114,7 @@ npm run check          # typecheck + lint + test
 npm run cf-typegen     # regenerate worker/worker-configuration.d.ts after editing wrangler.jsonc
 npm run db:migrate:local          # apply worker/migrations to the local D1 (fivemdepot-dev)
 npm run db:migrations:list:local  # applied / pending local migrations
+npm run db:seed:local             # synthetic development catalogue into the local D1 (never remote)
 npm run deploy:dry-run # production config dry run (no upload); agents use --env preview instead
 npm run deploy:preview # preview Worker only, and only when the task asks for a preview
 ```

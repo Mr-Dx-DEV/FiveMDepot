@@ -53,6 +53,7 @@ Local commands (safe, no account access):
 ```
 npm run db:migrate:local            # apply pending migrations to local fivemdepot-dev
 npm run db:migrations:list:local    # show applied / pending
+npm run db:seed:local               # synthetic catalogue fixtures (local only; never remote or production)
 npx wrangler d1 execute fivemdepot-dev --local --env development --command "SELECT name FROM sqlite_master WHERE type='table'"
 ```
 
@@ -69,7 +70,7 @@ Tests apply the same migrations to an isolated database per test file
    ```
    `--location` is only a placement hint. `apac` assumes most traffic is from Asia; drop it to let
    Cloudflare choose.
-2. Add bindings with the printed IDs: `env.preview` and `previews` → `fivemdepot-dev`, top level →
+2. For the first named preview, follow [MANUAL_SETUP L](MANUAL_SETUP.md#l-isolated-catalogue-preview) and bind only `env.preview`. The eventual mapping after separate approvals is `env.preview` and `previews` → `fivemdepot-dev`, top level →
    `fivemdepot-db`, each with `"migrations_dir": "worker/migrations"`. Run `npm run cf-typegen`.
 3. Apply migrations to the **dev** database only:
    `npx wrangler d1 migrations apply fivemdepot-dev --remote --env preview`.

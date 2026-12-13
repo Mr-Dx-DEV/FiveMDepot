@@ -1,26 +1,15 @@
 # Phase 3 handoff · 13 December 2026
 
-**Ready for local development when the owner authorizes the phase. Production remains on hold.**
-No catalogue feature, import or hosted preview was implemented in this transition.
-The [verified application checkpoint](HOSTED_VERIFICATION_REPORT.md) is integrated into
-`develop`. The feature branch name does not imply that Phase 3 has started.
+Local development **GO**. Assigned Phase 3 verification **PASS** locally. Phase 4 **BLOCKED**. Production **HOLD**.
 
-## First local milestone
+Read the [independent review](PHASE3_INDEPENDENT_REVIEW.md), [test results](PHASE3_TEST_REPORT.md) and [browser evidence](PHASE3_BROWSER_TEST_REPORT.md). The [initial report](PHASE3_CATALOGUE_REPORT.md) records the earlier 209-test baseline. Local verification now covers 223 tests and real Chrome. Hosted CI requires the matching develop SHA. Hosted preview remains unverified.
 
-1. Start from up-to-date `develop`. On Windows run `npm ci`, `npm run check`,
-   `npm run db:migrations:list:local`. Follow [recovery guidance](ROLLBACK_PLAN.md) before
-   applying pending migrations with `npm run db:migrate:local`. Use only development DB
-   `fivemdepot-dev` under local Wrangler state. Keep the two tested migrations intact.
-2. Map CAT-1 through CAT-7 against [migration parity](MIGRATION_PLAN.md) and the legacy read
-   contract. Define the smallest public product and category fields, unique slugs and
-   indexes. Add a forward migration with explicit non-null keys and test fresh, upgrade,
-   replay, duplicate, orphan and invalid rows using synthetic data only.
-3. Build the read-only Hono catalogue with parameter binding, validated pagination and
-   public-only responses. Test unpublished products, empty results, errors and unknown
-   slugs. Keep the legacy store guard until a working adapter is verified.
-4. Continue with sanitization (CAT-8), escaped SSR, canonical URLs and structured data
-   (CAT-9), redirects (PLT-7), robots and sitemap (PLT-8). Keep preview noindex. Verify
-   route parity and denied asset paths. No real payments, account import or file delivery.
+## Next steps within Phase 3
+
+1. Keep the [urgent owner containment work](MANUAL_SETUP.md#j-contain-current-exposure-first) active. No changes to production or main.
+2. Follow the [isolated preview checklist](MANUAL_SETUP.md#l-isolated-catalogue-preview) after separate approvals. Verify restricted access, migration replay, catalogue routes, excluded assets, metadata, browser parity and Lighthouse on that host.
+3. Complete outstanding parity and rights decisions. Track CAT-3/4/5/7/9 and PLT-1/6/7/8. Keep real imports, sales, legal identity and pricing gated. Review remaining static shells for legacy copy and contact defaults.
+4. Stop before authentication. Confirm owner approval, the plan/cost decision, transactional email, Turnstile and OAuth callback choices. Review CSP before identity rollout.
 
 ## Decisions and boundaries
 

@@ -22,9 +22,12 @@
     return Object.keys(obj).filter(function (k) { return obj[k] !== '' && obj[k] != null; })
       .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(obj[k]); }).join('&');
   };
-  // The server pack category has its own landing page
-  var catUrl = function (slug) { return slug === 'server-packs' ? 'server-packs.html' : 'category.html?c=' + encodeURIComponent(slug); };
-  var productUrl = function (slug) { return 'product.html?slug=' + encodeURIComponent(slug); };
+  // Clean URLs served by the Worker (/store, /c/<slug>, /products/<slug>); the legacy
+  // category.html / product.html addresses still work through permanent redirects.
+  // The server pack category has its own landing page. ROOT is set below (site root URL).
+  var listUrl = function (slug) { return !slug || slug === 'all' ? ROOT + 'store' : ROOT + 'c/' + encodeURIComponent(slug); };
+  var catUrl = function (slug) { return slug === 'server-packs' ? ROOT + 'server-packs' : listUrl(slug); };
+  var productUrl = function (slug) { return ROOT + 'products/' + encodeURIComponent(slug); };
 
   var I = {
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -126,13 +129,27 @@
     freeInstallLabel: 'Free installation',
     code: '',                     // the API only sends codes that are live in Promos
     endsAt: null,                 // ISO date; no countdown when empty
-    cta: { label: 'Shop now', href: 'category.html?c=all' }
+    cta: { label: 'Shop now', href: 'store' }
   };
 
 
   // ---------- API ----------
+  // Catalogue reads use the Worker API /api/v2/catalogue (same response shapes as the legacy
+  // api/store.php). Routes without a v2 equivalent yet (docs) still go to the legacy endpoint.
+  function catalogueUrl(route, params) {
+    var p = Object.assign({}, params || {});
+    var slug = p.slug;
+    delete p.slug;
+    var query = qs(p);
+    var path;
+    if (route === 'category') path = 'categories/' + encodeURIComponent(slug || 'all');
+    else if (route === 'product') path = 'products/' + encodeURIComponent(slug || '');
+    else if (route === 'nav' || route === 'home' || route === 'packs') path = route;
+    else return null;
+    return ROOT + 'api/v2/catalogue/' + path + (query ? '?' + query : '');
+  }
   function api(route, params) {
-    var url = 'api/store.php?' + qs(Object.assign({ r: route }, params || {}));
+    var url = catalogueUrl(route, params) || ROOT + 'api/store.php?' + qs(Object.assign({ r: route }, params || {}));
     return fetch(url, { credentials: 'same-origin' }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (body) {
         if (!res.ok || body.error || body.data === undefined) throw new Error((body.error && body.error.message) || ('Invalid store response (' + res.status + ')'));
@@ -143,7 +160,10 @@
 
   // API v1 (auth/account/checkout). Non-GET calls carry the CSRF token; a 419 refreshes it once.
   var csrf = null, mePromise = null;
+  // Public catalogue pages have no identity or checkout backend yet.
+  var catalogueOnly = !!document.querySelector('body[data-catalogue-only]');
   function me(force) {
+    if (catalogueOnly) return Promise.resolve(null);
     if (!mePromise || force) {
       mePromise = fetch('api/v1.php?r=auth/me', { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
@@ -346,8 +366,8 @@
     function lineHtml(i, idx) {
       var save = i.original > i.price ? i.original - i.price : 0;
       return '<div class="cd-line' + (i.id === highlight ? ' new' : '') + '" style="animation-delay:' + (idx * 40) + 'ms">' +
-        '<a href="' + ROOT + productUrl(i.slug) + '"><img src="' + esc(i.image || 'images/photos/default-640.jpg') + '" alt="" data-fallback="images/store/cat-default.svg"></a>' +
-        '<div class="cd-info"><a class="cd-title" href="' + ROOT + productUrl(i.slug) + '">' + esc(i.title) + '</a>' +
+        '<a href="' + productUrl(i.slug) + '"><img src="' + esc(i.image || 'images/photos/default-640.jpg') + '" alt="" data-fallback="images/store/cat-default.svg"></a>' +
+        '<div class="cd-info"><a class="cd-title" href="' + productUrl(i.slug) + '">' + esc(i.title) + '</a>' +
           (i.owned ? '<span class="cd-owned">✓ You already own this — not charged</span>'
                    : save ? '<span class="cd-save">You save ' + money(save) + '</span>' : '<span class="cd-meta">Digital resource</span>') +
         '</div>' +
@@ -360,8 +380,13 @@
       el.querySelector('#cdTitle').textContent = 'Your cart' + (local.length ? ' (' + local.length + ')' : '');
       if (!local.length) {
         body.innerHTML = '<div class="cd-empty"><div class="cd-empty-ico">' + I.cart + '</div><b>Your cart is empty</b><span>Scripts, MLOs, vehicles and server packs are waiting.</span>' +
-          '<a class="btn btn-primary" href="' + ROOT + 'category.html?c=all">Browse the store</a></div>';
+          '<a class="btn btn-primary" href="' + listUrl('all') + '">Browse the store</a></div>';
         foot.innerHTML = '';
+        return;
+      }
+      if (catalogueOnly) {
+        body.innerHTML = local.map(lineHtml).join('');
+        foot.textContent = 'Catalogue preview. Checkout is unavailable.';
         return;
       }
       // instant render from local data, then replace with server-checked prices
@@ -452,7 +477,7 @@
           '<div class="pc-foot">' +
             '<div class="price' + (price === 0 ? ' free' : '') + '">' + (price === 0 ? 'Free' : money(price)) +
               (onSale ? '<s>' + money(p.price) + '</s>' : '') + '</div>' +
-            (price === 0
+            (price === 0 && catalogueOnly ? '<a class="pc-claim" href="' + productUrl(p.slug) + '">Details</a>' : price === 0
               ? '<button class="pc-claim" data-claim="' + esc(p.id) + '">Claim</button>'
               : '<button class="pc-add" data-add="' + esc(p.id) + '" aria-label="Add ' + esc(p.title) + ' to cart">' + I.plus + '<span>Add to cart</span></button>') +
           '</div>' +
@@ -490,7 +515,8 @@
   }
 
   function currentCat() {
-    return new URLSearchParams(location.search).get('c');
+    var match = /^\/c\/([a-z0-9-]+)$/.exec(location.pathname);
+    return match ? match[1] : location.pathname === '/server-packs' ? 'server-packs' : null;
   }
 
   // Sign-in uses the same session and CSRF-backed endpoint as auth.html.
@@ -572,8 +598,8 @@
 
   function promoHtml(p, s) {
     if (!p) {
-      return '<div class="topbar"><span class="topbar-signal" aria-hidden="true"></span><span class="topbar-label">From the depot</span><span class="topbar-copy">' + esc(s.topbar_text || 'Explore resources for your next FiveM world') + '</span>' +
-        '<a href="' + esc(s.topbar_link || 'category.html?c=all') + '">Explore <span aria-hidden="true">&rarr;</span></a></div>';
+      return '<div class="topbar"><span class="topbar-signal" aria-hidden="true"></span><span class="topbar-label">From the depot</span><span class="topbar-copy">' + esc(catalogueOnly ? 'Preview only · Sample prices · No checkout' : s.topbar_text || 'Explore resources for your next FiveM world') + '</span>' +
+        '<a href="' + esc(s.topbar_link || 'store') + '">Explore <span aria-hidden="true">&rarr;</span></a></div>';
     }
     return '<div class="promo-bar" role="region" aria-label="Current promotion"><div class="promo-inner">' +
       '<div class="promo-msg"><span class="fd-badge fd-badge--solid promo-badge">' + esc(p.badge) + '</span>' +
@@ -659,7 +685,7 @@
     });
     links += resourcesMenu(data.resources, path === 'documentation.html');
 
-    var drawerLinks = '<a href="index.html">Home</a><a href="category.html?c=all">All Products</a>';
+    var drawerLinks = '<a href="index.html">Home</a><a href="' + listUrl('all') + '">All Products</a>';
     navCats.forEach(function (c) {
       drawerLinks += '<a href="' + catUrl(c.slug) + '">' + esc(c.name) + '</a>';
       (c.children || []).forEach(function (k) { drawerLinks += '<a class="sub" href="' + catUrl(k.slug) + '">' + esc(k.name) + '</a>'; });
@@ -689,18 +715,17 @@
         '</div>' +
       '</div></header>' +
       '<div class="drawer-backdrop" id="drawerBackdrop"></div>' +
-      '<aside class="drawer" id="drawer" aria-label="Menu">' +
+      '<aside class="drawer" id="drawer" inert aria-label="Menu">' +
         '<div class="drawer-head"><a class="logo" href="index.html">' + logoHtml(name) + '</a>' +
           '<button class="icon-btn" id="drawerClose" aria-label="Close menu">' + I.close + '</button></div>' +
-        '<form class="header-search drawer-search" action="category.html" role="search">' + I.search +
-          '<input type="hidden" name="c" value="all"><input name="q" placeholder="Search resources…" aria-label="Search"></form>' +
+        '<form class="header-search drawer-search" action="' + listUrl('all') + '" role="search">' + I.search +
+          '<input maxlength="100" name="q" placeholder="Search resources…" aria-label="Search"></form>' +
         drawerLinks +
       '</aside>' +
       '<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search the store" hidden>' +
         '<div class="search-panel">' +
-          '<form class="search-form" action="category.html" role="search">' + I.search +
-            '<input type="hidden" name="c" value="all">' +
-            '<input name="q" id="searchInput" placeholder="Search scripts, MLOs, vehicles, server packs…" autocomplete="off" aria-label="Search">' +
+          '<form class="search-form" action="' + listUrl('all') + '" role="search">' + I.search +
+            '<input maxlength="100" name="q" id="searchInput" placeholder="Search scripts, MLOs, vehicles, server packs…" autocomplete="off" aria-label="Search">' +
             '<button type="button" class="search-esc" id="searchClose" aria-label="Close search">Esc</button></form>' +
           '<div class="search-cats"><span>Browse categories</span><div>' +
             data.categories.map(function (c) {
@@ -715,15 +740,20 @@
     document.getElementById('themeBtn').addEventListener('click', toggleTheme);
     initSearch();
     var open = function (v) {
+      var drawer = document.getElementById('drawer');
+      var restore = !v && drawer.contains(document.activeElement);
+      drawer.inert = !v;
       document.body.classList.toggle('drawer-open', v);
+      if (v) document.getElementById('drawerClose').focus();
+      else if (restore) document.getElementById('menuBtn').focus();
       document.getElementById('menuBtn').setAttribute('aria-expanded', String(v));
     };
     document.getElementById('menuBtn').addEventListener('click', function () { open(true); });
     document.getElementById('drawerClose').addEventListener('click', function () { open(false); });
     document.getElementById('drawerBackdrop').addEventListener('click', function () {
-      open(false); document.body.classList.remove('filters-open');
+      open(false);
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { open(false); document.body.classList.remove('filters-open'); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { open(false); } });
 
     danceNav(el);
     initCompactHeader(el);
@@ -829,7 +859,7 @@
     if (!el) return;
     var s = data.settings || {};
     var name = s.site_name || 'FiveMDepot';
-    var email = s.support_email || 'fivemdepot@gmail.com';
+    var email = s.support_email;
     var cats = data.categories.slice(0, 6).map(function (c) {
       return '<li><a href="' + catUrl(c.slug) + '">' + esc(c.name) + '</a></li>';
     }).join('');
@@ -839,16 +869,15 @@
           '<div class="footer-brand"><a class="logo" href="index.html">' + logoHtml(name) + '</a>' +
             '<p>' + esc(s.site_tagline || 'Premium FiveM scripts, MLOs, vehicles, clothing and complete server packs.') + '</p>' +
             '<div style="display:flex;gap:4px">' + socialLinks(s) + '</div></div>' +
-          '<div><h4>Products</h4><ul>' + cats + '<li><a href="category.html?c=all">All Products</a></li></ul></div>' +
-          '<div><h4>Resources</h4><ul><li><a href="documentation.html?type=blog">Blog</a></li><li><a href="documentation.html?type=tutorial">Tutorials</a></li><li><a href="documentation.html?type=tool">Tools</a></li><li><a href="documentation.html?type=doc">Docs</a></li><li><a href="free-assets.html">Free Assets</a></li></ul></div>' +
-          '<div><h4>Support</h4><ul><li><a href="dashboard/buyer.html">My Purchases</a></li><li><a href="index.html#faq">FAQ</a></li>' +
+          '<div><h4>Products</h4><ul>' + cats + '<li><a href="' + listUrl('all') + '">All Products</a></li></ul></div>' +
+          '<div><h4>Resources</h4><ul><li><a href="documentation.html?type=blog">Blog</a></li><li><a href="documentation.html?type=tutorial">Tutorials</a></li><li><a href="documentation.html?type=tool">Tools</a></li><li><a href="documentation.html?type=doc">Docs</a></li><li><a href="' + listUrl('free-assets') + '">Free Assets</a></li></ul></div>' +
+          '<div><h4>Support</h4><ul><li><a href="dashboard/buyer.html">My Purchases</a></li>' +
             (s.social_discord ? '<li><a href="' + esc(s.social_discord) + '" target="_blank" rel="noopener">Discord Support</a></li>' : '') +
-            '<li><a href="contact">Contact us</a></li></ul></div>' +
-          '<div><h4>Legal</h4><ul><li><a href="terms">Terms of Service</a></li><li><a href="privacy">Privacy Policy</a></li><li><a href="refunds">Refund Policy</a></li>' +
-            '<li><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></li></ul></div>' +
+            (email ? '<li><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></li>' : '') +
+          '</ul></div>' +
         '</div>' +
         '<div class="footer-badges"><span class="footer-badge">FiveM resources</span><span class="footer-badge">Scripts &amp; worlds</span><span class="footer-badge">Server packs</span></div>' +
-        '<p class="small muted" style="margin:18px 0 0">Payments are processed by Lemon Squeezy, the Merchant of Record for all our orders.</p>' +
+        '<p class="small muted" style="margin:18px 0 0">Catalogue preview. Purchases and downloads are unavailable.</p>' +
         '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(name) + (s.legal_name ? ' · operated by ' + esc(s.legal_name) : '') + '. All rights reserved.</span><span>Not affiliated with Rockstar Games or Cfx.re.</span></div>' +
       '</div></footer>';
   }
@@ -954,7 +983,7 @@
 
   var Store = window.Store = {
     api: api, nav: nav, esc: esc, icon: icon, money: money, qs: qs,
-    catUrl: catUrl, productUrl: productUrl, icons: I, catIcon: catIcon, catArt: catArt,
+    catUrl: catUrl, listUrl: listUrl, productUrl: productUrl, icons: I, catIcon: catIcon, catArt: catArt,
     productCard: productCard, cart: Cart, toast: toast, reveal: reveal, user: null,
     v1: v1, me: me, loginUrl: loginUrl, syncWishlist: syncWishlist, claim: claim, drawer: Drawer, logout: logout, openCheckout: openCheckout
   };

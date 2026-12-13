@@ -20,6 +20,8 @@ exports/
 !/database.sql
 !/migrations/*.sql
 !/worker/migrations/*.sql
+# Synthetic, reviewed development fixtures only (never real data or dumps).
+!/worker/fixtures/*.synthetic.sql
 # User uploads
 uploads/*
 !uploads/.htaccess

@@ -1,16 +1,20 @@
-/* FiveMDepot — Product page.  URL: product.html?slug=<slug> */
+/* FiveMDepot — Product page.  URL: /products/<slug> (legacy product.html?slug=<slug> redirects there).
+   The Worker renders the SEO tags, JSON-LD and a text version first; this script builds the full page. */
 (function () {
   'use strict';
   var S = window.Store, esc = S.esc, I = S.icons;
   var root = document.getElementById('product');
-  var slug = new URLSearchParams(location.search).get('slug') || new URLSearchParams(location.search).get('product') || '';
+  var pathSlug = /\/products\/([^\/?#]+)\/?$/.exec(location.pathname);
+  var slug = (pathSlug && (function () { try { return decodeURIComponent(pathSlug[1]); } catch (e) { return ''; } })()) ||
+    new URLSearchParams(location.search).get('slug') || new URLSearchParams(location.search).get('product') || '';
   var p = null, owned = false, staff = false, included = null; // included = plan name when a subscription unlocks it
 
-  function stars(r) { var f = Math.round(r || 0); return '<span class="stars">' + '★★★★★'.slice(0, f) + '<span style="opacity:.3">' + '★★★★★'.slice(0, 5 - f) + '</span></span>'; }
+  function stars(r) { if (!r) return ''; var f = Math.round(r || 0); return '<span class="stars">' + '★★★★★'.slice(0, f) + '<span style="opacity:.3">' + '★★★★★'.slice(0, 5 - f) + '</span></span>'; }
   function date(s) { var d = new Date(String(s || '').replace(' ', 'T')); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
   var check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
   function setMeta() {
+    if (document.querySelector('script[type="application/ld+json"][data-ssr]')) return;
     document.title = (p.seo_title || p.title) + ' — FiveMDepot';
     var desc = p.seo_description || p.excerpt || '';
     var md = document.querySelector('meta[name="description"]');
@@ -22,16 +26,7 @@
     };
     og('og:title', p.title); og('og:description', desc);
     if (p.image) og('og:image', new URL(p.image, location.href).href);
-    // Structured data for Google
-    var ld = document.createElement('script');
-    ld.type = 'application/ld+json';
-    ld.textContent = JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: desc,
-      image: p.screenshots.map(function (s) { return new URL(s, location.href).href; }),
-      offers: { '@type': 'Offer', price: (p.sale_price != null ? p.sale_price : p.price).toFixed(2), priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-      aggregateRating: p.review_count ? { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.review_count } : undefined
-    });
-    document.head.appendChild(ld);
+    // Product JSON-LD belongs to the Worker. Offers wait for Tebex.
   }
 
   // ---------- Gallery: sliding track + lightbox ----------
@@ -194,7 +189,8 @@
     var price = onSale ? p.sale_price : p.price;
     var compat = (p.compatibility.length ? p.compatibility : p.frameworks.map(function (f) { return f.name; }));
     var action;
-    if (owned || included) action = '<a class="btn btn-primary btn-lg" href="api/v1.php?r=account/download/' + encodeURIComponent(p.id) + '">⬇ Download v' + esc(p.version) + '</a>';
+    if (document.body.hasAttribute('data-catalogue-only')) action = '<span class="muted">Preview only. Purchases and downloads are unavailable.</span>';
+    else if (owned || included) action = '<a class="btn btn-primary btn-lg" href="api/v1.php?r=account/download/' + encodeURIComponent(p.id) + '">⬇ Download v' + esc(p.version) + '</a>';
     else if (price === 0) action = '<button class="btn btn-lg pc-claim" data-free>🎁 Claim for free</button>';
     else action = '<button class="btn btn-primary btn-lg" data-buy>Buy now</button>';
     return '<aside class="buybox">' +
@@ -208,18 +204,14 @@
       '<div class="buy-price"><b class="' + (price === 0 ? 'up' : '') + '">' + (price === 0 ? 'Free' : S.money(price)) + '</b>' +
         (onSale ? '<s>' + S.money(p.price) + '</s><span class="save">Save ' + Math.round((1 - p.sale_price / p.price) * 100) + '%</span>' : '') + '</div>' +
       '<div class="buy-actions">' + action +
-        '<button class="wish-btn" data-wishbtn aria-label="Save to wishlist">' + I.heart + '</button></div>' +
+        (S.user ? '<button class="wish-btn" data-wishbtn aria-label="Save to wishlist">' + I.heart + '</button>' : '') + '</div>' +
       (!owned && price > 0 ? '<button class="btn btn-ghost btn-block" data-add>' + (S.cart.has(p.id) ? 'In your cart ✓ — view cart' : 'Add to cart') + '</button>' : '') +
-      (!owned && price === 0 ? '<p class="small muted" style="margin:0">Free with a FiveMDepot account — it’s added to your library with lifetime updates.</p>' : '') +
       (included && !owned ? '<p class="small up" style="margin:0">✓ Included in your <b>' + esc(included) + '</b> plan — download it while you’re subscribed. <a class="link-more" href="dashboard/buyer.html?tab=subscription">Your plan</a></p>' : '') +
       (owned ? '<p class="small up" style="margin:0">✓ You own this — downloads and updates are in <a class="link-more" href="dashboard/buyer.html">your library</a></p>' : '') +
       (staff && !owned ? '<p class="small muted" style="margin:0">👁 You see the customer view. <a class="link-more" href="api/v1.php?r=account/download/' + encodeURIComponent(p.id) + '">⬇ Download (admin)</a></p>' : '') +
       '<div class="facts"><div><small>Version</small><b>' + esc(p.version) + '</b></div><div><small>Updated</small><b>' + date(p.updated_at) + '</b></div>' +
         '<div><small>Category</small><b>' + (p.categories[0] ? '<a href="' + S.catUrl(p.categories[0].slug) + '">' + esc(p.categories[0].name) + '</a>' : '—') + '</b></div>' +
         '<div><small>Type</small><b>' + (p.type === 'server_pack' ? 'Server pack' : esc((p.badge && p.badge.name) || 'Resource')) + '</b></div></div>' +
-      '<div class="trustlist"><span>' + check + 'Instant download after payment</span><span>' + check + 'Free lifetime updates</span><span>' + check + 'Support on Discord</span></div>' +
-      '<div class="seller-card"><span class="av">' + 'F' + '</span>' +
-        '<span><b>' + 'FiveMDepot' + '</b><span class="verified">✓ Made by us</span></span></div>' +
     '</aside>';
   }
 
@@ -336,9 +328,10 @@
         }).catch(function () {});
       });
     }).then(render).catch(function (e) {
-      document.title = 'Not found — FiveMDepot';
+      var missing = /not found/i.test(e.message);
+      document.title = (missing ? 'Not found' : 'Product unavailable') + ' — FiveMDepot';
       root.innerHTML = '<div class="empty" style="margin:60px 0"><b>' + (/not found/i.test(e.message) ? 'This product isn’t available' : 'Could not load this product') + '</b>' +
-        'It may have been removed or is waiting for review. <a class="link-more" href="category.html?c=all">Browse the store →</a></div>';
+        (missing ? 'It may have been removed. ' : 'Please try again later. ') + '<a class="link-more" href="' + S.listUrl('all') + '">Browse the store →</a></div>';
     });
   }
   load();

@@ -7,7 +7,10 @@ import { getConfig, type Bindings, type Config } from './lib/config';
 import { ApiError, ConfigError, MESSAGES } from './lib/errors';
 import { errorBody } from './lib/http';
 import { createLogger, type Logger } from './lib/logger';
+import { errorPageHtml } from './domain/seo';
+import { catalogueRoutes } from './routes/catalogue';
 import { healthRoutes } from './routes/health';
+import { fromAssets, pageRoutes } from './routes/pages';
 
 export interface AppEnv {
   Bindings: Bindings;
@@ -28,9 +31,12 @@ export const API_BODY_LIMIT = 1024 * 1024;
 const LEGACY_PHP = /^\/api\/.*\.php$/i;
 
 /** Handled 5xx answers that are part of normal operation during the migration. */
-const EXPECTED_ERRORS = new Set<string>(['legacy_api_unavailable']);
+// catalogue_unavailable: no D1 is bound outside local development until the remote databases exist.
+const EXPECTED_ERRORS = new Set<string>(['legacy_api_unavailable', 'catalogue_unavailable']);
 
-/** Headers on every response the Worker produces (static assets get theirs from _headers). */
+const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
+
+/** Headers on every API response (static assets get theirs from _headers). */
 function applyApiHeaders(res: Response): void {
   const h = res.headers;
   h.set('X-Content-Type-Options', 'nosniff');
@@ -38,6 +44,21 @@ function applyApiHeaders(res: Response): void {
   h.set('X-Frame-Options', 'DENY');
   h.set('X-Robots-Tag', 'noindex');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+}
+
+/**
+ * Headers on HTML pages and crawl files the Worker renders or passes through (same baseline as
+ * _headers). Only production pages may be indexed.
+ */
+function applyPageHeaders(res: Response, indexable: boolean): void {
+  const h = res.headers;
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('X-Frame-Options', 'SAMEORIGIN');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (indexable) h.delete('X-Robots-Tag');
+  else h.set('X-Robots-Tag', 'noindex, nofollow');
+  if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-cache');
 }
 
 export interface CreateAppOptions {
@@ -74,7 +95,8 @@ export function createApp(options: CreateAppOptions = {}): App {
 
     await next();
 
-    applyApiHeaders(c.res);
+    if (isApiPath(c.req.path)) applyApiHeaders(c.res);
+    else applyPageHeaders(c.res, config.environment === 'production');
     c.res.headers.set('X-Request-Id', requestId);
     const status = c.res.status;
     const errorType = c.get('errorType');
@@ -101,6 +123,7 @@ export function createApp(options: CreateAppOptions = {}): App {
 
   // 3. Routes.
   app.route('/api', healthRoutes);
+  app.route('/api/v2/catalogue', catalogueRoutes);
   app.all('/api/health', (c) => {
     c.header('Allow', 'GET, HEAD');
     throw new ApiError(405, 'method_not_allowed', 'Method not allowed');
@@ -116,15 +139,24 @@ export function createApp(options: CreateAppOptions = {}): App {
     throw new ApiError(404, 'not_found', MESSAGES.notFound);
   });
 
-  // 5. Anything else that reaches the Worker (only /api/* is routed here by run_worker_first):
-  //    defer to static assets so their 404 page and html handling still apply.
-  app.notFound((c) => c.env.ASSETS.fetch(c.req.raw));
+  // 5. Storefront pages, legacy redirects and crawl files (listed in assets.run_worker_first).
+  app.route('/', pageRoutes);
 
-  // 6. Errors: safe messages only; details go to the log.
+  // 6. Anything else that reaches the Worker: defer to static assets so their 404 page and html
+  //    handling still apply (copied, so the page headers above can be added).
+  app.notFound((c) => fromAssets(c, c.req.raw));
+
+  // 7. Errors: safe messages only; details go to the log. Pages get HTML, the API gets JSON.
   app.onError((err, c) => {
     const requestId = c.get('requestId');
     const log = c.get('log') ?? createLogger({ level: 'error', base: { requestId } });
 
+    if (!isApiPath(c.req.path)) {
+      const status = err instanceof ApiError && err.status < 500 ? err.status : 500;
+      if (err instanceof ApiError) c.set('errorType', err.type);
+      else log.error('unhandled', { errorType: 'internal_error', method: c.req.method });
+      return c.html(errorPageHtml(status, status === 500 ? 'Something went wrong' : 'Request failed', MESSAGES.internal), status as ContentfulStatusCode);
+    }
     if (err instanceof ApiError) {
       c.set('errorType', err.type);
       return c.json(errorBody(err.status, err.type, err.message, err.fields, requestId), err.status as ContentfulStatusCode);

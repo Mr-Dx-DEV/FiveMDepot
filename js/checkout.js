@@ -53,7 +53,7 @@
       '<h1 class="section-title">Payment received — thank you!</h1><p class="muted" style="margin:10px 0 22px">Order <b class="mono">#' + esc(String(orderId).slice(0, 8).toUpperCase()) +
       '</b> is in your library and ready to download. Lemon Squeezy has emailed you a receipt.</p>' +
       '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary" href="dashboard/buyer.html">⬇ Go to my downloads</a>' +
-      '<a class="btn btn-ghost" href="category.html?c=all">Keep shopping</a></div></div>';
+      '<a class="btn btn-ghost" href="store">Keep shopping</a></div></div>';
     window.scrollTo(0, 0);
   }
 
@@ -112,7 +112,7 @@
     if (!user) { location.replace(S.loginUrl('checkout.html' + location.search)); return; }
     if (params.get('order')) { afterPayment(params.get('order')); return; }
     var ids = S.cart.items().map(function (i) { return i.id; });
-    if (!ids.length) { box.innerHTML = '<div class="empty"><b>Your cart is empty</b><a class="link-more" href="category.html?c=all">Browse the store →</a></div>'; return; }
+    if (!ids.length) { box.innerHTML = '<div class="empty"><b>Your cart is empty</b><a class="link-more" href="store">Browse the store →</a></div>'; return; }
     return S.v1('POST', 'checkout/quote', { ids: ids, promo_code: promo }).then(function (q) {
       quote = q;
       if (!q.items.filter(function (i) { return !i.owned; }).length) {

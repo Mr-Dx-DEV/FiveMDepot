@@ -76,7 +76,7 @@ describe('static site served from Workers assets', () => {
 
   it('never serves repository-only or private files', async () => {
     for (const path of [
-      '/config.php', '/config.local.example.php', '/legal.php', '/sitemap.php', '/database.sql', '/.env.example', '/.htaccess',
+      '/config.php', '/config.local.example.php', '/legal.php', '/database.sql', '/.env.example', '/.htaccess',
       '/core/bootstrap.php', '/migrations/001_store_rebuild.sql', '/docs/project/PROJECT_AUDIT.md', '/AGENTS.md',
       '/package.json', '/wrangler.jsonc', '/worker/src/index.ts', '/scripts/build-assets.mjs', '/tools/bump-version.py',
       '/images/products/hotbox-cafe-shop-mlo-1.webp', '/uploads/.htaccess', '/_headers', '/_redirects',
@@ -86,6 +86,13 @@ describe('static site served from Workers assets', () => {
       const text = await res.text();
       expect(text, path).not.toMatch(/<\?php|CREATE TABLE|DB_PASS/);
     }
+  });
+
+  it('redirects the legacy sitemap script without running or exposing PHP', async () => {
+    const res = await get('/sitemap.php');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toMatch(/\/sitemap\.xml$/);
+    expect(await res.text()).not.toMatch(/<\?php/);
   });
 });
 

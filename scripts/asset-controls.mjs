@@ -37,5 +37,10 @@ export function redirectsFile() {
     '# .htaccess parity: short dashboard address → buyer dashboard (it sends logged-out visitors to sign in).',
     '/dashboard /dashboard/buyer 302',
     '/dashboard/ /dashboard/buyer 302',
+    '# Legacy URLs without query parameters (MIGRATION_PLAN §5). Query-string redirects such as',
+    '# /product.html?slug=x are handled by the Worker (worker/src/routes/pages.ts).',
+    '/sitemap.php /sitemap.xml 301',
+    '/free-assets.html /c/free-assets 301',
+    '/free-assets /c/free-assets 301',
   ].join('\n') + '\n';
 }

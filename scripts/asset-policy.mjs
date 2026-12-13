@@ -5,14 +5,15 @@
 // Excluded on purpose (see docs/project/ARCHITECTURE_REVIEW.md and SECURITY_AUDIT.md):
 //   PHP sources, SQL dumps/migrations, config*, env files, docs, tools, uploads/, worker sources,
 //   images/products/ (promotional media for products whose redistribution rights are unverified),
-//   images/articles/ (only referenced from database content; returns with the Phase 3 content work).
+//   images/articles/ (only referenced from database content; returns with the Phase 3 content work),
+//   robots.txt (generated per environment by the Worker, worker/src/routes/pages.ts).
 
 // Explicit paths: a new HTML page, admin script or photo requires review.
 // Product and article media remain excluded pending licence and provenance review.
 export const PUBLIC_FILES = [
   '404.html', 'admin.html', 'auth.html', 'cart.html', 'category.html', 'checkout.html',
   'documentation.html', 'free-assets.html', 'index.html', 'pricing.html', 'product.html',
-  'server-packs.html', 'shop.html', 'welcome.html', 'wishlist.html', 'favicon.svg', 'robots.txt',
+  'server-packs.html', 'shop.html', 'welcome.html', 'wishlist.html', 'favicon.svg',
   'dashboard/admin.html', 'dashboard/buyer.html', 'admin/index.html', 'admin/app.css', 'admin/app.js',
   ...['articles', 'dashboard', 'products', 'sales', 'site', 'taxonomy'].map((n) => `admin/pages/${n}.js`),
   ...['design-system', 'hero', 'modern', 'pages', 'pricing', 'store'].map((n) => `css/${n}.css`),

@@ -91,7 +91,7 @@
             (r.changelog ? '<button class="btn btn-ghost btn-sm" data-changelog="' + esc(r.id) + '">Changelog</button>' : '') +
             '<a class="btn btn-ghost btn-sm" href="' + S.productUrl(r.slug) + '#reviews">' + (r.my_rating ? 'Edit review' : 'Review') + '</a></div></div>';
         }).join('') + '</div>'
-          : '<div class="empty"><b>No purchases yet</b>Everything you buy shows up here with downloads and updates.<br><br><a class="btn btn-primary" href="category.html?c=all">Browse the store</a></div>');
+          : '<div class="empty"><b>No purchases yet</b>Everything you buy shows up here with downloads and updates.<br><br><a class="btn btn-primary" href="store">Browse the store</a></div>');
       page.onclick = function (e) {
         var c = e.target.closest('[data-changelog]');
         if (!c) return;
@@ -121,7 +121,7 @@
             '<button class="btn btn-ghost btn-sm" data-refund="' + esc(o.id) + '">Request refund</button></div>' : '') +
           (o.status === 'REFUNDED' ? '<div class="order-note">This order was refunded. The licence has ended and the download was removed from your library.</div>' : '') +
           '</div>';
-      }).join('') : '<div class="empty"><b>No orders yet</b><a class="link-more" href="category.html?c=all">Start shopping →</a></div>');
+      }).join('') : '<div class="empty"><b>No orders yet</b><a class="link-more" href="store">Start shopping →</a></div>');
       page.onclick = function (e) {
         var pay = e.target.closest('[data-pay]'), cancel = e.target.closest('[data-cancel]');
         if (pay) {

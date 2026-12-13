@@ -16,6 +16,7 @@ export type ErrorType =
   | 'method_not_allowed'
   | 'legacy_api_unavailable'
   | 'service_unavailable'
+  | 'catalogue_unavailable'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

@@ -23,12 +23,14 @@ describe('built public artifact (dist/public)', () => {
     const files = list(PUBLIC);
     for (const f of [
       'index.html', 'category.html', 'product.html', 'cart.html', 'checkout.html', 'auth.html', 'pricing.html',
-      'server-packs.html', 'documentation.html', 'welcome.html', '404.html', 'favicon.svg', 'robots.txt',
+      'server-packs.html', 'documentation.html', 'welcome.html', '404.html', 'favicon.svg',
       'js/store.js', 'css/store.css', 'admin/index.html', 'admin/app.js', 'admin/pages/products.js',
       'dashboard/buyer.html', 'images/store/cat-default.svg', 'images/photos/hero-city.jpg', '_headers', '_redirects',
     ]) {
       expect(files, f).toContain(f);
     }
+    // Generated per environment by the Worker (noindex outside production), never a static file.
+    expect(files).not.toContain('robots.txt');
   });
 
   it('contains no server-side, private or unauthorised files', () => {
@@ -83,4 +85,17 @@ describe('verifyDirectory catches leaks', () => {
     // Problems never echo file contents.
     expect(problems).not.toContain('abcdefghijklmnop1234');
   });
+});
+
+it('keeps catalogue fallback HTML free of unapproved identity and sales claims', () => {
+  for (const file of ['index.html', 'category.html', 'product.html', '404.html', 'server-packs.html']) {
+    const html = readFileSync(join(PUBLIC, file), 'utf8');
+    expect(html, file).toContain('data-catalogue-only');
+    expect(html, file).not.toMatch(/operated by|mailto:|Merchant of Record|instant downloads|href="\/?(?:terms|contact|privacy|refunds)"/i);
+  }
+});
+
+it('builds development assets with preview noindex protection', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: { dev: string } };
+  expect(pkg.scripts.dev).toContain('npm run build:preview && wrangler dev --env development');
 });

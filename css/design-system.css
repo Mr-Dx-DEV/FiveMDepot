@@ -240,7 +240,9 @@ body::before, body::after { content: none; }
 .logo-text { background: none; color: var(--text); animation: none; font-weight: 750; letter-spacing: -.025em; font-size: 19px; }
 
 /* ---------- 5. Promo bar ---------- */
-#site-promo { position: relative; z-index: 151; }
+#site-promo { position: relative; z-index: 149; }
+/* The desktop sidebar is already visible. Keep button styles from restoring the drawer toggle. */
+@media (min-width: 1021px) { #filters-toggle, #filters-close { display: none; } }
 .promo-bar {
   position: relative; overflow: hidden; border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
   background:

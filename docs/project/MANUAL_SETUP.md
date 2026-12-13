@@ -211,3 +211,45 @@ affected system, remediation date and result. Never paste values or password-bea
 
 Review GitHub Security → Secret scanning alerts and the Workers Builds token permissions.
 A clean alert list cannot establish revocation. Keep provider recovery codes outside the repository.
+
+## L. Isolated catalogue preview
+
+**Pending separate owner approvals.** This is a future procedure. No remote setup, deployment, billing or endpoint activation was performed in the independent review.
+
+1. Verify the intended Cloudflare account and free allowance. Keep production builds limited to main. Confirm the named preview and development DB inventory. Reuse only an explicitly verified isolated development resource. For an absent DB, after creation approval, use `npx --no-install wrangler d1 create fivemdepot-dev --location apac` if the owner confirms that location hint. Decline automatic config edits. Record the actual UUID.
+2. Under **env.preview only**, add one `d1_databases` entry. The following sketch is documentation only. Replace the placeholder with the returned ID before any Wrangler command uses the edited config.
+
+```json
+{
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "fivemdepot-dev",
+    "database_id": "<actual development UUID>",
+    "migrations_dir": "worker/migrations"
+  }]
+}
+```
+
+Keep the Worker name resolved as `fivemdepot-preview`, ASSETS, CF_VERSION_METADATA, ENVIRONMENT=preview, LOG_LEVEL=info, and SITE_ORIGIN blank until an approved HTTPS origin is known. Keep workers_dev and preview_urls false, routes empty. No changes to top-level production, development or PR previews. No R2, API secrets, payment keys, custom domain or production binding needed. Confirm [environment separation](https://developers.cloudflare.com/workers/wrangler/environments/) and [D1 migration configuration](https://developers.cloudflare.com/d1/reference/migrations/).
+
+3. After config review run local checks, regenerate binding types and confirm the dry run lists only the intended development DB alongside existing preview bindings.
+
+```powershell
+npm run cf-typegen
+npm run check
+npm run build:preview
+npm run verify:assets
+npx --no-install wrangler deploy --dry-run --env preview
+```
+
+4. After **separate remote data approval** verify the DB name and UUID before writes. Apply the three migrations in order to the development DB. Review a separate synthetic-only staging seed before any import. The current local fixture and npm seed script remain local only. No customer data or historical dumps.
+
+```powershell
+npx --no-install wrangler d1 migrations list fivemdepot-dev --remote --env preview
+npx --no-install wrangler d1 migrations apply fivemdepot-dev --remote --env preview
+npx --no-install wrangler d1 migrations list fivemdepot-dev --remote --env preview
+npx --no-install wrangler d1 execute fivemdepot-dev --remote --env preview --file "<approved synthetic preview SQL path>"
+npx --no-install wrangler d1 execute fivemdepot-dev --remote --env preview --command "PRAGMA foreign_key_check"
+```
+
+5. Only after **separate deployment approval** use `npm run deploy:preview` for initial unrouted provisioning. Follow [deployment guide §4](DEPLOYMENT_GUIDE.md#4-isolated-verification) for owner-approved Access setup, authorized identities and subsequent endpoint activation. Verify anonymous denial and authorized access on all aliases before accepting hosted results. Repeat API, SSR, noindex, static exclusions, browser checks and parity there. Do not point an alias at production.
