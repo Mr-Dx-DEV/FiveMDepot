@@ -1,6 +1,6 @@
 # Hosted preview checkpoint
 
-13 December 2026 · **Protected endpoint active. Authenticated catalogue verification pending**. See [Access evidence](PREVIEW_SECURITY_REPORT.md) and [browser checklist](PREVIEW_BROWSER_TEST_REPORT.md). No HTTP application or performance result can be inferred from database queries.
+13 December 2026 · **Authenticated synthetic catalogue passed on version `9a9f1b2a-98bd-46bb-b30d-eac236dbd75e`.** See [browser and performance results](PREVIEW_BROWSER_TEST_REPORT.md#hosted-browser-and-lighthouse) and [phase decision](PHASE3_SIGNOFF_REPORT.md).
 
 ## Verified remote data
 
@@ -17,7 +17,7 @@ The reference was the [reviewed seed](../../worker/preview/catalogue.synthetic.s
 | product_tags | 32 | 0 | 0 |
 | category_tags | 4 | 0 | 0 |
 
-All 28 IDs and slugs were distinct. The visibility predicate selected 25 published synthetic products, excluding two drafts and one archived product. No verified production products, duplicates or orphan links found. Settings, activity and webhook tables had zero rows and no additional application tables were found. No customer or production records identified in this scope. The deployed application still needs independent authorization and visibility tests.
+All 28 IDs and slugs were distinct. The visibility predicate selected 25 published synthetic products, excluding two drafts and one archived product. No verified production products, duplicates or orphan links found. Settings, activity and webhook tables had zero rows and no additional application tables were found. No customer or production records identified in this scope. The [later hosted checks](#authenticated-application-results) verified catalogue visibility. Human session expiry and alternate-identity denial remain open.
 
 ## Local and deployment evidence
 
@@ -48,22 +48,55 @@ Type generation, TypeScript, lint, all 227 tests in 17 files, generated types dr
 
 At 08:24 UTC on 13 December 2026, 12 additional first-response GET requests all redirected to Access. They covered navigation, packs, page 2, a product API response, three hidden product paths, empty and free categories, server packs and two legacy routes. HEAD on the deployed version hostname returned 404 without a Location header or application request ID. The 12 challenges supplement the original 34 cases. They establish no protected content behavior.
 
+## Dashboard Service Auth check
+
+13 December 2026. The owner reported attaching **FiveMDepot Preview QA** only to the named preview Worker and retaining the shared Owner Access rule. The reported Dashboard lifetime was **one year**. The approved testing window was one hour. The owner subsequently confirmed removal. See [cleanup evidence](#post-qa-cleanup).
+
+The first service request reached an Access denial page (403 at 13:26:58 UTC). The owner identified an unsaved application attachment and saved it. At 13:30 UTC, anonymous GETs to `/api/health`, `/store` and `/api/v2/catalogue/categories/all` returned 302 to Access without an application request ID. Authenticated health then returned 200, status OK, environment preview and the expected deployment ID. Health confirmed the same version at 13:34:30 UTC. Credential headers went only to the exact named HTTPS preview origin, with automatic redirects disabled. Scope elsewhere relies on the owner's Dashboard confirmation. No production request used this credential.
+
+## Post-QA cleanup
+
+The owner confirmed deletion of the temporary Cloudflare token and dedicated policy, removal of its attachment and restoration of only **FiveMDepot Owner Access** on the named preview. The exact Windows generic credential remained after Dashboard cleanup. With owner approval it was deleted and a second exact-target lookup confirmed absence. The separate provisioning entry was untouched.
+
+| Anonymous GET after cleanup | Observed first response |
+|---|---|
+| Named preview `/api/health`, `/store`, `/api/v2/catalogue/categories/all` | 3/3 HTTP 302 to Cloudflare Access |
+| Production apex and default production Worker, each at `/` | 2/2 HTTP 302 to Cloudflare Access |
+
+No redirect was followed and no application request ID appeared. These samples confirm anonymous enforcement. The [earlier policy inventory](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) predates temporary QA. No further management API attempt was made. The remote deletions and restored policy membership rely on owner confirmation. Production policy configuration was not independently compared after cleanup.
+
+## Authenticated application results
+
+The [HTTP runner](../../scripts/qa-preview.mjs) passed **32/32 checks**. Supplemental reads compared the deployed API to the reviewed fixture using the earlier six-table D1 comparison. These observations apply to the synthetic preview only.
+
+| Area | Result |
+|---|---|
+| Catalogue | All 25 published cards and 25 details matched the expected identifiers, slugs, titles, currency, amounts and cents, type, version, featured flag and publication date. Detail features and compatibility matched. Related products were public and excluded the current product. |
+| Navigation | Scripts 24, Jobs 2, server packs 1, free assets 1 and Coming Soon 0. Home returned two featured items, the expected free item and pack. Pack totals showed two resources. |
+| Listing | Pages contained 24 and one distinct product. All 25 positions matched each of featured, newest, popular, price ascending, price descending and rating fallback. QBCore or ESX returned three, QBCore and Job one, ESX and Server Pack zero. Ferry search and the exact 19.99 price range returned one. |
+| Failure paths | Invalid pagination returned 422 and OPTIONS returned 405. Draft, archived, unverified and unknown slugs returned 404 on API and page routes. Both held-back WebPs, SQL, configuration PHP and the environment file returned 404. The legacy store API returned 503. |
+| Redirects | Product, category, shop with retained search, sitemap.php and both free-assets variants returned first-hop 301s to their expected preview targets. Dashboard returned 302 to the buyer dashboard. |
+| Headers | Sampled admin, dashboard, JS, CSS, health, legacy API, robots, sitemap and excluded paths all supplied noindex and nosniff. Four versioned static assets carried the seven-day cache rule. |
+| SEO | Store pages 1 and 2, Jobs and Ferry had a single title and description, expected preview canonical and Open Graph URLs, JSON-LD and preview breadcrumbs. Collection counts were 24, 1 and 2. Ferry identified the product SKU. No invented offer, seller or review fields appeared. The sitemap contained all 25 expected product URLs, with no observed hidden, admin, dashboard or production entries. |
+
+The deployed `js/store.js`, `js/category.js`, `css/store.css` and `css/design-system.css` matched the files in `8c90f46` after line-ending normalization. Each differed from `9576608`. The newer layout and accessibility fixes require a separately approved preview deployment and targeted retest.
+
 ## Approved machine QA attempt
 
-**Replacement credential, 13:01 UTC.** The Windows entry had been updated at 12:59 UTC. Cloudflare verified the replacement as active. Wrangler matched the named preview and production Worker IDs within the same account. The replacement credential received **403 / 10000** on each of the three account-level reads (Access applications, reusable policies and service tokens). Its effective account grants could not be established. The earlier 401 results below apply to the previous credential. Provisioning stopped before any write. Follow the [Dashboard procedure](MANUAL_SETUP.md#dashboard-fallback-for-preview-qa).
+**Replacement credential, 13:01 UTC.** The Windows entry had been updated at 12:59 UTC. Cloudflare verified the replacement as active. Wrangler matched the named preview and production Worker IDs within the same account. The replacement credential received **403 / 10000** on each of the three account-level reads (Access applications, reusable policies and service tokens). Its effective account grants could not be established. The earlier 401 results below apply to the previous credential. Provisioning stopped before any write. The owner later used the [Dashboard procedure](MANUAL_SETUP.md#dashboard-fallback-for-preview-qa).
 
-No QA token or attachment was created by the runner. Production and Owner Access received no writes. Their current configuration could not be compared. The existing D1 and signed-out results remain the latest evidence. The [local storefront fixes](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) need their own hosted verification after a separately authorized preview deployment.
+No QA token or attachment was created by the runner. Production and Owner Access received no writes. The automated attempt stopped before the later [Dashboard run](#dashboard-service-auth-check).
 
 13 December 2026, 12:45–12:51 UTC. The named Windows credential passed Cloudflare user-token verification. Wrangler resolved the Worker mapping. The management credential returned HTTP 401 with Cloudflare code 10000 on the owning account's Access applications, policies and service-token list endpoints. Reloading the credential after the reported update gave the same result. A second HTTPS client also received 200 for token verification and 401 for Access applications. The verification response omitted expiry. Wrangler lacked permission to inspect the management token's scope. The exact cause of the authorization failure is unresolved.
 
-Provisioning stopped before the first write. There was no service credential, policy or attachment to remove. No production or shared policy write ran. Current production comparison and preview owner-only confirmation require working Access reads. The previously verified settings above are historical evidence.
+Provisioning stopped before the first write. Neither management attempt created resources or changed production or the owner policy.
 
 At 12:46 UTC the six preview D1 tables again matched all 78 expected rows, excluding generated creation and update timestamps. The three unauthenticated GETs to `/api/health`, `/store` and `/api/v2/catalogue/categories/all` returned first-response 302 Access redirects without an application request ID. No redirects were followed.
 
-## Pending
+## Local runner validation
 
 Local simulations exercised cleanup after token issuance, policy creation, attachment, health and browser failures, plus successful completion. Each simulation ended with only the original owner attachment and no temporary resources. Offline transport checks rejected six disallowed URL variants and POST, stripped cookies and Access headers from browser responses and stopped on an external redirect. These checks used synthetic credentials.
 
 The HTTP runner passed three network-free checks using synthetic credentials. A redirect to another origin, a challenge response and a mismatched deployment version each stopped the run after one request. Diagnostic output contained neither credential field value. A separate local run intercepted all 32 runner requests and exercised the local Worker and preview seed with simulated version and origin metadata. Typecheck, lint and 44 targeted regression tests passed after the storefront changes. The previous full baseline was 227 tests.
 
-The automated login stopped before any authenticated request. The owner later confirmed regular Chrome sign-in. The [machine QA run and cleanup](MANUAL_SETUP.md#hosted-qa-authentication) are approved and await provisioning. No Lighthouse, application CPU or latency claim from the challenge page.
+The owner confirmed regular Chrome sign-in. [CI for 9576608](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49113553521) passed all 227 tests. The current QA deployment checkpoint predates that commit.

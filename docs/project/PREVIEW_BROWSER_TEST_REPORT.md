@@ -1,8 +1,25 @@
 # Restricted preview browser verification
 
-13 December 2026 · **Hosted browser PENDING**. The owner confirmed successful sign-in to the protected preview in regular Chrome. The verification error occurred in the temporary automated browser. The runner stopped at personal sign-in with zero authenticated requests. The exact cause was not independently established. Do not retry a production challenge in Playwright. The [48 earlier checks](PHASE3_BROWSER_TEST_REPORT.md) used a different local fixture.
+13 December 2026 · **Hosted responsive matrix passed on preview version `9a9f1b2a`.** The owner confirmed regular Chrome sign-in. The automated tests used the [dedicated Service Auth policy](PREVIEW_HOSTED_VERIFICATION.md#dashboard-service-auth-check) after the owner saved its application attachment.
+
+## Hosted browser and Lighthouse
+
+Chrome 159.0.8154.59 completed **28 page checks** across 1440×900, 1280×800, 768×1024 and 390×844. Each viewport covered home, store, Jobs, Ferry, free assets, server packs and Coming Soon. No horizontal overflow, broken images, unexpected API failures, console errors or page exceptions were observed in the matrix.
+
+Functional checks passed for pagination, theme switching, all six sorts against the API, price bounds, ESX, QBCore, clearing filters, back and forward navigation, category breadcrumbs, keyboard drawer controls, mobile search, related navigation, empty results and the fictional sale price. The first combined run counted the deliberately injected 503 as an error after the matrix. An isolated rerun showed the loading skeleton, recoverable error and successful reload, with exactly one simulated 503 and its console entry, zero unexpected responses, page exceptions or transport errors.
+
+| Hosted store preset | Performance | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mobile | 89 | 93 | 100 | 58 | 2.34 s | 3.04 s | 0 ms | 0.089 |
+| Desktop | 96 | 94 | 100 | 58 | 0.60 s | 0.70 s | 0 ms | 0.115 |
+
+Lighthouse 13.8.0 ran one cold navigation per preset. Both ended on the exact store URL with the expected title, 24 cards, a 200 catalogue response and noindex. Chrome used an isolated request handler fetching hosted responses with the service headers outside the page. Third-party resources were suppressed. Request interception affects measured timing. These are single-run QA measurements.
+
+Both runs reported contrast, heading order and accessible-name issues on the deployed revision. The [local fixes](#local-storefront-regression) await deployment. Lighthouse flagged crawlability and robots.txt. The authenticated robots response independently returned 200 and exactly the preview directives `User-agent: *` and `Disallow: /`. The same Lighthouse robots validator scored that response 1/1. Keep the original navigation SEO scores and the preview restriction.
 
 ## Supported owner sign-in
+
+Use these steps for human-session checks. Session renewal and a denied second identity still require owner observation.
 
 1. Open a current Microsoft Edge window yourself. Select **Profile → Browse as guest** following [Microsoft's Guest instructions](https://support.microsoft.com/en-us/edge/sign-in-and-create-multiple-profiles-in-microsoft-edge). Keep it separate from personal profiles and browser automation.
 2. Open [the protected preview](https://fivemdepot-preview.taneon88.workers.dev/) in that guest window. Verify the Cloudflare Access sign-in page. Stop on an unexpected redirect. Use the configured owner login. If a PIN is already offered, request one for the approved address and enter it only on the Access page.
@@ -41,7 +58,7 @@ The rebuilt preview fixture passed 28 page checks in Chrome 159 across the four 
 | Mobile | 99 | 100 | 100 | 66 | 1.40 s | 1.61 s | 0 ms | 0 |
 | Desktop | 100 | 100 | 100 | 66 | 0.40 s | 0.40 s | 0 ms | 0 |
 
-Lighthouse 13.8.0 measured one cold local navigation per preset with external HTTPS blocked. The mobile sample preceded the desktop-only Sign in adjustment. Both presets flagged the intentional crawl restriction. Hosted performance, remote application behavior and the deployed version's accessibility still require an authorized run.
+Lighthouse 13.8.0 measured one cold local navigation per preset with external HTTPS blocked. The mobile sample preceded the desktop-only Sign in adjustment. Both presets flagged the intentional crawl restriction. The [hosted measurements](#hosted-browser-and-lighthouse) apply to the earlier deployment. The corrected layouts and labels still need a hosted check.
 
 ## Manual checklist for the hosted preview
 

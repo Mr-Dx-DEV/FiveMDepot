@@ -2,6 +2,21 @@
 
 **BLOCKED · planning only · 13 December 2026.** Resolve [Phase 3 sign-off](PHASE3_SIGNOFF_REPORT.md) and obtain explicit authorization before implementation. No account, DNS, secret, subscription or migration change is part of this checklist. Never enter private values into chat, Git, CI logs or browser test artifacts.
 
+## Approval checklist
+
+Before starting identity work
+
+- [ ] Close the [preview verification gap](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan) and record session and denied-identity results.
+- [ ] Complete or explicitly revise the Phase 3 exit scope, including cleared content, CAT and PLT gaps, D5 rights, D7 source and D9 public identity. Record sign-off.
+- [ ] Resolve D2 or explicitly authorize a limited local benchmark to inform the decision. No plan change is authorized.
+- [ ] Obtain separate owner authorization to start Phase 4.
+
+Before hosted identity testing, after authorization
+
+- [ ] Record measured password cost, an approved CPU budget, session limits, abuse controls, recovery policy and admin MFA/bootstrap decisions.
+- [ ] Confirm D7 account handling, D6 sender and isolated recipients, development OAuth callbacks, Turnstile, separate secrets and required approvals for any provider, DNS or preview changes.
+- [ ] Pass local negative tests and prepare a protected preview test and rollback plan. Keep public release separate.
+
 ## 1. Compute decision (D2)
 
 [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) allows 10 ms CPU per HTTP request and 100,000 daily requests. [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/) starts at USD 5 per month plus applicable usage. Paid has a 30-second default HTTP CPU limit, configurable up to five minutes. Those ceilings are not response-time targets. No paid plan was enabled.

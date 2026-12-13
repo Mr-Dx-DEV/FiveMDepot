@@ -12,7 +12,7 @@ Last updated: 2026-12-13
 See [hosted evidence](HOSTED_VERIFICATION_REPORT.md) and [Phase 3 handoff](NEXT_PHASE_HANDOFF.md).
 `develop` is the active integration branch. **Phase 3 (local) implemented 2026-12-13** on
 `develop` with local D1 and synthetic fixtures only: see [PHASE3_CATALOGUE_REPORT](PHASE3_CATALOGUE_REPORT.md).
-[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). Restricted hosted testing pending. **HOLD PRODUCTION RELEASES.** [Production anonymous protection restored on sampled routes](SECURITY_AUDIT.md#production-access-recheck). Media removal and deployment reconciliation remain open.
+[Independent review](PHASE3_INDEPENDENT_REVIEW.md) passed locally with 223 tests and four browser sizes. [CI evidence and scope](PHASE3_TEST_REPORT.md). [Synthetic hosted QA passed](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) on the earlier version. The newer storefront fixes await preview approval. **HOLD PRODUCTION RELEASES.** [Production anonymous protection restored on sampled routes](SECURITY_AUDIT.md#production-access-recheck). Media removal and deployment reconciliation remain open.
 The owner approved conditional preview activation. A preview-only deployment succeeded. After an initial rollback, the protected endpoint passed 34/34 cases on retry. [Preview policy verified](PREVIEW_SECURITY_REPORT.md). [Phase 3 sign-off](PHASE3_SIGNOFF_REPORT.md) remains blocked.
 
 ## Phase 0: Audit ✅
@@ -87,7 +87,7 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [ ] Offline transform script MariaDB dump → D1 SQL (content tables); needs the per-product rights review (A6) first
 - [x] [Remote development D1](PREVIEW_DATABASE_REPORT.md) migrations 0001–0003 and independent preview seed. 25 visible synthetic, 3 hidden.
 - [x] [Private Worker](PREVIEW_SETUP_REPORT.md) provisioned, endpoints disabled and remote bindings checked. Local regression 223/223.
-- [x] Read-only [preview recheck](SECURITY_AUDIT.md#production-access-recheck) confirmed 8/8 anonymous 404s, matching DB binding, migrations, fixture counts and foreign keys. Hosted application parity remains pending.
+- [x] Read-only [preview recheck](SECURITY_AUDIT.md#production-access-recheck) confirmed 8/8 anonymous 404s, matching DB binding, migrations, fixture counts and foreign keys. See the later authenticated synthetic checkpoint.
 - [x] [Read-only D1 fixture comparison](PREVIEW_HOSTED_VERIFICATION.md) matched all six tables. Local 227/227 including four preview tests.
 - [x] [Account API](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) confirmed the preview owner-only attachment and 15-minute override. The third app is attached to its preview deployments. Leave version URLs disabled.
 - [x] [Develop trigger isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) verified. Production Worker lists main only. No preview triggers, deployment workflow or active repository hooks. [CI for 8c90f46 passed](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49085658761).
@@ -96,22 +96,26 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Owner confirmed successful manual sign-in using regular Chrome.
 - [x] [Machine QA preflight](PREVIEW_HOSTED_VERIFICATION.md#approved-machine-qa-attempt) verified management credential status, preview fixture parity (78 rows), anonymous Access redirects (3/3) and local regression (227/227). Access API reads returned 401 before provisioning.
 - [x] Fixed [local store layout shift, contrast, heading levels and accessible names](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression). All 28 responsive page checks and 44 targeted regression tests passed. Local mobile and desktop CLS measured zero.
-- [ ] Complete [Dashboard provisioning and cleanup](MANUAL_SETUP.md#dashboard-fallback-for-preview-qa) and authenticated hosted testing. The replacement management credential verified active but all three Access reads returned 403. Verify the revised storefront on an approved preview version.
+- [x] [Hosted synthetic QA](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) passed after the owner saved the Service Auth attachment. 32 HTTP checks, 25 cards and details, all six sort orders and 28 responsive cases passed. Three anonymous paths still challenged.
+- [x] [QA cleanup](PREVIEW_HOSTED_VERIFICATION.md#post-qa-cleanup) confirmed by owner on Cloudflare, including owner-only restoration. Windows QA entry deleted and verified absent. Anonymous Access checks passed on preview (3/3) and production (2/2).
+- [x] Reviewed the [deployment gap and readiness](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan). Preview build, asset checks and dry run passed on `9576608`.
+- [ ] Obtain approval for the preview-only deployment and rollback. Record owner session reevaluation and denied-identity observations.
+- [ ] Verify the storefront fixes on an approved preview revision. Four deployed files matched `8c90f46`. [CI on `9576608`](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49113553521) passed all 227 tests.
 - [x] Verified production All traffic via REST, deployed the [protected preview](PREVIEW_SECURITY_REPORT.md#protected-deployment) with version URLs off, and confirmed 17 GET and 17 HEAD login challenges after a startup retry.
-- [~] `/api/v2/catalogue/{nav,home,packs,categories/:slug,products/:slug}` with `store.php` shapes (CAT-1, CAT-2, CAT-6 done locally; CAT-3/4/5 partial: no reviews, homepage builder, FAQ or promo yet; CAT-7 docs not started)
+- [~] `/api/v2/catalogue/{nav,home,packs,categories/:slug,products/:slug}` with `store.php` shapes (CAT-2 and CAT-6 verified on the synthetic preview, CAT-1 partially verified there; CAT-3/4/5 partial: no reviews, homepage builder, FAQ or promo yet; CAT-7 docs not started)
 - [~] Sanitiser port + tests (CAT-8)
 - [~] SSR product, category and store pages + JSON-LD (CAT-9 partial: article, legal and home pages later); clean URLs `/products/:slug`, `/c/:slug`, `/store` + catalogue 301s (MIGRATION_PLAN §5)
 - [~] Generated `sitemap.xml` / `robots.txt` (PLT-8)
-- [~] `store.js` API adapter switched to v2 and internal links moved to clean URLs (local; preview pending)
+- [~] `store.js` API adapter switched to v2 and internal links moved to clean URLs (hosted synthetic routes verified, follow-up fixes pending)
 - [ ] `Offer` JSON-LD with Tebex prices (Phase 5); organisation identity after D9
-- [~] [Local Playwright verification](PHASE3_BROWSER_TEST_REPORT.md) passed at four sizes. Restricted hosted walk-through and parity remain pending.
+- [~] [Local Playwright verification](PHASE3_BROWSER_TEST_REPORT.md) passed at four sizes. [Hosted browser and performance checks](PREVIEW_BROWSER_TEST_REPORT.md#hosted-browser-and-lighthouse) completed on the earlier deployment.
 - [~] PLT-6 review recorded in [independent review](PHASE3_INDEPENDENT_REVIEW.md). CSP work starts with identity, HSTS before cutover after HTTPS checks.
 
 ## Phase 4: Identity
 
 **BLOCKED.** No identity work started. The [Phase 3 exit criteria](MASTER_PLAN.md) require restricted hosted storefront and redirect verification with cleared content and CAT parity. The synthetic setup alone cannot close those requirements.
-- [ ] Verify owner access, hosted browser, SEO and redirect checks and PLT/CAT evidence.
-- [ ] Resolve D5 rights, D7 data source and D9 public identity for real content. Complete or explicitly agree scope changes for outstanding CAT-3/4/5/7/9 items, including later-phase dependencies.
+- [~] Owner login, synthetic browser, SEO and catalogue redirects observed. Complete human session and remaining PLT/CAT checks.
+- [ ] Resolve D5 rights, D7 data source and D9 public identity for real content. Resolve the [open scope](PHASE3_SIGNOFF_REPORT.md#proposed-boundaries-requiring-an-owner-decision) for CAT-1/3/4/5/7/8/9 and PLT-1/7/8, including later-phase dependencies.
 - [ ] Record Phase 3 sign-off and explicit owner authorization to begin Phase 4.
 - [ ] **(owner)** Resolve [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) including D2 budget, D6 sender, OAuth, Turnstile, legacy accounts and admin MFA.
 - [ ] Sessions table + middleware; CSRF + Origin check

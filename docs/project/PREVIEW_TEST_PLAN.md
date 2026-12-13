@@ -1,6 +1,6 @@
 # Restricted preview verification plan
 
-13 December 2026 · **Hosted verification pending**. The [protected endpoint](PREVIEW_SECURITY_REPORT.md#protected-deployment) passed all 34 anonymous checks. Use the [supported manual login](PREVIEW_BROWSER_TEST_REPORT.md#supported-owner-sign-in) for hosted UI checks. The owner approved one hour of dedicated Service Auth QA and cleanup for this deployment.
+13 December 2026 · **[Hosted synthetic QA completed](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) on version `9a9f1b2a`.** Use the checklist below for future authorized versions. The [protected endpoint](PREVIEW_SECURITY_REPORT.md#protected-deployment) passed all 34 anonymous checks. Use the [supported manual login](PREVIEW_BROWSER_TEST_REPORT.md#supported-owner-sign-in) for hosted UI checks. The temporary authorization ended with [cleanup](PREVIEW_HOSTED_VERIFICATION.md#post-qa-cleanup). Use the [targeted deployment checks](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan) for the fixes. No new machine access is authorized.
 
 ## Completed evidence
 

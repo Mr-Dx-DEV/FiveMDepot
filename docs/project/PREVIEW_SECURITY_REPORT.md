@@ -1,6 +1,6 @@
 # Preview Access evidence
 
-13 December 2026 · **Named preview configuration and anonymous enforcement PASS.** Owner-session verification is separate.
+13 December 2026 · **Named preview configuration and anonymous enforcement PASS.** The owner confirmed Chrome login. The later [temporary Service Auth run](PREVIEW_HOSTED_VERIFICATION.md#dashboard-service-auth-check) passed after the application attachment was saved. The owner confirmed remote removal and owner-only restoration. [Post-QA checks](PREVIEW_HOSTED_VERIFICATION.md#post-qa-cleanup) verified local credential removal and anonymous enforcement on preview and both sampled production hosts.
 
 ## Protected deployment
 
