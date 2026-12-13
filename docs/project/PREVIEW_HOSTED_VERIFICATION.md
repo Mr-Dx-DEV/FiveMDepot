@@ -32,7 +32,7 @@ The activation configuration with the confirmed origin also passed type generati
 
 **Develop isolation verified.** At 07:47 UTC the restricted user token resolved the prior OAuth HTTP 403 on both [Worker trigger listings](https://developers.cloudflare.com/api/builds/triggers/methods/list/). The only production Worker trigger matched the expected repository and Worker tag and included exactly `main`, with no exclusions. No preview Worker triggers were present. No listed trigger accepts `develop`. This resolves the earlier conflicting Previews Base evidence for this branch. The production trigger response did not establish its enabled state or classify the command. Keep production builds disabled and do not infer that a push to main is safe.
 
-GitHub reconfirmed that remote `develop` matches local `e2c4e1c`, the only active workflow matches the reviewed Windows checks and preview dry run, and there are zero active repository hooks. The [previous successful CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49056560469) covers that base only. Check GitHub Actions for the revision under review. A passing base run does not establish the new result. The [production containment retest](SECURITY_AUDIT.md#production-access-recheck) passed on all 30 requests after the owner repair.
+GitHub reconfirmed that remote `develop` matches local `e2c4e1c`, the only active workflow matches the reviewed Windows checks and preview dry run, and there are zero active repository hooks. The [previous successful CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49056560469) covers that base only. Commit `8c90f46` was pushed to develop. [GitHub Actions 49085658761](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49085658761) passed the Windows job including clean install, checks, types, migration replay, preview build, verification and dry run. Main remained `5427eab`. The [production containment retest](SECURITY_AUDIT.md#production-access-recheck) passed on all 30 requests after the owner repair.
 
 ## Protected deployment
 
@@ -44,6 +44,26 @@ The first GET / returned 404 at the edge without an application request ID. Afte
 
 Type generation, TypeScript, lint, all 227 tests in 17 files, generated types drift check, preview build, 74-file verification and the isolated dry run passed again on the activated configuration.
 
+## Additional signed-out tests
+
+At 08:24 UTC on 13 December 2026, 12 additional first-response GET requests all redirected to Access. They covered navigation, packs, page 2, a product API response, three hidden product paths, empty and free categories, server packs and two legacy routes. HEAD on the deployed version hostname returned 404 without a Location header or application request ID. The 12 challenges supplement the original 34 cases. They establish no protected content behavior.
+
+## Approved machine QA attempt
+
+**Replacement credential, 13:01 UTC.** The Windows entry had been updated at 12:59 UTC. Cloudflare verified the replacement as active. Wrangler matched the named preview and production Worker IDs within the same account. The replacement credential received **403 / 10000** on each of the three account-level reads (Access applications, reusable policies and service tokens). Its effective account grants could not be established. The earlier 401 results below apply to the previous credential. Provisioning stopped before any write. Follow the [Dashboard procedure](MANUAL_SETUP.md#dashboard-fallback-for-preview-qa).
+
+No QA token or attachment was created by the runner. Production and Owner Access received no writes. Their current configuration could not be compared. The existing D1 and signed-out results remain the latest evidence. The [local storefront fixes](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) need their own hosted verification after a separately authorized preview deployment.
+
+13 December 2026, 12:45–12:51 UTC. The named Windows credential passed Cloudflare user-token verification. Wrangler resolved the Worker mapping. The management credential returned HTTP 401 with Cloudflare code 10000 on the owning account's Access applications, policies and service-token list endpoints. Reloading the credential after the reported update gave the same result. A second HTTPS client also received 200 for token verification and 401 for Access applications. The verification response omitted expiry. Wrangler lacked permission to inspect the management token's scope. The exact cause of the authorization failure is unresolved.
+
+Provisioning stopped before the first write. There was no service credential, policy or attachment to remove. No production or shared policy write ran. Current production comparison and preview owner-only confirmation require working Access reads. The previously verified settings above are historical evidence.
+
+At 12:46 UTC the six preview D1 tables again matched all 78 expected rows, excluding generated creation and update timestamps. The three unauthenticated GETs to `/api/health`, `/store` and `/api/v2/catalogue/categories/all` returned first-response 302 Access redirects without an application request ID. No redirects were followed.
+
 ## Pending
 
-Complete the [restricted application plan](PREVIEW_TEST_PLAN.md) in an authorized browser. No Lighthouse, application CPU or latency claim from the challenge page.
+Local simulations exercised cleanup after token issuance, policy creation, attachment, health and browser failures, plus successful completion. Each simulation ended with only the original owner attachment and no temporary resources. Offline transport checks rejected six disallowed URL variants and POST, stripped cookies and Access headers from browser responses and stopped on an external redirect. These checks used synthetic credentials.
+
+The HTTP runner passed three network-free checks using synthetic credentials. A redirect to another origin, a challenge response and a mismatched deployment version each stopped the run after one request. Diagnostic output contained neither credential field value. A separate local run intercepted all 32 runner requests and exercised the local Worker and preview seed with simulated version and origin metadata. Typecheck, lint and 44 targeted regression tests passed after the storefront changes. The previous full baseline was 227 tests.
+
+The automated login stopped before any authenticated request. The owner later confirmed regular Chrome sign-in. The [machine QA run and cleanup](MANUAL_SETUP.md#hosted-qa-authentication) are approved and await provisioning. No Lighthouse, application CPU or latency claim from the challenge page.

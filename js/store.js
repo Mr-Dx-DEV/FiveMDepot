@@ -479,7 +479,7 @@
               (onSale ? '<s>' + money(p.price) + '</s>' : '') + '</div>' +
             (price === 0 && catalogueOnly ? '<a class="pc-claim" href="' + productUrl(p.slug) + '">Details</a>' : price === 0
               ? '<button class="pc-claim" data-claim="' + esc(p.id) + '">Claim</button>'
-              : '<button class="pc-add" data-add="' + esc(p.id) + '" aria-label="Add ' + esc(p.title) + ' to cart">' + I.plus + '<span>Add to cart</span></button>') +
+              : '<button class="pc-add" data-add="' + esc(p.id) + '" aria-label="Add to cart — ' + esc(p.title) + '">' + I.plus + '<span>Add to cart</span></button>') +
           '</div>' +
         '</div>' +
       '</article>';
@@ -709,7 +709,7 @@
           '<button class="icon-btn" id="searchBtn" aria-label="Search (press /)" aria-haspopup="dialog">' + I.search + '</button>' +
           '<button class="icon-btn theme-btn" id="themeBtn" aria-label="Toggle light/dark theme">' + I.moon + I.sun + '</button>' +
           '<a class="icon-btn cart-btn" href="cart.html" data-open-cart aria-label="Cart">' + I.cart + '<span class="cart-label">Cart</span><span class="badge-count" data-cart-count></span></a>' +
-          '<div class="acct-wrap hide-sm"><a class="icon-btn account-entry" href="auth.html" id="accountBtn" data-auth-open aria-label="Log in">' + I.user + '<span>Sign in</span></a><div class="acct-menu" id="acctMenu" hidden></div></div>' +
+          '<div class="acct-wrap hide-sm"><a class="icon-btn account-entry" href="auth.html" id="accountBtn" data-auth-open>' + I.user + '<span>Sign in</span></a><div class="acct-menu" id="acctMenu" hidden></div></div>' +
           '<div class="socials">' + socialLinks(data.settings || {}) + '</div>' +
           '<button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
         '</div>' +
@@ -869,9 +869,9 @@
           '<div class="footer-brand"><a class="logo" href="index.html">' + logoHtml(name) + '</a>' +
             '<p>' + esc(s.site_tagline || 'Premium FiveM scripts, MLOs, vehicles, clothing and complete server packs.') + '</p>' +
             '<div style="display:flex;gap:4px">' + socialLinks(s) + '</div></div>' +
-          '<div><h4>Products</h4><ul>' + cats + '<li><a href="' + listUrl('all') + '">All Products</a></li></ul></div>' +
-          '<div><h4>Resources</h4><ul><li><a href="documentation.html?type=blog">Blog</a></li><li><a href="documentation.html?type=tutorial">Tutorials</a></li><li><a href="documentation.html?type=tool">Tools</a></li><li><a href="documentation.html?type=doc">Docs</a></li><li><a href="' + listUrl('free-assets') + '">Free Assets</a></li></ul></div>' +
-          '<div><h4>Support</h4><ul><li><a href="dashboard/buyer.html">My Purchases</a></li>' +
+          '<div><h2>Products</h2><ul>' + cats + '<li><a href="' + listUrl('all') + '">All Products</a></li></ul></div>' +
+          '<div><h2>Resources</h2><ul><li><a href="documentation.html?type=blog">Blog</a></li><li><a href="documentation.html?type=tutorial">Tutorials</a></li><li><a href="documentation.html?type=tool">Tools</a></li><li><a href="documentation.html?type=doc">Docs</a></li><li><a href="' + listUrl('free-assets') + '">Free Assets</a></li></ul></div>' +
+          '<div><h2>Support</h2><ul><li><a href="dashboard/buyer.html">My Purchases</a></li>' +
             (s.social_discord ? '<li><a href="' + esc(s.social_discord) + '" target="_blank" rel="noopener">Discord Support</a></li>' : '') +
             (email ? '<li><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></li>' : '') +
           '</ul></div>' +

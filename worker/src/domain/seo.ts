@@ -6,7 +6,7 @@
  * Business identity (Organization, seller, address) is deliberately absent until decision D9, and
  * Offer data waits for Tebex prices in Phase 5 (no sales are possible before then).
  */
-import { formatPrice, SITE_NAME, type ProductCard, type ProductDetail } from './catalogue';
+import { formatPrice, SITE_NAME, type ProductCard, type ProductDetail, type PublicCategory } from './catalogue';
 import { escapeHtml } from './sanitize';
 
 export interface PageMeta {
@@ -108,7 +108,7 @@ export function collectionJsonLd(name: string, description: string, url: string,
 // Visible server-rendered content (replaced by the storefront scripts once they load)
 
 const crumbsHtml = (items: Array<{ name: string; href: string }>) =>
-  `<nav class="breadcrumb" aria-label="Breadcrumb">${items
+  `<nav class="crumbs" aria-label="Breadcrumb">${items
     .map((c, i) => (i === items.length - 1 ? `<span>${escapeHtml(c.name)}</span>` : `<a href="${escapeHtml(c.href)}">${escapeHtml(c.name)}</a>`))
     .join('<span class="sep">/</span>')}</nav>`;
 
@@ -129,9 +129,14 @@ export function productBodyHtml(p: ProductDetail): string {
     `<p class="price">${priceHtml(p)}</p><div class="prose">${p.description_html}</div></article>`;
 }
 
-export function listingHeroHtml(name: string, description: string | null, crumbs: Array<{ name: string; href: string }>): string {
-  return `<div class="container" data-ssr>${crumbsHtml(crumbs)}<h1>${escapeHtml(name)}</h1>` +
-    (description ? `<p>${escapeHtml(description)}</p>` : '') + '</div>';
+export function listingHeroHtml(category: PublicCategory, crumbs: Array<{ name: string; href: string }>, children: PublicCategory[]): string {
+  const links = children.map((child) => {
+    const href = child.slug === 'server-packs' ? '/server-packs' : categoryHref(child.slug);
+    return `<a class="subcat" href="${escapeHtml(href)}">${escapeHtml(child.name)}<small>${child.product_count}</small></a>`;
+  });
+  return `<div class="container" data-ssr>${crumbsHtml(crumbs)}<h1>${escapeHtml(category.name)}</h1>` +
+    (category.description ? `<p>${escapeHtml(category.description)}</p>` : '') +
+    (links.length ? `<div class="subcats">${links.join('')}</div>` : '') + '</div>';
 }
 
 export function productGridHtml(products: ProductCard[]): string {

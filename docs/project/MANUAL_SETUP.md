@@ -220,6 +220,44 @@ A clean alert list cannot establish revocation. Keep provider recovery codes out
 3. Share only redacted evidence. Never share passwords, OTPs, IDs, login links, cookies or JWTs. Keep screenshots out of Git. [Security report](PREVIEW_SECURITY_REPORT.md) lists acceptance criteria. The protected endpoint passed all 34 anonymous checks. Follow [deployment guide §4](DEPLOYMENT_GUIDE.md#4-isolated-verification) and the [browser checklist](PREVIEW_BROWSER_TEST_REPORT.md). The owner signs in personally after signed-out checks pass.
 4. Separately inspect `fivemdepot` → Settings → Build. Keep automatic production builds disabled. No production deploy hooks are configured. Check the adjacent Previews Base tab for non-production branch controls and commands affecting `develop`. Report settings without hook URLs or secrets. The current trigger inventory excludes develop. Publish only verified changes to develop.
 
+### Hosted QA authentication
+
+**Owner access.** The owner confirmed successful sign-in using regular Chrome. The temporary automated Chrome session failed at verification. Use the existing human session only for owner-operated checks. The QA runner uses a separate machine identity. [Cloudflare coding-agent guide](https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/)
+
+**One-Time PIN.** Use the existing method if offered. [Cloudflare OTP](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/) codes expire after ten minutes. OTP authenticates a human and can still require a browser challenge. If absent, enabling a new provider is an organization change. Before proposing it, check whether any other application accepts every identity provider. Do not expand production login methods. With explicit approval only, Zero Trust → Integrations → Identity providers → Add new identity provider → One-time PIN, then select it for the preview application only if safely isolatable. Keep the single exact owner email Allow and its approved override. Never grant access based only on the login method.
+
+**Approved one-hour automated QA run.** The owner approved provisioning, hosted testing and cleanup. The standing workflow uses a fresh credential per approved run. Automatic renewal and permanent management access are outside this approval.
+
+| Setting | Value |
+|---|---|
+| Service token | `FiveMDepot-Preview-QA`, duration `1h`, empty tags |
+| Dedicated policy | `FiveMDepot Preview QA`, Service Auth (API decision `non_identity`) |
+| Include | Exactly one `service_token` rule with `token_id` equal to the created token's resource ID |
+| Attachment | Existing application with the single `worker` destination for `fivemdepot-preview`. Preserve the Owner Access attachment, its settings and all other application fields. |
+| Approved origin | `https://fivemdepot-preview.taneon88.workers.dev` |
+| Management permissions | Single owning account, **Access: Service Tokens Write** and **Access: Apps and Policies Write**. Existing Wrangler credentials can resolve the Worker ID. The QA client receives only the service credential. |
+
+1. Use the completed infrastructure evidence. Immediately before issuing the token, check the intended attachment and whether other effective rules could accept a new untagged token, including group references. Stop if isolation cannot be established. Never send the credential to production to test its scope.
+2. Acquire the management credential from the local Windows credential vault in the provisioning process. Capture the create response in memory, verify its expiry, and pass only the service pair to the QA process through private stdin. Keep both credentials out of command lines, persistent environment variables, repository files, API dumps, browser profiles and test artifacts.
+3. Create the dedicated policy and attach it only to the matched preview application. Verify its sole attachment and the existing human Allow. Check signed-out denial and authorized preview health/version before the matrix.
+4. Run `node scripts/qa-preview.mjs <expected-version-uuid>` with a secret manager supplying the JSON fields `client_id` and `client_secret` on private stdin. The HTTP client sends the two Cloudflare Access headers to the exact HTTPS origin on fixed test paths and inspects each redirect without following it. Browser and performance runs must keep service headers in a host-checked transport outside page JavaScript. Use isolated sessions, validate each hop, discard Access cookies, block third-party requests and disable traces. Stop on any interactive challenge.
+5. On success or failure, revoke the dedicated credential, detach and delete the dedicated policy, and verify signed-out enforcement and the original attachment. Remove the local provisioning credential and revoke its management API token after cleanup. Future runs use a new one-hour token.
+
+[Cloudflare agent workflow](https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/) · [Service token lifecycle](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) · [Access policy API](https://developers.cloudflare.com/api/zero-trust/access/policies/methods/create/)
+
+#### Dashboard fallback for preview QA
+
+Use this procedure when Access API authorization is unavailable. The owner controls creation and cleanup in the Dashboard. Finish the run and remove the grant in the same session, including after a failed test.
+
+1. In the Worker-owning account, open **Zero Trust → Access controls → Applications**. Identify the existing **All traffic** application for the Worker named `fivemdepot-preview`. Confirm its only attachment is **FiveMDepot Owner Access**. Check that no other application or enrollment rule would accept any valid service token. Stop if the target is ambiguous or a broader rule could accept the new credential.
+2. Go to **Access controls → Service credentials → Service Tokens → Create Service Token**. Enter `FiveMDepot-Preview-QA`. Set **Service Token Duration** to one hour, leave tags empty and select **Generate token**. If one hour is unavailable, stop before generation. Check the expiry.
+3. In Windows **Credential Manager → Windows Credentials → Add a generic credential**, set the address to `FiveMDepot-Preview-QA`, username to the generated Client ID and password to the one-time Client Secret. Store it separately from the management credential. Keep values out of chat, screenshots and shell commands.
+4. Return to **Access controls → Applications**. Edit the matched preview application. Under **Policies**, choose **Create new policy**, name it `FiveMDepot Preview QA` and set **Action → Service Auth**. Add a single **Include → Service Token → FiveMDepot-Preview-QA** rule. Save the policy. If shown as a separate selection, choose **Select existing policies** and add the new policy alongside **FiveMDepot Owner Access**. Save the application.
+5. Verify the QA policy appears on exactly one application. Confirm production has only its original owner rule. Keep the separate version-URL application untouched. Record only redacted results, then run the [hosted checks](PREVIEW_TEST_PLAN.md#resume-hosted-verification).
+6. For cleanup, disable the QA token under **Service Tokens**, remove its policy attachment from the named preview application and save. Delete only **FiveMDepot Preview QA** under **Access controls → Policies**, then delete **FiveMDepot-Preview-QA** under **Service Tokens**. Remove the matching Windows generic credential. Confirm the named preview has only Owner Access, production matches its prior settings, and signed-out preview requests still reach Access.
+
+[Cloudflare Service Auth](https://developers.cloudflare.com/cloudflare-one/access-controls/authenticate-agents/) · [Worker application scope](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Token revocation](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/#revoke-service-tokens)
+
 ### Read-only API verification
 
 Use [My Profile → API Tokens](https://dash.cloudflare.com/profile/api-tokens) → Create Token → Create Custom Token. Include only the account that owns this project. Set a short expiry. Select these [account permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/).

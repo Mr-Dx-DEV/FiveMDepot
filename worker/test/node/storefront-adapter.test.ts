@@ -81,6 +81,8 @@ it('keeps public catalogue browsing independent of the legacy identity and claim
   const card = store.productCard({ id: 'example', slug: 'free-item', title: 'Example', price: 0 });
   expect(card).toContain('href="http://localhost:8787/products/free-item"');
   expect(card).not.toContain('data-claim');
+  const paid = store.productCard({ id: 'paid', slug: 'paid-item', title: 'A & B', price: 5 });
+  expect(paid).toContain('aria-label="Add to cart — A &amp; B"');
 });
 
 it('keeps the cart URL rooted once, resolves nested art from the base and supports cents', () => {

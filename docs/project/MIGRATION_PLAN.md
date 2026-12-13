@@ -176,7 +176,7 @@ intentionally not carried over, with the decision ID.
 
 ### Catalogue and content (Phase 3)
 
-[Independent local verification](PHASE3_INDEPENDENT_REVIEW.md) covers CAT-1/2/6/8, parts of CAT-3/4/5/9 and PLT-7/8. Hosted parity boxes stay open.
+[Independent local verification](PHASE3_INDEPENDENT_REVIEW.md) covers CAT-1/2/6/8, parts of CAT-3/4/5/9 and PLT-7/8. Hosted parity boxes stay open. [Local store regression](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) covers server-rendered subcategory navigation, layout stability and accessible labels (PLT-1, CAT-1/2/9).
 - [ ] CAT-1 Category tree with tag ownership, descendants, orphan promotion, product counts, auto cover images. *Local 2026-12-13.*
 - [ ] CAT-2 Listing: search, tag filters (OR within a group, AND across groups), price range, 5 sorts, paging. *Local 2026-12-13 (rating sort falls back to featured until reviews exist).*
 - [ ] CAT-3 Product page: gallery, video embed (YouTube-nocookie/Vimeo), description, install guide, features, compatibility, changelog, pack meta, reviews + distribution, related products, breadcrumb. *Local 2026-12-13 except reviews (Phase 4).*

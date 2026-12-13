@@ -115,6 +115,7 @@ describe('category pages /c/:slug and /store', () => {
     expect(html).toContain('<title>Example FiveM Scripts — FiveMDepot</title>');
     expect(html).toContain('<link rel="canonical" href="http://localhost:8787/c/scripts">');
     expect(html).toContain('<h1>Scripts</h1>');
+    expect(html).toContain('<a class="subcat" href="/c/jobs">Jobs<small>');
     expect(html).toContain('href="/products/example-police-job"');
     expect(html).toContain('href="/products/example-garage-system"');
     expect(html).not.toContain('example-draft-script');
@@ -128,6 +129,7 @@ describe('category pages /c/:slug and /store', () => {
   it('renders the store with every public product and page links', async () => {
     const html = await (await get('/store')).text();
     expect(html).toContain('<h1>All Products</h1>');
+    expect(html).toContain('<a class="subcat" href="/c/scripts">Scripts<small>2</small></a>');
     expect(html).toContain('6 products');
     expect(html).toContain('<link rel="canonical" href="http://localhost:8787/store">');
   });

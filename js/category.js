@@ -100,15 +100,15 @@
   }
 
   function renderFilters(groups) {
-    var html = '<div class="filter-box"><h4>Search</h4><form id="f-search"><input class="input" name="q" maxlength="100" aria-label="Search in this category" value="' + esc(state.q) + '" placeholder="Search in this category…"></form></div>';
+    var html = '<div class="filter-box"><h2>Search</h2><form id="f-search"><input class="input" name="q" maxlength="100" aria-label="Search in this category" value="' + esc(state.q) + '" placeholder="Search in this category…"></form></div>';
     groups.forEach(function (g) {
-      html += '<div class="filter-box"><h4>' + esc(g.name) + '</h4>' + g.tags.map(function (t) {
+      html += '<div class="filter-box"><h2>' + esc(g.name) + '</h2>' + g.tags.map(function (t) {
         var on = state.tags.indexOf(t.slug) !== -1;
         return '<label class="filter-opt"><input type="checkbox" data-tag="' + esc(t.slug) + '"' + (on ? ' checked' : '') + '>' +
           '<span>' + esc(t.name) + '</span><span class="n">' + t.count + '</span></label>';
       }).join('') + '</div>';
     });
-    html += '<div class="filter-box"><h4>Price (USD)</h4><form id="f-price" class="price-row">' +
+    html += '<div class="filter-box"><h2>Price (USD)</h2><form id="f-price" class="price-row">' +
       '<input class="input" name="min" type="number" min="0" step="0.01" max="100000" placeholder="Min" value="' + esc(state.min) + '" aria-label="Minimum price">' +
       '<span style="color:var(--muted)">–</span>' +
       '<input class="input" name="max" type="number" min="0" step="0.01" max="100000" placeholder="Max" value="' + esc(state.max) + '" aria-label="Maximum price">' +

@@ -2,7 +2,7 @@
 
 13 December 2026 · **BLOCKED**. Local development GO. [Remote D1 evidence](PREVIEW_HOSTED_VERIFICATION.md) passed. [Preview policy](PREVIEW_SECURITY_REPORT.md) verified. Anonymous runtime checks passed. Hosted catalogue verification remains incomplete. [Hosted browser tests](PREVIEW_BROWSER_TEST_REPORT.md) remain pending. Phase 4 is blocked and production remains on hold.
 
-[Develop deployment isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) passed. The named preview has a single owner Allow rule with a saved 15-minute override. The third application covers only its preview deployments. The first activation stopped after three Access challenges and an inconclusive HEAD /store 404. The [protected deployment](PREVIEW_SECURITY_REPORT.md#protected-deployment) subsequently passed all 34 anonymous cases after a startup retry. Only the named endpoint is enabled. [Production anonymous containment](SECURITY_AUDIT.md#production-access-recheck) passed 30/30 after the owner repair. The refreshed API inventory verified both All traffic attachments. The authorized hosted matrix and scope decisions remain open.
+[Develop deployment isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) passed. The named preview has a single owner Allow rule with a saved 15-minute override. The third application covers only its preview deployments. The first activation stopped after three Access challenges and an inconclusive HEAD /store 404. The [protected deployment](PREVIEW_SECURITY_REPORT.md#protected-deployment) subsequently passed all 34 anonymous cases after a startup retry. Only the named endpoint is enabled. [Production anonymous containment](SECURITY_AUDIT.md#production-access-recheck) passed 30/30 after the owner repair. The refreshed API inventory verified both All traffic attachments. Twelve further anonymous challenges and the disabled version URL check also passed. [CI for 8c90f46](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49085658761) passed. The automated login failed before reaching the storefront. Owner sign-in succeeded in regular Chrome. Hosted testing with the approved machine identity and scope decisions remain open.
 
 The [master plan](MASTER_PLAN.md) requires a browsable restricted preview with real cleared content, redirect coverage and signed-off [parity items](MIGRATION_PLAN.md). No real-data import is authorized. A synthetic checkpoint cannot satisfy those exit criteria without an explicit scope decision.
 
@@ -19,6 +19,14 @@ The [master plan](MASTER_PLAN.md) requires a browsable restricted preview with r
 | PLT-8 | REQUIRES IMPLEMENTATION | Local robots and sitemap generation pass. Finish coverage for outstanding content routes and verify hosted canonical origin, noindex, exclusions and redirects. |
 
 No listed item is fully signed off. The earlier local CAT-1/2/6/8 work also awaits hosted evidence.
+
+## Machine QA and Phase 4 decision
+
+The [approved QA attempt](PREVIEW_HOSTED_VERIFICATION.md#approved-machine-qa-attempt) stopped before provisioning. The replacement management token verified as active but the three Access endpoints returned HTTP 403. Database parity passed for all 78 fixture rows. Three anonymous preview checks reached Access. The owner confirmed personal sign-in. Authenticated catalogue responses, rendered layouts, SEO, redirects, hosted performance and application parity remain unverified. Production and owner-only policy comparison also remain pending. The runner created no temporary resources.
+
+**Local PLT-1, CAT-1/2/9 regression.** The [storefront fixes](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) passed the local responsive matrix. The new store and category HTML includes links to child categories. The tested layouts measured zero cumulative layout shift. The deployed preview version predates the fixes. Keep hosted parity items open until the tested version and deployment match.
+
+**Phase 4 remains blocked.** The owner must resolve the content and parity scope below and approve Phase 3 exit before authorizing identity work. The [authentication prerequisites](PHASE4_PREREQUISITES.md) cover the compute budget and benchmarks, sender, OAuth callbacks, Turnstile, session secrets, legacy accounts and admin MFA. No Phase 4 implementation began.
 
 ## Proposed boundaries requiring an owner decision
 

@@ -155,7 +155,7 @@ async function renderListing(c: Context<AppEnv>, slug: string): Promise<Response
   };
   const { total, page, pages } = data.meta;
   return renderTemplate(c, '/category', meta, {
-    '#cat-hero': (parsed.success ? '' : '<span hidden data-default-listing></span>') + listingHeroHtml(name, data.category.description, crumbs),
+    '#cat-hero': (parsed.success ? '' : '<span hidden data-default-listing></span>') + listingHeroHtml(data.category, crumbs, data.children),
     '#grid': productGridHtml(data.products),
     '#count': `${total} ${total === 1 ? 'product' : 'products'}`,
     '#pager': pagerHtml(path, page, pages, parsed.success ? keep(c, FILTER_KEYS) : ''),

@@ -303,6 +303,10 @@ body::before, body::after { content: none; }
 /* ---------- 6. Navbar ---------- */
 #site-header { position: sticky; top: 0; z-index: 150; padding-top: 12px; pointer-events: none; transition: padding var(--fd-dur-slow) var(--fd-ease-out); }
 #site-header > * { pointer-events: auto; }
+/* Reserve the announcement bar, navbar and its two borders until navigation arrives. */
+@media (scripting: enabled) {
+  #site-header:empty::before { content: ""; display: block; height: calc(38px + var(--fd-nav-h) + 2px); }
+}
 .header {
   position: relative; top: auto; width: min(calc(100% - 32px), calc(var(--container) + 32px)); margin: 0 auto;
   border: 1px solid var(--fd-line-strong); border-radius: var(--fd-radius-lg);
@@ -417,10 +421,10 @@ body::before, body::after { content: none; }
 }
 @media (max-width: 680px) {
   .container { width: min(calc(100% - 32px), var(--container)); }
-  #site-header { padding-top: 8px; }
+  #site-header { padding-top: 8px; --fd-nav-h: 58px; }
   #site-header.is-compact { padding-top: 6px; }
   .header { width: calc(100% - 16px); border-radius: var(--fd-radius-md); }
-  .header-inner { height: 58px; padding-inline: 12px 8px; gap: var(--fd-space-2); }
+  .header-inner { padding-inline: 12px 8px; gap: var(--fd-space-2); }
   #site-header.is-compact .header-inner { height: 52px; }
   .header-actions .icon-btn { width: 36px; height: 36px; min-width: 36px; }
   .topbar { gap: 8px; font-size: 11px; }

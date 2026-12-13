@@ -1,6 +1,6 @@
 # Restricted preview verification plan
 
-13 December 2026 · **Hosted verification pending**. The [protected endpoint](PREVIEW_SECURITY_REPORT.md#protected-deployment) passed all 34 anonymous checks. Authenticated checks require the owner session.
+13 December 2026 · **Hosted verification pending**. The [protected endpoint](PREVIEW_SECURITY_REPORT.md#protected-deployment) passed all 34 anonymous checks. Use the [supported manual login](PREVIEW_BROWSER_TEST_REPORT.md#supported-owner-sign-in) for hosted UI checks. The owner approved one hour of dedicated Service Auth QA and cleanup for this deployment.
 
 ## Completed evidence
 
@@ -11,11 +11,11 @@
 
 Follow [MANUAL_SETUP L](MANUAL_SETUP.md#l-isolated-catalogue-preview). Record only redacted policy scope, decision, application duration, policy override, effective session and endpoint state. Keep version URLs, routes and custom domains off. Only the named workers.dev address is enabled. If the dialog requires activation, billing or changes to a shared application, stop and review. Do not change production Access.
 
-## After policy verification only
+## Resume hosted verification
 
-1. Reconfirm the development UUID, deployed version, isolated bindings, no secrets, noindex build and effective Worker-specific Access policy. Review origin and endpoint changes separately. Keep the endpoint closed if any prerequisite is uncertain.
-2. Only after approved activation, record the actual hostname and version. With redirects disabled, test signed-out requests to `/`, `/api/health`, `/store`, `/api/v2/catalogue/home`, `/admin/`, `/dashboard`, a static script, robots and sitemap. Expect Access challenge or denial before any content. Test a disallowed identity separately. Verify version URLs and unapproved aliases remain off. On application content exposure, immediately disable only the preview workers.dev endpoint, preserve Access and report.
-3. In an authorized owner session verify health identifies preview, record the effective session lifetime and any automatic renewal, static and dynamic headers deny indexing, crawl policy blocks all, and canonical URLs use only the approved origin. Check allowed pages, static assets, PHP/SQL/environment exclusions, unavailable legacy APIs and held-back media. Record no cookies, tokens, personal identity or session data.
+1. Use the [recorded infrastructure and signed-out results](PREVIEW_HOSTED_VERIFICATION.md#protected-deployment) for this deployment. The 34 method/path checks, 12 additional paths and disabled version URL check are complete.
+2. Use the [approved service credential](MANUAL_SETUP.md#hosted-qa-authentication) for automated QA. Owner sign-in already succeeded in regular Chrome. Match the preview environment and deployed version on the health page. Stop this checkpoint if either differs. Denial for a disallowed identity remains a separate owner-operated check.
+3. Record human session lifetime and renewal separately with the owner. With machine authentication, verify preview health, static and dynamic noindex headers, crawl policy blocking all, and the approved canonical origin. Check allowed pages, static assets, PHP/SQL/environment exclusions, unavailable legacy APIs and held-back media. Record no cookies, tokens, personal identity or session data.
 4. Run the catalogue matrix against the [expected counts](PREVIEW_DATABASE_REPORT.md). Test search for ferry, sale price 19.99, grouping, sorting, page 2, breadcrumbs, related products, featured, free assets, server packs and missing products. Confirm hidden slugs `preview-draft`, `preview-unverified` and `preview-archived` are absent and return 404. Check 422 validation, 405 method handling and no private response fields.
-5. Repeat the [browser matrix](PHASE3_BROWSER_TEST_REPORT.md) at 1440×900, 1280×800, 768×1024 and 390×844 with the preview seed. Verify themes, keyboard and mobile controls, redirects, metadata, structured data, 404s, empty and simulated error states. Record Lighthouse and performance observations, including any Free CPU limits. Avoid live orders, account creation and file claims.
+5. Repeat the [browser matrix](PHASE3_BROWSER_TEST_REPORT.md) at 1440×900, 1280×800, 768×1024 and 390×844 with the preview seed. Verify themes, keyboard and mobile controls, redirects, metadata, structured data, 404s, empty and simulated error states. Record performance only on the actual authorized store. Stop on a login challenge. Avoid live orders, account creation and file claims.
 6. Update PLT and CAT parity evidence only after observed results. Keep production on hold and await separate approval before Phase 4.

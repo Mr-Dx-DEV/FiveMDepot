@@ -90,7 +90,13 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Read-only [preview recheck](SECURITY_AUDIT.md#production-access-recheck) confirmed 8/8 anonymous 404s, matching DB binding, migrations, fixture counts and foreign keys. Hosted application parity remains pending.
 - [x] [Read-only D1 fixture comparison](PREVIEW_HOSTED_VERIFICATION.md) matched all six tables. Local 227/227 including four preview tests.
 - [x] [Account API](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) confirmed the preview owner-only attachment and 15-minute override. The third app is attached to its preview deployments. Leave version URLs disabled.
-- [x] [Develop trigger isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) verified. Production Worker lists main only. No preview triggers, deployment workflow or active repository hooks. New CI pending.
+- [x] [Develop trigger isolation](PREVIEW_HOSTED_VERIFICATION.md#git-and-ci) verified. Production Worker lists main only. No preview triggers, deployment workflow or active repository hooks. [CI for 8c90f46 passed](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49085658761).
+- [x] Additional signed-out coverage passed on 12 new preview paths. Disabled version URL returned 404. [Local preview fixture](PREVIEW_BROWSER_TEST_REPORT.md) passed 32 HTTP and 28 browser page checks.
+- [x] Rechecked the local QA baseline after retiring automated sign-in. Typecheck, lint, 227/227 tests in 17 files, generated types drift check, preview build and 74-file asset verification passed.
+- [x] Owner confirmed successful manual sign-in using regular Chrome.
+- [x] [Machine QA preflight](PREVIEW_HOSTED_VERIFICATION.md#approved-machine-qa-attempt) verified management credential status, preview fixture parity (78 rows), anonymous Access redirects (3/3) and local regression (227/227). Access API reads returned 401 before provisioning.
+- [x] Fixed [local store layout shift, contrast, heading levels and accessible names](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression). All 28 responsive page checks and 44 targeted regression tests passed. Local mobile and desktop CLS measured zero.
+- [ ] Complete [Dashboard provisioning and cleanup](MANUAL_SETUP.md#dashboard-fallback-for-preview-qa) and authenticated hosted testing. The replacement management credential verified active but all three Access reads returned 403. Verify the revised storefront on an approved preview version.
 - [x] Verified production All traffic via REST, deployed the [protected preview](PREVIEW_SECURITY_REPORT.md#protected-deployment) with version URLs off, and confirmed 17 GET and 17 HEAD login challenges after a startup retry.
 - [~] `/api/v2/catalogue/{nav,home,packs,categories/:slug,products/:slug}` with `store.php` shapes (CAT-1, CAT-2, CAT-6 done locally; CAT-3/4/5 partial: no reviews, homepage builder, FAQ or promo yet; CAT-7 docs not started)
 - [~] Sanitiser port + tests (CAT-8)
