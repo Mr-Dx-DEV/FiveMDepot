@@ -11,6 +11,8 @@
 > - [Independent 4D corrections](PHASE4D_INDEPENDENT_REVIEW.md) keep live proofs bound through expiry. Logout takes no body or an empty object. Logout-all also tolerates an ignored UUID userId. Only the authenticated bearer determines revocation. Storage failure returns 503.
 > - New error type `409 consent_outdated`, plus `413` for oversized bodies.
 
+> **Phase 4G accepted locally (15 December 2026).** Section 6 as built lives under `/api/v2/account` behind the test runtime only (shipping Worker: 404). Reauthentication is `POST /api/v2/account/reauth { action: export | delete | deletion_cancel }` plus `POST /api/v2/account/reauth/confirm { token }` with single-use, 10-minute, action-, session- and browser-bound grants. The `reauthenticate` endpoint and `reauthenticated_at` below are superseded. Email change, linking and unlinking stay disabled. `/session` adds `pendingDeletion`. New errors: `403 account_pending_deletion`, `409 reauth_pending`, `409 reauth_action_unavailable`, `429 export_limited`. Contracts: [PHASE4G_IMPLEMENTATION_REPORT](PHASE4G_IMPLEMENTATION_REPORT.md#endpoints-apiv2account-test-harness-only).
+
 > **Phase 4E local implementation (14 December 2026).** Still test-injection only, with providers disabled by default. Contracts: [PHASE4E_IMPLEMENTATION_REPORT](PHASE4E_IMPLEMENTATION_REPORT.md#routes-test-injection-only).
 > - OAuth starts with `POST /api/v2/auth/oauth/{google|discord}/start` (`{ returnTo? }`, binding CSRF). It returns `{ data: { authorizationUrl } }`; the page navigates there. Linking uses `POST /api/v2/auth/oauth/{provider}/link` (session CSRF, `customer.link_identity`, proof at most 10 min old, `oauthLink` flag), not `intent=link` on a GET.
 > - `GET /auth/{provider}/callback` answers 303 to the stored safe path, `/auth?step=verify_email` (new subject: prove a mailbox in this browser) or `/auth?error=<slug>`. The slugs are `cancelled`, `invalid_request`, `expired`, `try_again`, `account_exists`, `identity_in_use`, `already_linked`, `account_unavailable`, `signup_disabled`, `reauthenticate` and `rate_limited`. They replace `oauth_cancelled`/`oauth_failed`.
@@ -52,7 +54,7 @@ the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
 |---|---|---|---|---|
 | GET | `/api/v2/auth/session` | Public | Current user summary, CSRF token, enabled sign-in methods. Replaces `auth/me` (AUTH-4) | `{ user: { id, displayName, username, emailVerified, roles[], hasPassword } \| null, csrf, methods: { password, google, discord, magicLink, passkey } }` |
 | POST | `/api/v2/auth/logout` | Session | Revoke the current session, clear cookie (AUTH-3) | `204` |
-| POST | `/api/v2/auth/logout-all` | Session | Revoke every session of the user | `204` |
+| POST | `/api/v2/auth/logout-all` | Session | Revoke every session of the user (action `session.logout_all`; also allowed during the deletion grace period, 4G review decision) | `204` |
 
 ## 3. Registration and verification
 

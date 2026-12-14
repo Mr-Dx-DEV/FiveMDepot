@@ -32,6 +32,18 @@ export const AUTH_TOKEN_TTL_MS: Readonly<Record<AuthTokenPurpose, number>> = {
   reauth: 15 * MINUTE,
 };
 
+/**
+ * Phase 4G account lifecycle. OD-12: 14-day deletion grace (purge allowed at exactly +14 d). A
+ * confirmed reauthentication grant is usable once within ten minutes. Exports once per 24 h.
+ */
+export const ACCOUNT_POLICY = {
+  deletionGraceMs: 14 * DAY,
+  reauthGrantUseMs: 10 * MINUTE,
+  exportIntervalMs: DAY,
+  securityEventsShown: 50,
+  exportEventLimit: 1000,
+} as const;
+
 /** Owner confirmed a 24 h onboarding deadline. */
 export const ONBOARDING_TTL_MS = 24 * HOUR;
 

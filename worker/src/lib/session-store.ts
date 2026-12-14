@@ -245,3 +245,58 @@ export async function revokeAllSessionsForBearer(
   ]);
   return result.ok ? { ok: true, operationId: op.id } : result;
 }
+
+/**
+ * Phase 4G: a customer ends one of their own live sessions by its opaque public id. Ownership is in
+ * the SQL (user_id from the bearer's own row), so another account's id matches nothing and the
+ * guard reports 'lost' (answered as 404). `extra` (the audit record) commits with the revocation.
+ */
+export async function revokeOwnSession(
+  db: D1Database,
+  target: { sessionId: string; userId: string },
+  now: Date,
+  extra: (opId: string) => D1PreparedStatement[] = () => [],
+): Promise<{ ok: true; operationId: string } | { ok: false; reason: GuardFailure; code: string | null }> {
+  const op = newOperation('session.revoke', 'session', target.userId);
+  const at = iso(now);
+  const result = await runGuarded(db, [
+    db
+      .prepare(
+        `UPDATE sessions SET revoked_at = ?, revoke_reason = 'user_revoked', revoked_op = ?
+         WHERE id = ? AND user_id = ? AND kind = 'customer' AND revoked_at IS NULL
+           AND created_at <= ? AND idle_expires_at > ? AND absolute_expires_at > ?
+           AND security_version = (SELECT security_version FROM users WHERE id = ?)`,
+      )
+      .bind(at, op.id, target.sessionId, target.userId, at, at, at, target.userId),
+    ...extra(op.id),
+    guardStatement(db, op, at),
+  ]);
+  return result.ok ? { ok: true, operationId: op.id } : result;
+}
+
+/**
+ * Phase 4G: end every other live session of the bearer's account, keeping the presented one. The
+ * audit record is written only while the presented session is still live, and it is required, so a
+ * revoked or expired bearer changes nothing. Proofs bound to ended sessions can no longer be used.
+ */
+export async function revokeOtherSessions(
+  db: D1Database,
+  current: { sessionId: string; userId: string; token: unknown; method: PrimaryMethod },
+  now: Date,
+): Promise<{ ok: true; revoked: number } | { ok: false; reason: GuardFailure; code: string | null }> {
+  const digest = await tokenDigest(current.token);
+  if (!digest) return { ok: false, reason: 'lost', code: 'guard_lost' };
+  const at = iso(now);
+  const live = `EXISTS (SELECT 1 FROM sessions c WHERE c.id = ? AND c.user_id = ? AND c.token_hash = ? AND c.revoked_at IS NULL
+    AND c.kind = 'customer' AND c.state = 'active' AND c.created_at <= ? AND c.idle_expires_at > ? AND c.absolute_expires_at > ?)`;
+  const liveArgs = [current.sessionId, current.userId, digest, at, at, at];
+  const revoke = db
+    .prepare(`UPDATE sessions SET revoked_at = ?, revoke_reason = 'user_revoked' WHERE user_id = ? AND id <> ? AND revoked_at IS NULL AND ${live}`)
+    .bind(at, current.userId, current.sessionId, ...liveArgs);
+  const audit = db
+    .prepare(`INSERT INTO security_events (id, user_id, event, outcome, method, operation_id, details, created_at)
+      SELECT ?, ?, 'session.revoked', 'success', ?, NULL, '{"reason":"user_revoked"}', ? WHERE ${live}`)
+    .bind(crypto.randomUUID(), current.userId, current.method, at, ...liveArgs);
+  const result = await runGuarded(db, [revoke, audit], new Set([revoke]));
+  return result.ok ? { ok: true, revoked: result.results[0]?.meta.changes ?? 0 } : result;
+}

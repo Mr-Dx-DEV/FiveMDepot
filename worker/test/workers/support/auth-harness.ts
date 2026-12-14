@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { createApp } from '../../../src/app';
+import { accountRoutes } from '../../../src/identity/account';
 import { oauthCallbackRoutes } from '../../../src/identity/oauth-callback';
 import { identityRoutes } from '../../../src/identity/routes';
 import type { AuthLimits, IdentityRuntime, OAuthRuntime } from '../../../src/identity/runtime';
@@ -52,6 +53,8 @@ export interface RequestOptions {
   origin?: string | null;
   url?: string;
   headers?: Record<string, string>;
+  /** API prefix (default /api/v2/auth). Phase 4G account routes use /api/v2/account. */
+  base?: string;
 }
 
 type TurnstileResolver = (request: TurnstileRequest) => unknown;
@@ -111,6 +114,7 @@ export async function authHarness(options: HarnessOptions = {}) {
   const app = createApp({
     register: (a) => {
       a.route('/api/v2/auth', identityRoutes(() => effective));
+      a.route('/api/v2/account', accountRoutes(() => effective));
       a.route('/auth', oauthCallbackRoutes(() => effective));
     },
   });
@@ -136,7 +140,7 @@ export async function authHarness(options: HarnessOptions = {}) {
     else if (o.body !== undefined) body = JSON.stringify(o.body);
     const type = o.contentType === undefined ? (body !== undefined ? 'application/json' : null) : o.contentType;
     if (type !== null) headers.set('Content-Type', type);
-    const res = await app.request((o.url ?? ORIGIN) + '/api/v2/auth' + path, { method, headers, ...(body !== undefined ? { body } : {}) }, env);
+    const res = await app.request((o.url ?? ORIGIN) + (o.base ?? '/api/v2/auth') + path, { method, headers, ...(body !== undefined ? { body } : {}) }, env);
     if (browser) {
       for (const line of res.headers.getSetCookie()) {
         const [pair = ''] = line.split(';');

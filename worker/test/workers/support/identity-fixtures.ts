@@ -1,7 +1,9 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { consentRecordStatements, currentConsentVersions, publishConsentDocumentStatement } from '../../../src/lib/consent-store';
-import { newOperation } from '../../../src/lib/atomic-guard';
+import { guardStatement, newOperation, runGuarded } from '../../../src/lib/atomic-guard';
+import { deletionRequestStatements, grantConfirmStatement, grantInsertStatement } from '../../../src/lib/account-store';
+import { securityEventStatement } from '../../../src/lib/security-events';
 import { consumeAuthToken, issueAuthToken } from '../../../src/lib/auth-token-store';
 import { deriveIdentityKeys, randomToken, tokenDigest, type IdentityKeys } from '../../../src/lib/identity-crypto';
 import { newSessionStatement, rotateSession } from '../../../src/lib/session-store';
@@ -83,3 +85,32 @@ export async function activeUser(keys: IdentityKeys, now = T0) {
 
 export const count = async (table: string, where = '1=1', ...params: unknown[]) =>
   (await db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`).bind(...params).first<number>('n')) ?? 0;
+
+/**
+ * An active account with an open (scheduled) deletion request, built through the same store
+ * statements as the routes (reauth proof -> confirmed 'delete' grant -> sealed request), so every
+ * lifecycle trigger applies. No mail is charged. 4G review round 1: deletion notices always name a
+ * real request, so budget fixtures that need a critical notice use this.
+ */
+export async function scheduledDeletionUser(keys: IdentityKeys, now = T0) {
+  const user = await activeUser(keys, now);
+  const issued = await issueAuthToken(db, keys.authToken, {
+    purpose: 'reauth', userId: user.userId, sessionId: user.session.sessionId, bindingHash: user.binding.hash, securityVersion: 1,
+    requiredWrites: (tokenId) => [grantInsertStatement(db, tokenId, 'delete')],
+  }, now);
+  if (!issued.ok) throw new Error('fixture: reauth token ' + issued.code);
+  const confirmed = await consumeAuthToken(db, keys.authToken, {
+    purpose: 'reauth', token: issued.token, bindingHash: user.binding.hash, sessionId: user.session.sessionId,
+    effects: (op) => [grantConfirmStatement(db, op, { userId: user.userId, sessionId: user.session.sessionId }, now)],
+  }, now);
+  if (!confirmed.ok) throw new Error('fixture: reauth confirm ' + confirmed.reason);
+  const op = newOperation('user.transition', 'user', user.userId);
+  const request = deletionRequestStatements(db, op, { userId: user.userId, sessionId: user.session.sessionId, bindingHash: user.binding.hash, securityVersion: 1 }, now);
+  const result = await runGuarded(db, [
+    ...request.statements,
+    securityEventStatement(db, { event: 'deletion.requested', outcome: 'success', userId: user.userId, method: 'email_link', operationId: op.id }, now),
+    guardStatement(db, op, now.toISOString()),
+  ]);
+  if (!result.ok) throw new Error('fixture: deletion request ' + result.code);
+  return { ...user, requestId: request.requestId };
+}

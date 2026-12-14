@@ -7,7 +7,7 @@ import { createLogger } from '../../src/lib/logger';
 import { deliveryStatement, recordDelivery, settleStaleDeliveries } from '../../src/lib/mail-delivery';
 import { createCaptureMailer, deliver, renderMail, type MockScript } from '../../src/lib/mailer';
 import { authHarness, ORIGIN, publishSyntheticConsent, TEST_LIMITS } from './support/auth-harness';
-import { activeUser, count, DAY, db, migrate, MIN, syntheticEmail, T0, testKeys, at } from './support/identity-fixtures';
+import { activeUser, count, DAY, db, migrate, MIN, scheduledDeletionUser, syntheticEmail, T0, testKeys, at } from './support/identity-fixtures';
 
 // Phase 4F: delivery records, reconciliation, notices and the priority carve-out. Capture only.
 
@@ -154,10 +154,11 @@ describe('notices and priority capacity', () => {
   };
 
   it('counts ordinary and critical apart inside the routine cap, holds a refused critical notice and sends it once', async () => {
-    const user = await activeUser(await testKeys());
+    const user = await scheduledDeletionUser(await testKeys());
     const h = await authHarness({ limits: TIGHT });
     h.tick(10 * DAY);
-    const send = (template: 'new-sign-in' | 'deletion-scheduled') => sendNotice(h.rt, log, { template, userId: user.userId });
+    const send = (template: 'new-sign-in' | 'deletion-scheduled') => sendNotice(h.rt, log, template === 'new-sign-in'
+      ? { template, userId: user.userId } : { template, userId: user.userId, deletionRequestId: user.requestId });
     await send('new-sign-in');
     await send('new-sign-in');
     await send('new-sign-in'); // third ordinary send: the ordinary category is spent

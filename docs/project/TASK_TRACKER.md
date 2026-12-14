@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated: 2026-12-14 (Phase 4F accepted locally)
+Last updated 2026-12-15. Phase 4G accepted for isolated local engineering. 4H entry pending.
 
 ## Hosted transition · 13 December 2026
 
@@ -144,7 +144,14 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] [4F independent GO and local acceptance](PHASE4F_IMPLEMENTATION_REPORT.md) including migrations 0010 and 0011. All three corrections passed. Local evidence only.
 - [x] Owner approved the [local mail limits](PHASE4_APPROVED_DECISIONS.md#phase-4f-local-mail-limits).
 - [ ] Review capacity and schedule held notices before real delivery.
-- [ ] Claude may implement [isolated local 4G](NEXT_PHASE_HANDOFF.md) once this checkpoint reaches develop with green push CI. Stop at 4G exit.
+- [x] [4F checkpoint](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/4cf14ab1110ece69c0af493835865b7cc7752488) published only to develop. [Windows push CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49250591538) passed 15/15 steps on `4cf14ab1110ece69c0af493835865b7cc7752488`. Main and both Worker deployments stayed unchanged.
+- [x] Claude implemented [isolated local 4G](PHASE4G_IMPLEMENTATION_REPORT.md) (2026-12-14). Migrations 0012 (account lifecycle) and 0013 (forward 0009 `proof_requests` time correction), test-mounted `/api/v2/account` reauth grants, profile, identities, events, sessions, notifications, export and the deletion lifecycle. `npm run check` 580/580 in 41 files. Local D1 upgraded with a backup, replay and isolated restore verified. Uncommitted, nothing hosted. Local evidence for AUTH-5 (name) and AUTH-8 (immediate status) without closure.
+- [x] Independent review of the frozen 4G candidate `f02b5752…` by Codex: **NO-GO**, with three blocking findings (lifecycle integrity, hold ordering, event output contract). Grace-period `logout-all` decided: allow it.
+- [x] Claude corrected all three findings and the two reviewer recommendations locally. [Corrections](PHASE4G_IMPLEMENTATION_REPORT.md#independent-disposition) cover migration 0014 (lifecycle seals and hold ordering), fail-closed reads, the public event allowlist, grace `logout-all` and claim-time notice eligibility. `npm run check` passed 595/595 in 44 files. Local D1 was backed up and upgraded to 14; replay, integrity and isolated restore verified. Shipping isolation verified. Uncommitted, nothing hosted.
+- [x] Independent 4G round 1 review returned HOLD. The subsequent unfrozen 0015 snapshot passed 593/598 tests across 46 files. Local restore through 0015, replay, integrity and preview dry run passed. [Owner checklist](MANUAL_SETUP.md#authentication-and-test-store-owner-checklist) consolidated. No hosted or parity closure.
+- [x] Corrected the 0015 migration tests (reachability, isolated databases, bounded upgrade steps). `npm run check` 601/601 in 49 files. Round 2 candidate frozen for review.
+- [x] [Independent local GO](PHASE4G_IMPLEMENTATION_REPORT.md) for round 2. All hosted gates and AUTH parity remain open.
+- [ ] 4H entry requires develop publication, green push CI and exact dependency verification. [OQ13 to OQ17 approved, OQ12 conditional](PHASE4_APPROVED_DECISIONS.md#phase-4h-owner-decisions).
 - [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
 - [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.
 

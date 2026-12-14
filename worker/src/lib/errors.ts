@@ -25,6 +25,12 @@ export type ErrorType =
   | 'rate_limited'
   | 'consent_outdated'
   | 'reauthentication_required'
+  | 'account_pending_deletion'
+  | 'reauth_pending'
+  | 'reauth_action_unavailable'
+  | 'deletion_already_requested'
+  | 'deletion_not_requested'
+  | 'export_limited'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

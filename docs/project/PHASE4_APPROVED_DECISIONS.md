@@ -2,6 +2,12 @@
 
 **Architecture approved. Owner amended OD-0 on 14 December 2026. The [browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) remains mandatory before Phase 4 hosted deployment and final security verification.** This record and the [correction plan](PHASE4_SECURITY_CORRECTION_PLAN.md) govern conflicting proposals in the original Claude and Antigravity research, independent recommendations, setup notes and parity targets. Preserve those sources for rationale. Only the owner can widen scope.
 
+## Phase 4H owner decisions
+
+15 December 2026. OQ13 to OQ17 approved for isolated development after 4G publication and green CI. Launch with the owner role only, mandatory MFA, two independent passkeys (at most one synced), ten single-use codes, restricted enrollment, offline first-owner bootstrap and audited offline recovery. Protect the last eligible owner. Require Access across all administrative paths and aliases at cutover alongside application MFA and authorization.
+
+OQ12 conditionally approves only `@simplewebauthn/server@14.2.0` and `@simplewebauthn/browser@14.2.0`. Verify compatibility, MIT terms, integrity, provenance and advisories before installation in the implementation session. No review-time install or hosted authority.
+
 ## Decisions in force
 
 | ID | Owner decision | Boundary |
@@ -105,7 +111,7 @@ real critical-notification delivery.
 | ID | Proposed direction | Formal owner decision due |
 |---|---|---|
 | OD-7 | Long passwords and blocklist only if revisited | Before any password design adoption or external checks, with fresh compute approval |
-| OD-8 | **Approved:** two independent passkeys and ten single-use recovery codes ([#5](#review-package-approvals)). Remaining: enrollment, bootstrap and recovery design, plus the SimpleWebAuthn version and installation approval | Before staff schema, enrollment, bootstrap or recovery in 4H |
+| OD-8 | **Approved:** two independent passkeys and ten single-use recovery codes ([#5](#review-package-approvals)). See the 4H owner decisions above for design approval and conditional dependency gates | Before staff schema, enrollment, bootstrap or recovery in 4H |
 | OD-9 | **Approved:** Access, application MFA and RBAC ([#6](#review-package-approvals)). Remaining: exact Access policy | Design before staff workflows, explicit policy approval before cutover |
 | OD-13 | Final wording and D9 | Before real use |
 | OD-14 | Final legal and privacy review of the provisional periods, legal holds and purge schedule | Before production activation of any identity collection |

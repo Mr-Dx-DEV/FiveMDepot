@@ -35,8 +35,9 @@ const LEGACY_PHP = /^\/api\/.*\.php$/i;
 const EXPECTED_ERRORS = new Set<string>(['legacy_api_unavailable', 'catalogue_unavailable']);
 
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
-/** Identity responses (success, error, disabled or not found alike). */
-const isAuthPath = (path: string) => path === '/api/v2/auth' || path.startsWith('/api/v2/auth/');
+/** Identity and account responses (success, error, disabled or not found alike). */
+const isAuthPath = (path: string) => path === '/api/v2/auth' || path.startsWith('/api/v2/auth/')
+  || path === '/api/v2/account' || path.startsWith('/api/v2/account/');
 /** Phase 4E OAuth redirect endpoints (registered only by tests; 404 pages in the shipping Worker). */
 const isOAuthCallbackPath = (path: string) => /^\/auth\/(?:google|discord)\/callback\/?$/.test(path);
 

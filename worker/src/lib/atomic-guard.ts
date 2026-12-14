@@ -52,6 +52,11 @@ const TRIGGER_CODES = [
   'session_user_ineligible', 'session_lifetime', 'session_immutable', 'auth_token_invalid',
   'auth_token_user_ineligible', 'auth_token_session_ineligible', 'auth_token_final', 'append_only',
   'consent_invalid', 'consent_immutable', 'oauth_transaction_invalid',
+  // Phase 4G (migration 0012).
+  'reauth_grant_invalid', 'account_pending_deletion', 'account_export_limited', 'deletion_request_invalid',
+  'deletion_request_immutable', 'account_purge_invalid',
+  // Phase 4G review corrections (migration 0014).
+  'deletion_transition_invalid',
 ] as const;
 export type DbRuleCode = (typeof TRIGGER_CODES)[number];
 

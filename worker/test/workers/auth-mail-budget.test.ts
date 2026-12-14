@@ -5,7 +5,7 @@ import type { AuthLimits } from '../../src/identity/runtime';
 import { createLogger } from '../../src/lib/logger';
 import { reserve, type Reservation } from '../../src/lib/rate-limit';
 import { authHarness } from './support/auth-harness';
-import { activeUser, at, count, DAY, db, migrate, MIN, syntheticEmail, T0, testKeys } from './support/identity-fixtures';
+import { activeUser, at, count, DAY, db, migrate, MIN, scheduledDeletionUser, syntheticEmail, T0, testKeys } from './support/identity-fixtures';
 
 // Phase 4F (OQ6): ordinary, critical and recovery mail are counted apart under the approved local
 // ceilings (per minute / day / 30 days): ordinary 3/50/1250, critical 1/10/250, routine aggregate
@@ -105,15 +105,21 @@ describe('notices under the approved ceilings', () => {
   });
 
   const notify = async (h: Awaited<ReturnType<typeof authHarness>>, template: 'new-sign-in' | 'deletion-scheduled') => {
-    const user = await activeUser(await testKeys());
-    await sendNotice(h.rt, log, { template, userId: user.userId });
+    // A deletion notice always reports a real request (4G review round 1).
+    if (template === 'new-sign-in') {
+      const user = await activeUser(await testKeys());
+      await sendNotice(h.rt, log, { template, userId: user.userId });
+      return h.notices(user.email).length;
+    }
+    const user = await scheduledDeletionUser(await testKeys());
+    await sendNotice(h.rt, log, { template, userId: user.userId, deletionRequestId: user.requestId });
     return h.notices(user.email).length;
   };
 
   it('sends one critical notice a minute even with no other traffic', async () => {
     const h = await authHarness({ limits: OD15_LOCAL_LIMITS });
-    const user = await activeUser(await testKeys());
-    for (let i = 0; i < 4; i++) await sendNotice(h.rt, log, { template: 'deletion-scheduled', userId: user.userId });
+    const user = await scheduledDeletionUser(await testKeys());
+    for (let i = 0; i < 4; i++) await sendNotice(h.rt, log, { template: 'deletion-scheduled', userId: user.userId, deletionRequestId: user.requestId });
     expect(h.notices(user.email)).toHaveLength(1);
   });
 

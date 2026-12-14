@@ -6,7 +6,8 @@ import { activeUser, at, count, db, onboardedUser, T0, testEnv, testKeys } from 
 // Phase 4F: 0011 upgrades a populated 0010, refuses non-canonical rows without changing anything,
 // and then enforces canonical times and forward-only states. Local D1 only.
 
-const migrations = testEnv.TEST_MIGRATIONS;
+// Through 0011 only: later migrations have their own upgrade tests (auth-account-upgrade).
+const migrations = testEnv.TEST_MIGRATIONS.slice(0, 11);
 const TABLES = ['users', 'sessions', 'auth_tokens', 'consent_records', 'signup_activations'];
 const snapshot = async (tables: string[]) =>
   Promise.all(tables.map(async (t) => (await db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()).results));

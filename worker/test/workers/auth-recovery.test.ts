@@ -4,7 +4,7 @@ import type { AuthLimits } from '../../src/identity/runtime';
 import { createLogger } from '../../src/lib/logger';
 import type { MailSender } from '../../src/lib/mailer';
 import { authHarness, publishSyntheticConsent, TEST_LIMITS } from './support/auth-harness';
-import { activeUser, count, db, MIN, migrate, syntheticEmail, testKeys } from './support/identity-fixtures';
+import { count, db, MIN, migrate, scheduledDeletionUser, syntheticEmail, testKeys } from './support/identity-fixtures';
 
 // Phase 4E email recovery (R1/R6/R8): bounded claimant recovery ("rebind"), the same-browser
 // resend minimum, distinct routine and recovery budgets and unknown delivery outcomes.
@@ -249,10 +249,11 @@ describe('OD-15 local policy values', () => {
     expect(h.inbox(emails[1]!)).toHaveLength(0);
     // The critical category still owns the fifth combined slot; a sixth send is refused.
     const log = createLogger({ level: 'error' });
-    const user = await activeUser(await testKeys());
-    await sendNotice(h.rt, log, { template: 'deletion-scheduled', userId: user.userId });
+    const user = await scheduledDeletionUser(await testKeys());
+    const notice = { template: 'deletion-scheduled', userId: user.userId, deletionRequestId: user.requestId } as const;
+    await sendNotice(h.rt, log, notice);
     expect(h.notices(user.email)).toHaveLength(1);
-    await sendNotice(h.rt, log, { template: 'deletion-cancelled', userId: user.userId });
+    await sendNotice(h.rt, log, notice);
     expect(h.notices(user.email)).toHaveLength(0);
     h.tick(MIN);
     expect((await claim(b, proofs[1]!, 'signup', emails[1]!)).status).toBe(202);

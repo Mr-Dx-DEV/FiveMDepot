@@ -6,6 +6,7 @@ import { normalizeDisplayName } from '../domain/display-name';
 import { SESSION_POLICY } from '../domain/identity-policy';
 import { normalizeEmail } from '../domain/email-address';
 import { safeReturnTo } from '../domain/safe-redirect';
+import { openDeletionRequest, type OpenDeletion } from '../lib/account-store';
 import { classifyDbError, newOperation } from '../lib/atomic-guard';
 import { authTokenDigest, consumeAuthToken, issueAuthToken, proofRequestStatement, rebindAuthToken } from '../lib/auth-token-store';
 import { startTransaction } from '../lib/oauth-provider';
@@ -45,7 +46,7 @@ export const AUTH_BODY_LIMIT = 4096;
 const JSON_TYPE = /^application\/([\w.-]+\+)?json$/i;
 const TOKEN_MESSAGE = 'This link is invalid or has expired. Request a new one.';
 
-interface RequestAuth {
+export interface RequestAuth {
   now: Date;
   session: SessionContext | null;
   /** The presented session token, kept only when it resolved to a live session. */
@@ -53,24 +54,28 @@ interface RequestAuth {
   staleSession: boolean;
   bindingToken: string | null;
   bindingHash: string | null;
+  /** Phase 4G: open deletion request of the session's account (restricted grace), or null. */
+  pendingDeletion: OpenDeletion | null;
 }
 
-type AuthEnv = { Bindings: AppEnv['Bindings']; Variables: AppEnv['Variables'] & { rt: IdentityRuntime; auth: RequestAuth } };
-type AuthContext = Context<AuthEnv>;
+export type AuthEnv = { Bindings: AppEnv['Bindings']; Variables: AppEnv['Variables'] & { rt: IdentityRuntime; auth: RequestAuth } };
+export type AuthContext = Context<AuthEnv>;
 
 const ALL_ACTIONS: readonly AuthAction[] = [
-  'session.read', 'session.logout', 'onboarding.prove_email', 'onboarding.complete_profile', 'staff.mfa_challenge',
+  'session.read', 'session.logout', 'session.logout_all', 'onboarding.prove_email', 'onboarding.complete_profile', 'staff.mfa_challenge',
   'staff.enroll_factor', 'staff.recovery_step', 'customer.profile', 'customer.orders', 'customer.link_identity',
-  'customer.sessions', 'staff.admin',
+  'customer.sessions', 'customer.notifications', 'account.reauth', 'account.export', 'account.deletion_status',
+  'account.deletion_request', 'account.deletion_cancel', 'staff.admin',
 ];
 
-const notFound = () => new ApiError(404, 'not_found', MESSAGES.notFound);
-const unavailable = () => new ApiError(503, 'service_unavailable', MESSAGES.unavailable);
-const unauthenticated = () => new ApiError(401, 'unauthenticated', 'Please sign in to continue.');
+export const notFound = () => new ApiError(404, 'not_found', MESSAGES.notFound);
+export const unavailable = () => new ApiError(503, 'service_unavailable', MESSAGES.unavailable);
+export const unauthenticated = () => new ApiError(401, 'unauthenticated', 'Please sign in to continue.');
 const forbidden = () => new ApiError(403, 'forbidden', 'This action is not available for your session.');
-const csrfFailed = () => new ApiError(419, 'csrf_failed', CSRF_MESSAGE);
+const pendingDeletionDenied = () => new ApiError(403, 'account_pending_deletion', 'This account is scheduled for deletion. Cancel the deletion to use it again.');
+export const csrfFailed = () => new ApiError(419, 'csrf_failed', CSRF_MESSAGE);
 const turnstileFailed = () => new ApiError(403, 'turnstile_failed', 'The security check failed. Please try again.');
-const reauthRequired = () => new ApiError(403, 'reauthentication_required', 'Please sign in again to continue.');
+export const reauthRequired = () => new ApiError(403, 'reauthentication_required', 'Please sign in again to continue.');
 const consentOutdated = () => new ApiError(409, 'consent_outdated', 'The Terms or Privacy Policy changed. Review the current versions and try again.');
 
 const mailRequest = z.strictObject({ email: z.string().max(320), turnstileToken: z.string().min(1).max(2048) });
@@ -123,12 +128,12 @@ const onboardingRequest = z.strictObject({
   privacyVersion: z.string().min(1).max(40),
 });
 
-function withCookies(res: Response, cookies: readonly string[]): Response {
+export function withCookies(res: Response, cookies: readonly string[]): Response {
   for (const value of cookies) res.headers.append('Set-Cookie', value);
   return res;
 }
 
-const rule = (dimension: RateDimension, subject: string, limit: LimitRule): Reservation => ({
+export const rule = (dimension: RateDimension, subject: string, limit: LimitRule): Reservation => ({
   dimension, subject, windowSeconds: limit.windowSeconds, cap: limit.cap, ...(limit.coverAdjacent ? { coverAdjacent: true } : {}),
 });
 
@@ -139,7 +144,7 @@ function sourceOf(c: AuthContext) {
 }
 
 /** Loud limits answer 429 (or 503 when storage is unavailable); silent ones only say no. */
-async function limit(c: AuthContext, action: string, reservations: Reservation[]): Promise<void> {
+export async function limit(c: AuthContext, action: string, reservations: Reservation[]): Promise<void> {
   const { rt, auth } = c.var;
   const result = await reserve(rt.db, rt.keys.rateLimit, { environment: rt.environment, action, reservations }, auth.now);
   if (result.admitted) return;
@@ -212,14 +217,14 @@ const mailWrites = (rt: IdentityRuntime, email: string, now: Date, userId: strin
 };
 
 /** One capture attempt for a committed proof, then its delivery record. Never retried. */
-async function sendProof(rt: IdentityRuntime, log: Logger, email: string, template: ProofTemplate, proof: { token: string; tokenId: string }, mailClass: MailClass) {
+export async function sendProof(rt: IdentityRuntime, log: Logger, email: string, template: ProofTemplate, proof: { token: string; tokenId: string }, mailClass: MailClass) {
   const outcome = await deliver(rt.mailer, { to: email, template, link: proofLink(rt.origin, template, proof.token), idempotencyKey: proof.tokenId });
   await recordDelivery(rt.db, proof.tokenId, stateOfOutcome(outcome), rt.clock());
   log.info('auth.mail', { template, outcome, ...(mailClass === 'recovery' ? { recovery: true } : {}) });
 }
 
 /** Deferred work never throws into the runtime and never logs addresses or tokens. */
-function defer(rt: IdentityRuntime, log: Logger, task: string, work: () => Promise<void>) {
+export function defer(rt: IdentityRuntime, log: Logger, task: string, work: () => Promise<void>) {
   rt.defer(() => work().catch(() => log.error('auth.deferred_failed', { task })));
 }
 
@@ -326,7 +331,7 @@ interface UserRow {
 }
 
 /** Minimal server state: no account existence, ids, addresses or tokens. */
-async function sessionView(rt: IdentityRuntime, session: SessionContext | null, csrf: string, now: Date) {
+async function sessionView(rt: IdentityRuntime, session: SessionContext | null, csrf: string, now: Date, pending: OpenDeletion | null = null) {
   const methods = {
     signup: rt.features.signup, magicLink: rt.features.magicLink, google: oauthProviderEnabled(rt, 'google'),
     discord: oauthProviderEnabled(rt, 'discord'), password: false, passkey: false,
@@ -337,7 +342,7 @@ async function sessionView(rt: IdentityRuntime, session: SessionContext | null, 
     .bind(session.userId)
     .first<UserRow>();
   if (!user) throw unavailable();
-  const context = { kind: session.kind, state: session.state };
+  const context = { kind: session.kind, state: session.state, pendingDeletion: pending !== null };
   const canLink = rt.features.oauthLink && (methods.google || methods.discord) && hasRecentLinkProof(session, now);
   return {
     state: session.state,
@@ -347,6 +352,7 @@ async function sessionView(rt: IdentityRuntime, session: SessionContext | null, 
     allowedActions: ALL_ACTIONS.filter((a) => isActionAllowed(context, a) && (a !== 'customer.link_identity' || canLink)),
     methods,
     csrf,
+    pendingDeletion: pending ? { requestedAt: pending.requestedAt, purgeAfter: pending.purgeAfter } : null,
   };
 }
 
@@ -357,7 +363,8 @@ async function granted(c: AuthContext, token: string, extra: Record<string, unkn
   const session = await lookupSession(rt.db, token, now);
   if (!session) throw unavailable();
   const csrf = await createCsrfToken(rt.keys.csrf, 'session:' + session.sessionId);
-  const view = await sessionView(rt, session, csrf, now);
+  const pending = session.state === 'active' ? await openDeletionRequest(rt.db, session.userId) : null;
+  const view = await sessionView(rt, session, csrf, now, pending);
   return withCookies(c.json({ data: { ...view, ...extra } }, 200), [serializeIdentityCookie(SESSION_COOKIE, token)]);
 }
 
@@ -376,7 +383,7 @@ const feature = (name: 'signup' | 'magicLink'): MiddlewareHandler<AuthEnv> => as
  * R7: exact Origin first, then (for session routes) a live session, then the X-CSRF-Token bound
  * to that context, then JSON-only bodies. Anonymous flows bind to the pre-auth browser cookie.
  */
-function csrf(kind: 'binding' | 'session'): MiddlewareHandler<AuthEnv> {
+export function csrf(kind: 'binding' | 'session'): MiddlewareHandler<AuthEnv> {
   return async (c, next) => {
     const { rt, auth, log } = c.var;
     if (kind === 'binding' && auth.session) throw csrfFailed();
@@ -394,24 +401,83 @@ function csrf(kind: 'binding' | 'session'): MiddlewareHandler<AuthEnv> {
   };
 }
 
-/** R4: deny by default. Each restricted state may perform only its listed actions. */
-const requireAction = (action: AuthAction): MiddlewareHandler<AuthEnv> => async (c, next) => {
-  const session = c.var.auth.session;
+/**
+ * R4: deny by default. Each restricted state may perform only its listed actions. Phase 4G: an
+ * account in its deletion grace is restricted further (status, cancel, export, reauth, logout, logout-all).
+ */
+export const requireAction = (action: AuthAction): MiddlewareHandler<AuthEnv> => async (c, next) => {
+  const { session, pendingDeletion } = c.var.auth;
   if (!session) throw unauthenticated();
-  if (!isActionAllowed({ kind: session.kind, state: session.state }, action)) throw forbidden();
+  const base = { kind: session.kind, state: session.state };
+  if (!isActionAllowed({ ...base, pendingDeletion: pendingDeletion !== null }, action)) {
+    throw pendingDeletion && isActionAllowed(base, action) ? pendingDeletionDenied() : forbidden();
+  }
   await next();
 };
+
+/** Shared isolation gate (development runtime only, else 404). */
+export const runtimeGate = (factory: IdentityRuntimeFactory): MiddlewareHandler<AuthEnv> => async (c, next) => {
+  const rt = resolveRuntime(factory, c.env, c.var.config);
+  if (!rt) throw notFound();
+  c.set('rt', rt);
+  await next();
+};
+
+/** Bound actual bytes even when the declared size is missing or inconsistent. */
+export async function boundRequestBody(c: AuthContext): Promise<void> {
+  const request = c.req.raw;
+  if (!request.body) return;
+  const large = () => new ApiError(413, 'payload_too_large', 'The request body is too large');
+  if (Number(request.headers.get('content-length')) > AUTH_BODY_LIMIT) throw large();
+  const bytes = new Uint8Array(AUTH_BODY_LIMIT);
+  const reader = request.body.getReader();
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.length > AUTH_BODY_LIMIT) {
+      void reader.cancel().catch(() => {});
+      throw large();
+    }
+    bytes.set(value, size);
+    size += value.length;
+  }
+  c.req.raw = new Request(request, { body: bytes.subarray(0, size) });
+}
+
+/**
+ * Authoritative session state (primary D1 read, no cache). `readPath` requests get the strict
+ * same-origin read check and the sliding idle refresh.
+ */
+export async function loadRequestAuth(c: AuthContext, readPath: boolean): Promise<void> {
+  const rt = c.var.rt;
+  const now = rt.clock();
+  const header = c.req.header('Cookie');
+  const sessionToken = readIdentityCookie(header, SESSION_COOKIE);
+  const bindingToken = readIdentityCookie(header, BINDING_COOKIE);
+  let session = sessionToken ? await lookupSession(rt.db, sessionToken, now) : null;
+  if (readPath) {
+    const origin = c.req.header('Origin');
+    const site = c.req.header('Sec-Fetch-Site');
+    if (new URL(c.req.url).origin !== rt.origin || (origin !== undefined && origin !== rt.origin)
+      || (site !== undefined && site !== 'same-origin')) throw csrfFailed();
+    if (session && c.req.method === 'GET' && now.getTime() - Date.parse(session.lastSeenAt) >= SESSION_POLICY.touchIntervalMs) {
+      await touchSession(rt.db, session, now);
+      session = await lookupSession(rt.db, sessionToken, now);
+    }
+  }
+  const pendingDeletion = session?.state === 'active' ? await openDeletionRequest(rt.db, session.userId) : null;
+  c.set('auth', {
+    now, session, sessionToken: session ? sessionToken : null, staleSession: sessionToken !== null && !session,
+    bindingToken, bindingHash: bindingToken ? await tokenDigest(bindingToken) : null, pendingDeletion,
+  });
+}
 
 export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
   const r = new Hono<AuthEnv>();
 
   // Environment isolation: only a development runtime whose origin equals SITE_ORIGIN, else 404.
-  r.use('*', async (c, next) => {
-    const rt = resolveRuntime(factory, c.env, c.var.config);
-    if (!rt) throw notFound();
-    c.set('rt', rt);
-    await next();
-  });
+  r.use('*', runtimeGate(factory));
 
   // Bound actual bytes even when the declared size is missing or inconsistent.
   r.use('*', async (c, next) => {
@@ -419,49 +485,13 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     if (request.method !== 'POST' && !(c.req.path === '/api/v2/auth/session' && ['GET', 'HEAD'].includes(request.method))) throw notFound();
     if (new URL(request.url).search) throw new ApiError(400, 'bad_request', 'Unexpected query');
     if (request.method === 'POST' && checkRequestOrigin(request, c.var.rt.origin)) throw csrfFailed();
-    if (request.body) {
-      const large = () => new ApiError(413, 'payload_too_large', 'The request body is too large');
-      if (Number(request.headers.get('content-length')) > AUTH_BODY_LIMIT) throw large();
-      const bytes = new Uint8Array(AUTH_BODY_LIMIT);
-      const reader = request.body.getReader();
-      let size = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (size + value.length > AUTH_BODY_LIMIT) {
-          void reader.cancel().catch(() => {});
-          throw large();
-        }
-        bytes.set(value, size);
-        size += value.length;
-      }
-      c.req.raw = new Request(request, { body: bytes.subarray(0, size) });
-    }
+    await boundRequestBody(c);
     await next();
   });
 
   // Authoritative session state on every request (primary D1 read, no cache), sliding idle.
   r.use('*', async (c, next) => {
-    const rt = c.var.rt;
-    const now = rt.clock();
-    const header = c.req.header('Cookie');
-    const sessionToken = readIdentityCookie(header, SESSION_COOKIE);
-    const bindingToken = readIdentityCookie(header, BINDING_COOKIE);
-    let session = sessionToken ? await lookupSession(rt.db, sessionToken, now) : null;
-    if (c.req.path === '/api/v2/auth/session') {
-      const origin = c.req.header('Origin');
-      const site = c.req.header('Sec-Fetch-Site');
-      if (new URL(c.req.url).origin !== rt.origin || (origin !== undefined && origin !== rt.origin)
-        || (site !== undefined && site !== 'same-origin')) throw csrfFailed();
-      if (session && c.req.method === 'GET' && now.getTime() - Date.parse(session.lastSeenAt) >= SESSION_POLICY.touchIntervalMs) {
-        await touchSession(rt.db, session, now);
-        session = await lookupSession(rt.db, sessionToken, now);
-      }
-    }
-    c.set('auth', {
-      now, session, sessionToken: session ? sessionToken : null, staleSession: sessionToken !== null && !session,
-      bindingToken, bindingHash: bindingToken ? await tokenDigest(bindingToken) : null,
-    });
+    await loadRequestAuth(c, c.req.path === '/api/v2/auth/session');
     await next();
   });
 
@@ -477,7 +507,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     }
     if (auth.staleSession) cookies.push(clearIdentityCookie(SESSION_COOKIE));
     const csrfToken = await createCsrfToken(rt.keys.csrf, auth.session ? 'session:' + auth.session.sessionId : 'bind:' + bindingHash);
-    return withCookies(c.json({ data: await sessionView(rt, auth.session, csrfToken, auth.now) }, 200), cookies);
+    return withCookies(c.json({ data: await sessionView(rt, auth.session, csrfToken, auth.now, auth.pendingDeletion) }, 200), cookies);
   });
 
   // Registration initiation: address and challenge only. Always 202, mail after the response.
@@ -698,8 +728,9 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     return withCookies(c.body(null, 204), [clearIdentityCookie(SESSION_COOKIE)]);
   });
 
-  // Revoke every session and outstanding proof of the bearer's own account (full sessions only).
-  r.post('/logout-all', csrf('session'), requireAction('customer.sessions'), logoutBody(true), async (c) => {
+  // Revoke every session and outstanding proof of the bearer's own account (full sessions only,
+  // including the restricted deletion grace: 4G review decision, risk-reducing only).
+  r.post('/logout-all', csrf('session'), requireAction('session.logout_all'), logoutBody(true), async (c) => {
     const { rt, auth } = c.var;
     const session = auth.session!;
     await limit(c, 'auth.logout_all', [rule('account', session.userId, rt.limits.account)]);

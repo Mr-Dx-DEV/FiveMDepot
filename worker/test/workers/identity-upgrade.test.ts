@@ -14,7 +14,8 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
     '0003_catalogue.sql', '0004_identity_core.sql', '0005_identity_guards.sql']);
   expect(migrations.map(m => m.name).slice(5)).toEqual(['0006_identity_consent_login.sql', '0007_activation_guards.sql',
     '0008_oauth_transactions.sql', '0009_rebind_provenance.sql', '0010_mail_deliveries.sql',
-    '0011_delivery_times_and_restart.sql']);
+    '0011_delivery_times_and_restart.sql', '0012_account_lifecycle.sql', '0013_proof_request_times.sql',
+    '0014_lifecycle_seals.sql', '0015_purged_owner_invariants.sql']);
   await applyD1Migrations(db, migrations.slice(0, 3));
   for (const f of testEnv.TEST_FIXTURES) await db.batch(f.queries.map(q => db.prepare(q)));
   const before = await snapshot();
@@ -51,9 +52,28 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
   await applyD1Migrations(db, migrations.slice(0, 10));
   expect(await count('d1_migrations')).toBe(10);
   expect(await snapshot()).toEqual(before);
-  await applyD1Migrations(db, migrations);
-  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations.slice(0, 11));
+  await applyD1Migrations(db, migrations.slice(0, 11));
   expect(await count('d1_migrations')).toBe(11);
+  expect(await snapshot()).toEqual(before);
+  // Phase 4G: 0012 (account lifecycle) and 0013 (proof request time correction) on top of 0011.
+  await applyD1Migrations(db, migrations.slice(0, 12));
+  await applyD1Migrations(db, migrations.slice(0, 12));
+  expect(await count('d1_migrations')).toBe(12);
+  expect(await snapshot()).toEqual(before);
+  await applyD1Migrations(db, migrations.slice(0, 13));
+  await applyD1Migrations(db, migrations.slice(0, 13));
+  expect(await count('d1_migrations')).toBe(13);
+  expect(await snapshot()).toEqual(before);
+  // Phase 4G review corrections: 0014 (lifecycle seals and hold ordering) on top of 0013.
+  await applyD1Migrations(db, migrations.slice(0, 14));
+  await applyD1Migrations(db, migrations.slice(0, 14));
+  expect(await count('d1_migrations')).toBe(14);
+  expect(await snapshot()).toEqual(before);
+  // 0015 (purged-owner invariants and the deleted-owner delivery guard) on top of 0014.
+  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations);
+  expect(await count('d1_migrations')).toBe(15);
   expect(await snapshot()).toEqual(before);
   expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 });

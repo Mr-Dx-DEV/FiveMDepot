@@ -6,7 +6,7 @@ import { normalizeEmail } from '../domain/email-address';
 // only in the URL fragment of a first-party /auth/ landing page (never a query string, so never
 // sent to a server or referrer). Notices carry no link at all.
 
-export type ProofTemplate = 'signup-verify' | 'magic-link';
+export type ProofTemplate = 'signup-verify' | 'magic-link' | 'reauth-confirm';
 export type NoticeTemplate = 'new-sign-in' | 'deletion-scheduled' | 'deletion-cancelled';
 export type MailTemplate = ProofTemplate | NoticeTemplate;
 
@@ -29,6 +29,8 @@ export function renderMail(m: MailMessage): { subject: string; text: string } {
       return { subject: '[Dev] Confirm your email', text: `Open this link within 30 minutes, in the same browser:\n${m.link}\n${ignore}` };
     case 'magic-link':
       return { subject: '[Dev] Your sign-in link', text: `This single-use link works for 15 minutes, in the same browser:\n${m.link}\n${ignore}` };
+    case 'reauth-confirm':
+      return { subject: '[Dev] Confirm it is you', text: `Confirm this account action within 15 minutes, in the same signed-in browser:\n${m.link}\n${ignore}` };
     case 'new-sign-in':
       return { subject: '[Dev] New sign-in to your account', text: `A new sign-in happened at ${m.notice?.at} using ${m.notice?.method ?? 'your account'}.` };
     case 'deletion-scheduled':
@@ -71,7 +73,7 @@ export interface MailSender {
 }
 
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const LINK_PATH: Readonly<Record<ProofTemplate, string>> = { 'signup-verify': '/auth/verify', 'magic-link': '/auth/sign-in' };
+const LINK_PATH: Readonly<Record<ProofTemplate, string>> = { 'signup-verify': '/auth/verify', 'magic-link': '/auth/sign-in', 'reauth-confirm': '/auth/reauth' };
 const NOTICES: readonly string[] = ['new-sign-in', 'deletion-scheduled', 'deletion-cancelled'];
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 

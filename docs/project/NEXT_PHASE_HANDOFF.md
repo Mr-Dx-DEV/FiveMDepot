@@ -1,8 +1,15 @@
-# Phase 4G assignment for Claude | 14 December 2026
+# Phase 4H entry | 15 December 2026
+
+**HOLD until the 4G develop checkpoint passes push CI and dependency checks pass.** [Independent local GO](PHASE4G_IMPLEMENTATION_REPORT.md) covers only isolated 4G. [Owner decisions](PHASE4_APPROVED_DECISIONS.md#phase-4h-owner-decisions) settle OQ13 to OQ17 and conditionally approve the two exact OQ12 pins. No installation during review. No hosted action, provider activation or spend.
+
+Use the [4H implementation brief](PHASE4G_IMPLEMENTATION_REPORT.md#phase-4h-consolidated-handoff-planning-only-nothing-installed), R3/R4 and the local 4H checklist. Next free migration is 0016. Resolve E3 before expanding identity writes. Keep 4I gated on independent 4H acceptance, develop publication and green CI. Preserve the [hosted checklist](MANUAL_SETUP.md#authentication-and-test-store-owner-checklist).
+
+# Phase 4G assignment for Claude (historical) | 14 December 2026
 
 **4F accepted locally.** [Independent disposition](PHASE4F_IMPLEMENTATION_REPORT.md).
-The owner authorizes isolated local 4G once this checkpoint is published to develop with green
-push CI on its exact SHA. No 4H implementation or hosted activity. Budget $0.
+[4F checkpoint](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/4cf14ab1110ece69c0af493835865b7cc7752488) published only to develop. [Windows push CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49250591538) passed 15/15 steps on `4cf14ab1110ece69c0af493835865b7cc7752488`. Main and both Worker deployments stayed unchanged.
+
+**Claude may start isolated local 4G now under the owner’s authorization.** No 4H implementation or hosted activity. Budget $0.
 
 ## Implement in order
 

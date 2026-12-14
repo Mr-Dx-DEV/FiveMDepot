@@ -50,6 +50,7 @@ export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, lim
         AND NOT EXISTS (SELECT 1 FROM auth_tokens WHERE consumed_op = o.id)
         AND NOT EXISTS (SELECT 1 FROM consent_records WHERE operation_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM security_events WHERE operation_id = o.id)
+        AND NOT EXISTS (SELECT 1 FROM deletion_requests WHERE request_op = o.id OR cancel_op = o.id OR purge_op = o.id)
       LIMIT ?)`).bind(ops, limit),
     db.prepare('DELETE FROM security_events WHERE id IN (SELECT id FROM security_events WHERE created_at < ? LIMIT ?)').bind(events, limit),
     db
