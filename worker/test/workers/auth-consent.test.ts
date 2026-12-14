@@ -35,6 +35,7 @@ describe('consent documents (immutable versions)', () => {
     await expect(db.prepare("UPDATE consent_documents SET content_sha256 = ? WHERE document = 'terms'").bind('0'.repeat(64)).run()).rejects.toThrow(/consent_immutable/);
     await expect(db.prepare("DELETE FROM consent_documents WHERE document = 'terms'").run()).rejects.toThrow(/consent_immutable/);
     await expect(db.prepare("INSERT OR REPLACE INTO consent_documents VALUES ('terms', ?, ?, ?, ?)").bind(TERMS, '1'.repeat(64), iso(at(DAY)), iso(at(DAY))).run()).rejects.toThrow();
+    await expect(publishConsent('terms', TERMS, at(DAY))).rejects.toThrow(/consent_immutable|UNIQUE constraint/);
     await expect(publishConsent('terms', 'backdated', at(-2 * DAY), T0)).rejects.toThrow(/consent_immutable/);
     await expect(publishConsent('terms', 'older', at(-2 * DAY))).rejects.toThrow(/consent_immutable/);
     await expect(db.prepare("INSERT INTO consent_documents VALUES ('cookies', 'x', ?, ?, ?)").bind('0'.repeat(64), iso(T0), iso(T0)).run()).rejects.toThrow();

@@ -15,7 +15,7 @@ export const rows = async () => Promise.all(['users', 'sessions', 'auth_tokens',
   'account_exports', 'mail_deliveries', 'auth_operations', 'deletion_requests'].map(async (t) =>
   (await db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()).results));
 
-export async function grant(h: H, b: Browser, email: string, action: 'export' | 'delete') {
+export async function grant(h: H, b: Browser, email: string, action: 'export' | 'delete' | 'deletion_cancel') {
   await h.flush();
   h.inbox(email);
   expect((await acct(h, b, 'POST', '/reauth', { body: { action } })).status).toBe(202);
