@@ -5,7 +5,7 @@ import { identityRoutes } from '../../../src/identity/routes';
 import type { AuthLimits, IdentityRuntime, OAuthRuntime } from '../../../src/identity/runtime';
 import { publishConsentDocumentStatement } from '../../../src/lib/consent-store';
 import { sha256Hex } from '../../../src/lib/identity-crypto';
-import { createCaptureMailer, type MailMessage } from '../../../src/lib/mailer';
+import { createCaptureMailer, type MailMessage, type MockScript } from '../../../src/lib/mailer';
 import { createMockTurnstile, type TurnstileRequest } from '../../../src/lib/turnstile';
 import { DAY, db, MIN, syntheticEmail, T0, testKeys } from './identity-fixtures';
 
@@ -79,13 +79,15 @@ export interface HarnessOptions {
   proofs?: Partial<IdentityRuntime['proofs']>;
   turnstile?: (now: () => Date) => TurnstileResolver;
   runtime?: (rt: IdentityRuntime) => IdentityRuntime | null;
+  /** Phase 4F: scripted capture transport outcome per message. */
+  mailScript?: (message: MailMessage) => MockScript;
   /** Phase 4E: mock authorization server wiring (tests only). */
   oauth?: OAuthRuntime;
 }
 
 export async function authHarness(options: HarnessOptions = {}) {
   const keys = await testKeys();
-  const mailer = createCaptureMailer({ origin: ORIGIN });
+  const mailer = createCaptureMailer({ origin: ORIGIN, ...(options.mailScript ? { script: options.mailScript } : {}) });
   const pending: (() => Promise<void>)[] = [];
   let now = new Date(T0);
   const clock = () => now;
@@ -187,16 +189,19 @@ export async function authHarness(options: HarnessOptions = {}) {
     while (pending.length) await Promise.all(pending.splice(0).map((task) => task()));
   }
 
-  const tokenOf = (m: MailMessage) => new URL(m.link).hash.slice('#token='.length);
+  const tokenOf = (m: MailMessage) => new URL(m.link!).hash.slice('#token='.length);
 
   const captured: MailMessage[] = [];
-  /** Takes captured mail for one address (and leaves the rest). */
-  function inbox(email: string): MailMessage[] {
+  function take(wanted: (m: MailMessage) => boolean): MailMessage[] {
     captured.push(...mailer.drain());
-    const mine = captured.filter((m) => m.to === email);
-    captured.splice(0, captured.length, ...captured.filter((m) => m.to !== email));
+    const mine = captured.filter(wanted);
+    captured.splice(0, captured.length, ...captured.filter((m) => !wanted(m)));
     return mine;
   }
+  /** Takes captured proof mail (messages with a link) for one address and leaves the rest. */
+  const inbox = (email: string) => take((m) => m.to === email && m.link !== undefined);
+  /** Takes captured link-free notices for one address. */
+  const notices = (email: string) => take((m) => m.to === email && m.notice !== undefined);
 
   async function register(b: Browser, email: string, token = challenge('register')) {
     const res = await request(b, 'POST', '/register', { body: { email, turnstileToken: token } });
@@ -261,7 +266,7 @@ export async function authHarness(options: HarnessOptions = {}) {
   }
 
   return {
-    rt, app, mailer, keys, request, navigate, oauthStart, refresh, browser, flush, challenge, inbox, tokenOf,
+    rt, app, mailer, keys, request, navigate, oauthStart, refresh, browser, flush, challenge, inbox, notices, tokenOf,
     register, requestLink, verify, consume, complete, onboarding, customer, signIn,
     tick: (ms: number) => {
       now = new Date(now.getTime() + ms);

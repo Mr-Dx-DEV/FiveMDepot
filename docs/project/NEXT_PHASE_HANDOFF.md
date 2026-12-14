@@ -1,4 +1,77 @@
-# Phase 4E consolidated handoff | 14 December 2026
+# Phase 4G assignment for Claude | 14 December 2026
+
+**4F accepted locally.** [Independent disposition](PHASE4F_IMPLEMENTATION_REPORT.md).
+The owner authorizes isolated local 4G once this checkpoint is published to develop with green
+push CI on its exact SHA. No 4H implementation or hosted activity. Budget $0.
+
+## Implement in order
+
+Use the local PHASE4G_SPEC and owner decisions OQ1–OQ20 with the restrictions here taking
+precedence. Stay on develop. Preserve unrelated edits. Test harness only, synthetic data, capture
+mail, defaults off. Keep exact Origin, session CSRF on writes, no-store responses, schema validation,
+active customer checks, SQL ownership filters and 404 for another user's resource.
+
+1. Back up local D1. Use the next free additive migration (currently 0012) for reauth grants,
+   notification preferences, deletion requests and guarded lifecycle transitions. Keep applied SQL
+   immutable. Test fresh and populated upgrades, replay, failure rollback, integrity and isolated restore.
+2. Build account reauth and confirmation first. Bind emailed proofs and grants to user, security
+   version, session, browser and action. Confirm without session rotation. Consume a confirmed
+   grant once within ten minutes in the protected batch. Recent login alone never qualifies.
+3. Add profile GET and rate-limited display-name PATCH with an event. Use client initials.
+   Return read-only provider and link date with disabled unlink reason, last 50 sanitized own events,
+   and own session metadata including current flag and both expiries. Revoke individual or other
+   sessions, clear the current cookie when revoked and verify logout-all and immediate invalidation.
+4. GET/PATCH customer login alerts, default on. Lock mandatory alerts. Apply the
+   [mail policy](PHASE4_APPROVED_DECISIONS.md#phase-4f-local-mail-limits). Test held notices
+   across cancellation, purge and changed eligibility. Preserve accurate dates and suppress stale mail.
+5. Stream an allowlisted own JSON attachment once per 24 hours with atomic reservation and export
+   grant. Include profile, linked provider dates, session metadata, consent, events, preferences and
+   deletion history. Assert exact keys. Exclude internal identifiers, secrets, subjects and rate data.
+6. Require separate delete and deletion_cancel grants. Record restricted grace while active,
+   invalidate sessions on request and permit only status, authenticated cancellation, export,
+   necessary reauthentication and logout after sign-in. Enforce on reads and inside writes.
+   After 14 days with no hold, an unscheduled local function may tombstone, remove personal data,
+   identities, sessions, proofs and preferences, and retain consent and audit evidence. No scheduler
+   pending legal review.
+7. Test unauthenticated and wrong-state requests, CSRF, Origin, cross-user access, wrong action,
+   replay, expiry, concurrent grant consumption, revocation versus touch, duplicate requests,
+   cancellation versus purge, day 14 boundaries, holds and restoration without proof/session revival.
+   Run npm run check, verify shipping isolation and record local AUTH-5/8 evidence without closure.
+   Return a frozen manifest and report for independent review. Stop before commit or publication.
+
+Defer passwords, customer passkeys, uploads, device/country collection, linking and unlinking,
+email-change activation, storefront integration and real providers. C4 remains mandatory in 4I.
+Keep commerce separate. No remote changes, installs, paid features or release authority.
+
+## Phase 4H prerequisites only
+
+- Accept 4G first. Obtain separate approvals for the exact SimpleWebAuthn version after maintenance,
+  provenance and advisory checks, then installation, permission map, enrollment, bootstrap and offline
+  recovery runbook. Apply R3/R4 and the local PHASE4H_CHECKLIST.
+- Plan a forward migration for roles, credentials, challenges, recovery codes and irreversible bootstrap.
+  Require staff proof and operation/rotation guards together with any staff enablement. Resolve E3
+  separately before widening identity writes. Test direct writes, upgrade, rollback and replay.
+- Launch owner only. Deny by default, recheck roles per request and within writes, revoke on changes,
+  prevent self-promotion and customer fallback. Preserve a distinct eligible owner atomically across
+  bans, demotions, removal and factor loss. Freeze changes on sole-owner loss.
+- Bootstrap once offline for an enrolled verified internal ID in the correct environment with no existing
+  grants. Mark, grant, revoke and audit atomically. Require owner step-up and enrollment for invitations.
+  Offboard atomically. Require append-only audit for privileged batches, separate denial events,
+  mandatory alerts and reviewed retention.
+- Independent primary then user-verifying passkey. Pending MFA idle/absolute 15 min/1 h, rotated
+  active 30 min/8 h, action step-up within 5 min. Pin exact origin and RP, verify one-use challenge,
+  type, signature, ownership, presence and verification. Test counters and replay with virtual devices.
+  Require two independent authenticators, at most one synced. Restrict enrollment and recovery.
+- Ten random offline codes shown once, keyed hashes, atomic use, throttling, owner alerts and
+  invalidation on regeneration. Rehearse factor replacement, restricted recovery and audited offline
+  transfer without reopening bootstrap. Codes alone grant no privilege.
+- Cutover only after separate approval and zero-cost entitlement check. Require owner-only Access on
+  every administrative path and alias, JWT validation and full application MFA and authorization.
+  Protected preview and independent 4J review remain separate gates.
+
+---
+
+# Phase 4E consolidated handoff (historical) | 14 December 2026
 
 **4F HOLD. Production HOLD.** Uncommitted on develop at `9334ec2`. The [owner record](PHASE4_APPROVED_DECISIONS.md#consolidated-checkpoint-decisions) settles controlled-development decisions. The [4E checkpoint](PHASE4E_CHECKPOINT.md) is the single outstanding checklist and Git plan.
 

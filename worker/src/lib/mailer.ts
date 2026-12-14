@@ -1,18 +1,41 @@
 import { normalizeEmail } from '../domain/email-address';
 
-// Local email capture (Phase 4D). No provider, no network and no delivery: messages stay in a
-// bounded in-memory outbox for tests. Only synthetic example.invalid recipients are accepted, so
-// real customer addresses can never be captured. The secret rides only in the URL fragment of a
-// first-party /auth/ landing page (never a query string, so never sent to a server or referrer).
+// Local email capture (Phase 4D, extended in 4F). No provider, no network and no delivery:
+// messages stay in a bounded in-memory outbox for tests. Only synthetic example.invalid
+// recipients are accepted, so real customer addresses can never be captured. A proof secret rides
+// only in the URL fragment of a first-party /auth/ landing page (never a query string, so never
+// sent to a server or referrer). Notices carry no link at all.
 
-export type MailTemplate = 'signup-verify' | 'magic-link';
+export type ProofTemplate = 'signup-verify' | 'magic-link';
+export type NoticeTemplate = 'new-sign-in' | 'deletion-scheduled' | 'deletion-cancelled';
+export type MailTemplate = ProofTemplate | NoticeTemplate;
 
 export interface MailMessage {
   to: string;
   template: MailTemplate;
-  link: string;
-  /** One message per issued proof (the proof id). A repeat is refused, never sent twice. */
+  /** Proof templates only. */
+  link?: string;
+  /** Notice templates only: what happened and when. Never an IP, device, country or link. */
+  notice?: { at: string; method?: 'google' | 'discord' | 'email_link'; purgeAfter?: string };
+  /** One message per logical send (the proof or notice id). A repeat is refused, never sent twice. */
   idempotencyKey: string;
+}
+
+/** Synthetic development wording, plain text: no images, tracking, remote assets or greeting. */
+export function renderMail(m: MailMessage): { subject: string; text: string } {
+  const ignore = 'If this was not you, you can ignore this email.';
+  switch (m.template) {
+    case 'signup-verify':
+      return { subject: '[Dev] Confirm your email', text: `Open this link within 30 minutes, in the same browser:\n${m.link}\n${ignore}` };
+    case 'magic-link':
+      return { subject: '[Dev] Your sign-in link', text: `This single-use link works for 15 minutes, in the same browser:\n${m.link}\n${ignore}` };
+    case 'new-sign-in':
+      return { subject: '[Dev] New sign-in to your account', text: `A new sign-in happened at ${m.notice?.at} using ${m.notice?.method ?? 'your account'}.` };
+    case 'deletion-scheduled':
+      return { subject: '[Dev] Account deletion scheduled', text: `Deletion was requested at ${m.notice?.at}. Data may be removed after ${m.notice?.purgeAfter ?? 'the grace period'}. Sign in to cancel.` };
+    case 'deletion-cancelled':
+      return { subject: '[Dev] Account deletion cancelled', text: `The deletion request was cancelled at ${m.notice?.at}.` };
+  }
 }
 
 /**
@@ -20,7 +43,8 @@ export interface MailMessage {
  * retried automatically (a retry could duplicate mail and budget); the proof stays valid until
  * expiry and the person may resend after the same-browser minimum, which supersedes it.
  */
-export type MailOutcome = 'sent' | 'duplicate' | 'rejected' | 'unknown';
+export type MailOutcome = 'sent' | 'duplicate' | 'rejected' | 'suppressed' | 'delayed' | 'unknown';
+export type MockScript = 'accept' | 'reject' | 'suppress' | 'delay' | 'throw' | 'hang';
 export const MAIL_TIMEOUT_MS = 10_000;
 
 /** Bounded delivery attempt. Any throw or timeout is 'unknown'; nothing is logged but the slug. */
@@ -47,7 +71,9 @@ export interface MailSender {
 }
 
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const LINK_PATH: Readonly<Record<MailTemplate, string>> = { 'signup-verify': '/auth/verify', 'magic-link': '/auth/sign-in' };
+const LINK_PATH: Readonly<Record<ProofTemplate, string>> = { 'signup-verify': '/auth/verify', 'magic-link': '/auth/sign-in' };
+const NOTICES: readonly string[] = ['new-sign-in', 'deletion-scheduled', 'deletion-cancelled'];
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function parseUrl(value: string): URL | null {
   try {
@@ -57,11 +83,22 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-export function proofLink(origin: string, template: MailTemplate, token: string): string {
+export function proofLink(origin: string, template: ProofTemplate, token: string): string {
   return `${origin}${LINK_PATH[template]}#token=${token}`;
 }
 
-export function createCaptureMailer(options: { origin: string; capacity?: number }) {
+function validContent(m: MailMessage, origin: string): boolean {
+  if (NOTICES.includes(m.template)) {
+    return m.link === undefined && m.notice !== undefined && INSTANT.test(m.notice.at)
+      && (m.notice.purgeAfter === undefined || INSTANT.test(m.notice.purgeAfter));
+  }
+  if (!Object.hasOwn(LINK_PATH, m.template) || m.notice !== undefined || m.link === undefined) return false;
+  const url = parseUrl(m.link);
+  return url !== null && !url.username && !url.password && url.origin === origin && url.pathname === LINK_PATH[m.template as ProofTemplate]
+    && url.search === '' && /^#token=[A-Za-z0-9_-]{43}$/.test(url.hash);
+}
+
+export function createCaptureMailer(options: { origin: string; capacity?: number; script?: (message: MailMessage) => MockScript }) {
   const capacity = options.capacity ?? 50;
   if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 1000) throw new Error('invalid capture capacity');
   const outbox: MailMessage[] = [];
@@ -70,17 +107,20 @@ export function createCaptureMailer(options: { origin: string; capacity?: number
     transport: 'capture',
     async send(message) {
       const to = normalizeEmail(message.to);
-      const url = parseUrl(message.link);
       const valid = to !== null && to === message.to && to.endsWith('@example.invalid') && UUID.test(message.idempotencyKey)
-        && url !== null && !url.username && !url.password && url.origin === options.origin && url.pathname === LINK_PATH[message.template]
-        && url.search === '' && /^#token=[A-Za-z0-9_-]{43}$/.test(url.hash);
+        && validContent(message, options.origin);
       if (!valid) return 'rejected';
+      const script = options.script?.(message) ?? 'accept';
+      if (script === 'reject') return 'rejected';
+      if (script === 'suppress') return 'suppressed';
+      if (script === 'throw') throw new Error('synthetic transport failure');
+      if (script === 'hang') return new Promise<MailOutcome>(() => {});
       if (seen.has(message.idempotencyKey)) return 'duplicate';
       // Lifetime cap also bounds deduplication state after draining the outbox.
       if (seen.size >= capacity) return 'rejected';
       seen.add(message.idempotencyKey);
       outbox.push({ ...message });
-      return 'sent';
+      return script === 'delay' ? 'delayed' : 'sent';
     },
     drain: () => outbox.splice(0),
     get size() {

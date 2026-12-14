@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated: 2026-12-14 (Phase 4E security approval outstanding)
+Last updated: 2026-12-14 (Phase 4F accepted locally)
 
 ## Hosted transition · 13 December 2026
 
@@ -140,8 +140,11 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Owner [approved](PHASE4_APPROVED_DECISIONS.md#review-package-approvals) review-package decisions 1–8 (2026-12-14). AUTH_DATABASE_DESIGN is aligned to next-free migration numbering. The subsequent approval is recorded below.
 - [x] [Initial security pass](PHASE4E_CHECKPOINT.md#independent-review-and-corrections) of `8540e0fd…` found F1 (Medium). The owner authorized C1–C3 and approved the recovery boundary. C1–C3 and migration 0009 were implemented locally. 477/477 tests, fresh and populated migrations, and shipping isolation verified. C4 moved to 4I acceptance. Uncommitted. (2026-12-14)
 - [x] [Final local engineering verification](PHASE4E_CHECKPOINT.md#engineering-acceptance-and-4f-brief) matched incoming `d543ecc9…`, repeated 477/477, verified upgrade, isolation and prepared a 53-path inventory. Index empty.
-- [ ] [4E acceptance](PHASE4E_CHECKPOINT.md#before-local-4f) requires authorized independent F1 re-verification, owner acceptance, separate checkpoint and publication approvals and green CI. E3 open, E4 disabled, C4 required in 4I. No hosted closure.
-- [ ] [4F HOLD](PHASE4F_READINESS_REPORT.md) until the local entry gates and separate authorization are recorded.
+- [x] 4E accepted for local engineering scope and published as `8611e30`; CI passed, main and Worker deployments unchanged ([decisions](PHASE4_APPROVED_DECISIONS.md#batch-a-authorization-on-14-december-2026)). E3 open, E4 disabled, C4 required in 4I. No hosted closure.
+- [x] [4F independent GO and local acceptance](PHASE4F_IMPLEMENTATION_REPORT.md) including migrations 0010 and 0011. All three corrections passed. Local evidence only.
+- [x] Owner approved the [local mail limits](PHASE4_APPROVED_DECISIONS.md#phase-4f-local-mail-limits).
+- [ ] Review capacity and schedule held notices before real delivery.
+- [ ] Claude may implement [isolated local 4G](NEXT_PHASE_HANDOFF.md) once this checkpoint reaches develop with green push CI. Stop at 4G exit.
 - [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
 - [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.
 

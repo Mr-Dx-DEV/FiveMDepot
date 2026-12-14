@@ -18,12 +18,15 @@ export const OD15_LOCAL_LIMITS: AuthLimits = Object.freeze({
   emailTarget: [{ windowSeconds: MIN, cap: 1 }, { windowSeconds: HOUR, cap: 3 }, { windowSeconds: DAY, cap: 10 }],
   // Combined delivery (routine + recovery): 5/min, 80/day, 2,000/30 days.
   mail: [{ windowSeconds: MIN, cap: 5 }, { windowSeconds: DAY, cap: 80 }, { windowSeconds: DAYS_30, cap: 2000 }],
-  // Local trial: leave one of the five combined minute slots available for recovery.
+  // Routine aggregate: ordinary plus critical. Leaves the recovery reserve outside it.
   routineMail: [{ windowSeconds: MIN, cap: 4 }, { windowSeconds: DAY, cap: 60 }, { windowSeconds: DAYS_30, cap: 1500 }],
-  // Recovery reserve: 20/day, 500/30 days. Per address 3/day is provisional for local use.
+  // Independent categories inside the routine aggregate (owner approved, local only).
+  ordinaryMail: [{ windowSeconds: MIN, cap: 3 }, { windowSeconds: DAY, cap: 50 }, { windowSeconds: DAYS_30, cap: 1250 }],
+  criticalMail: [{ windowSeconds: MIN, cap: 1 }, { windowSeconds: DAY, cap: 10 }, { windowSeconds: DAYS_30, cap: 250 }],
+  // Recovery reserve: 1/min, 20/day, 500/30 days. Per address 3/day is provisional for local use.
   recovery: {
     target: [{ windowSeconds: DAY, cap: 3 }],
-    global: [{ windowSeconds: DAY, cap: 20 }, { windowSeconds: DAYS_30, cap: 500 }],
+    global: [{ windowSeconds: MIN, cap: 1 }, { windowSeconds: DAY, cap: 20 }, { windowSeconds: DAYS_30, cap: 500 }],
   },
   // Authenticated writes (onboarding completion 5/account/15 min).
   account: { windowSeconds: 15 * MIN, cap: 5 },

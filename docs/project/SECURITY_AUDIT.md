@@ -192,6 +192,11 @@ Each host received one GET and one HEAD for each of 19 paths. Requests used no c
 - `rel="noopener nofollow"` is added, but `ugc` is missing for user content.
 - No `security.txt`; no dependency or SAST tooling (there are no dependencies, which is a plus).
 
+## Local identity platform notes (Phase 4F, 14 December 2026)
+
+The [4F disposition](PHASE4F_IMPLEMENTATION_REPORT.md) covers synthetic local testing only.
+Hosted authentication and provider activation remain blocked.
+
 ## 2. Controls that are already good (keep them in the port)
 
 - Prepared statements everywhere (PDO, emulation off). No SQL built from strings in v1, and dynamic

@@ -16,6 +16,7 @@ export interface PurgeCounts {
   oauthTransactions: number;
   oauthOperations: number;
   proofRequests: number;
+  mailDeliveries: number;
 }
 
 export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, limit = 500): Promise<PurgeCounts> {
@@ -76,9 +77,12 @@ export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, lim
       .bind(oauthDone, limit),
     // Phase 4E review C2: request digests are useless after their proof window ends.
     db.prepare('DELETE FROM proof_requests WHERE id IN (SELECT id FROM proof_requests WHERE expires_at <= ? LIMIT ?)').bind(iso(t), limit),
+    // Phase 4F: delivery records live as long as spent proof metadata. A held (never attempted)
+    // critical notice stays until it is sent or its recipient is no longer eligible.
+    db.prepare("DELETE FROM mail_deliveries WHERE id IN (SELECT id FROM mail_deliveries WHERE created_at < ? AND state <> 'held' LIMIT ?)").bind(spent, limit),
   ]);
   const n = (i: number) => results[i]?.meta.changes ?? 0;
   return {
-    sessions: n(0), authTokens: n(1), operations: n(2), securityEvents: n(3), rateLimits: n(4), oauthTransactions: n(5), oauthOperations: n(6), proofRequests: n(7),
+    sessions: n(0), authTokens: n(1), operations: n(2), securityEvents: n(3), rateLimits: n(4), oauthTransactions: n(5), oauthOperations: n(6), proofRequests: n(7), mailDeliveries: n(8),
   };
 }

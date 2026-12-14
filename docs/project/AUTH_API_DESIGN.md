@@ -20,6 +20,12 @@
 > - Cancellation requires a validated denial. A provider failure or callback storage outage redirects to `/auth?error=try_again`. See [local corrections](PHASE4E_REMEDIATION_REPORT.md).
 > - Password login, dedicated verification resend, MFA and unlinking remain unavailable.
 
+> **Phase 4F local implementation (14 December 2026, accepted for isolated local use).** [Report](PHASE4F_IMPLEMENTATION_REPORT.md). Test-injection only.
+> - There is no `/verify-email/resend`. "Send again" repeats `/register` or `/magic-link`; answers stay a neutral 202 and never reveal delivery state.
+> - `POST /api/v2/auth/proof/inspect` `{ token, purpose: "signup" | "login" }`, binding CSRF and exact Origin, rate limited, never consumes. It returns `{ data: { usableHere: true, maskedEmail: "a***@example.invalid", providerOffered: "google" | "discord" | null } }` only to the browser the proof is bound to; every other case returns `{ data: { usableHere: false } }`.
+> - Landing pages (`/auth/verify`, `/auth/sign-in`, built in 4I): read the token from the fragment, clear the fragment, call `proof/inspect`, show the masked address and any offered provider without preselecting it (C4), and POST only on a deliberate action. A lost response is resolved with `GET /session`, never by repeating the write.
+> - `/verify-email` resumes an unexpired, stranded onboarding account for the same address (`adoptedProvider: null`). An expired one is replaced in the same batch as that verification; `/proof/rebind` never removes an account.
+
 **Design for owner review · 14 December 2026.** The local 4D and 4E contracts above supersede the corresponding proposals below. The planned routes replace
 the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
 [API_INVENTORY](API_INVENTORY.md#2-auth-apiv1authphp).

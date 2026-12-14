@@ -24,7 +24,7 @@ export interface Reservation {
 export type ReserveResult = { admitted: true } | { admitted: false; reason: 'limited' | 'unavailable' };
 
 const MAX_WINDOW = 31 * 24 * 3600;
-export const GLOBAL_SCOPES: readonly string[] = ['all', 'routine', 'recovery'];
+export const GLOBAL_SCOPES: readonly string[] = ['all', 'routine', 'ordinary', 'critical', 'recovery'];
 
 export function windowStart(now: Date, windowSeconds: number): Date {
   const size = windowSeconds * 1000;
@@ -66,7 +66,8 @@ function validateScope(input: { environment: string; action: string; reservation
     if (!Number.isInteger(r.windowSeconds) || r.windowSeconds < 1 || r.windowSeconds > MAX_WINDOW) throw new Error('invalid window');
     if (!Number.isInteger(r.cap) || r.cap < 0 || r.cap > 1_000_000) throw new Error('invalid cap');
     if (!r.subject || r.subject.length > 512) throw new Error('invalid subject');
-    // Distinct budget scopes (Phase 4E): combined 'all', 'routine' and the 'recovery' reserve.
+    // Distinct budget scopes: combined 'all', the 'routine' aggregate with its 'ordinary' and
+    // 'critical' categories, and the 'recovery' reserve.
     if (r.dimension === 'global_cost' && !GLOBAL_SCOPES.includes(r.subject)) throw new Error('global scope required');
   }
 }

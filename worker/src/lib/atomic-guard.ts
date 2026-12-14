@@ -78,13 +78,24 @@ export function assertOne(db: D1Database) {
     SELECT NULL, '00000000-0000-0000-0000-000000000000', 'user.transition', 'user', '2000-01-01T00:00:00.000Z' WHERE changes() <> 1`);
 }
 
-export async function runGuarded(db: D1Database, statements: D1PreparedStatement[]): Promise<GuardedResult> {
+/**
+ * `optional` marks statements that may match nothing (conditional cleanup). They still commit or
+ * roll back with the batch; never list a claim or a required effect there.
+ */
+export async function runGuarded(
+  db: D1Database, statements: D1PreparedStatement[], optional: ReadonlySet<D1PreparedStatement> = new Set(),
+): Promise<GuardedResult> {
   if (statements.length === 0 || statements.length > 50) throw new Error('guarded batch must hold 1-50 statements');
   try {
-    const batch = statements.flatMap(statement => [statement, assertOne(db)]);
+    const batch: D1PreparedStatement[] = [];
+    const positions = statements.map((statement) => {
+      const at = batch.push(statement) - 1;
+      if (!optional.has(statement)) batch.push(assertOne(db));
+      return at;
+    });
     const results = await db.batch(batch);
     if (results.length !== batch.length || results.some(r => !r.success)) return { ok: false, reason: 'unavailable', code: null };
-    return { ok: true, results: results.filter((_, i) => i % 2 === 0) };
+    return { ok: true, results: positions.map((at) => results[at]!) };
   } catch (error) {
     return { ok: false, ...classifyDbError(error) };
   }

@@ -7,7 +7,7 @@ export const SECURITY_EVENTS = [
   'session.issued', 'session.rotated', 'session.revoked', 'auth_token.issued', 'auth_token.consumed',
   'auth_token.rejected', 'user.activated', 'user.status_changed', 'rate_limit.blocked', 'csrf.rejected',
   'consent.recorded', 'oauth.started', 'oauth.signed_in', 'oauth.linked', 'oauth.signup_pending', 'oauth.rejected',
-  'oauth.failed', 'oauth.identity_adopted', 'auth_token.rebound',
+  'oauth.failed', 'oauth.identity_adopted', 'auth_token.rebound', 'onboarding.resumed',
 ] as const;
 export type SecurityEventName = (typeof SECURITY_EVENTS)[number];
 

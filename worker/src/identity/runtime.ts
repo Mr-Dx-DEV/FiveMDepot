@@ -36,6 +36,13 @@ export interface AuthLimits {
    * routine traffic can never borrow the recovery reserve. Missing recovery rules disable rebind.
    */
   routineMail?: readonly LimitRule[];
+  /**
+   * Phase 4F (OQ6): independent category ceilings inside the routine aggregate. Ordinary proof
+   * mail and login notices also charge `ordinaryMail` (global_cost 'ordinary'); critical notices
+   * charge `criticalMail` (global_cost 'critical'). Neither ever touches the recovery reserve.
+   */
+  ordinaryMail?: readonly LimitRule[];
+  criticalMail?: readonly LimitRule[];
   recovery?: { target: readonly LimitRule[]; global: readonly LimitRule[] };
   /** OAuth start and callback: per network, global per minute and global per day. Missing = 503. */
   oauth?: { start: OAuthLimits; callback: OAuthLimits };

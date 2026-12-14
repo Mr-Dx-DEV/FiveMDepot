@@ -17,8 +17,8 @@ export interface IssueAuthToken {
   securityVersion?: number | null;
   /** Shorter lifetime than the policy maximum (never longer). */
   ttlMs?: number;
-  /** Required one-row mail reservations and issue audit. Roll back together on conflict. */
-  requiredWrites?: readonly D1PreparedStatement[];
+  /** Required one-row mail reservations, delivery record and audit. Roll back together on conflict. */
+  requiredWrites?: (tokenId: string) => readonly D1PreparedStatement[] | Promise<readonly D1PreparedStatement[]>;
   /**
    * Same-browser replacement of a live proof only after this age (OD-15 proposes 60 s). Younger
    * live proofs stay in place and the issuance fails without charging any budget.
@@ -96,9 +96,10 @@ export async function issueAuthToken(
       tokenId, tokenHash, input.purpose, userId, input.sessionId ?? null, input.targetEmail ?? null,
       input.bindingHash ?? null, input.securityVersion ?? null, at, iso(now.getTime() + ttl),
     );
+  const writes = input.requiredWrites ? await input.requiredWrites(tokenId) : [];
   try {
     // Supersession is optional, the insert is mandatory.
-    const batch = [supersede, ...[insert, ...(input.requiredWrites ?? [])].flatMap(write => [write, assertOne(db)])];
+    const batch = [supersede, ...[insert, ...writes].flatMap(write => [write, assertOne(db)])];
     const results = await db.batch(batch);
     if (results.length !== batch.length || results.some(r => !r.success) || results[1]?.meta.changes !== 1)
       return { ok: false, reason: 'unavailable', code: null };
@@ -113,6 +114,8 @@ export interface ConsumeAuthToken {
   token: unknown;
   bindingHash?: string | null;
   sessionId?: string | null;
+  /** Conditional cleanup run right after the asserted claim; may match nothing. Gate on the operation id. */
+  cleanup?: (op: Operation) => D1PreparedStatement[];
   /** Statements that must commit together with the claim. Gate them on the operation id. */
   effects?: (op: Operation) => D1PreparedStatement[] | Promise<D1PreparedStatement[]>;
 }
@@ -147,8 +150,9 @@ export async function consumeAuthToken(db: D1Database, key: CryptoKey, input: Co
     .bind(at, op.id, tokenHash, input.purpose, at, at, input.bindingHash ?? null, input.sessionId ?? null, at, at, at, at);
   // runGuarded asserts the claim immediately. Seal the proof with its ledger
   // entry LAST so a later batch cannot reuse even the exact original timestamp.
+  const cleanup = input.cleanup ? input.cleanup(op) : [];
   const effects = input.effects ? await input.effects(op) : [];
-  const result = await runGuarded(db, [claim, ...effects, guardStatement(db, op, at)]);
+  const result = await runGuarded(db, [claim, ...cleanup, ...effects, guardStatement(db, op, at)], new Set(cleanup));
   if (!result.ok) return result;
   const row = result.results[0]?.results[0] as { id: string; userId: string | null; targetEmail: string | null } | undefined;
   if (!row) return { ok: false, reason: 'unavailable', code: 'claim_not_returned' };
@@ -181,7 +185,7 @@ export async function rebindAuthToken(
     /** Normalized address the presenter typed; must be the proof's mailbox and a live request of this browser. */
     email: string;
     ttlMs: number;
-    requiredWrites?: (op: Operation) => readonly D1PreparedStatement[] | Promise<readonly D1PreparedStatement[]>;
+    requiredWrites?: (op: Operation, tokenId: string) => readonly D1PreparedStatement[] | Promise<readonly D1PreparedStatement[]>;
   },
   now: Date,
 ): Promise<RebindResult> {
@@ -216,7 +220,7 @@ export async function rebindAuthToken(
        SELECT ?, ?, t.purpose, t.user_id, NULL, t.target_email, ?, t.security_version, ?, ?, t.id FROM auth_tokens t WHERE t.consumed_op = ?`,
     )
     .bind(freshId, freshHash, input.bindingHash, at, iso(now.getTime() + ttl), op.id);
-  const writes = input.requiredWrites ? await input.requiredWrites(op) : [];
+  const writes = input.requiredWrites ? await input.requiredWrites(op, freshId) : [];
   const result = await runGuarded(db, [claim, reissue, ...writes, guardStatement(db, op, at)]);
   if (!result.ok) return result;
   const row = result.results[0]?.results[0] as { id: string; userId: string | null; targetEmail: string | null } | undefined;

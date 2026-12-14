@@ -13,7 +13,8 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
   expect(migrations.slice(0, 5).map(m => m.name)).toEqual(['0001_platform.sql', '0002_platform_integrity.sql',
     '0003_catalogue.sql', '0004_identity_core.sql', '0005_identity_guards.sql']);
   expect(migrations.map(m => m.name).slice(5)).toEqual(['0006_identity_consent_login.sql', '0007_activation_guards.sql',
-    '0008_oauth_transactions.sql', '0009_rebind_provenance.sql']);
+    '0008_oauth_transactions.sql', '0009_rebind_provenance.sql', '0010_mail_deliveries.sql',
+    '0011_delivery_times_and_restart.sql']);
   await applyD1Migrations(db, migrations.slice(0, 3));
   for (const f of testEnv.TEST_FIXTURES) await db.batch(f.queries.map(q => db.prepare(q)));
   const before = await snapshot();
@@ -41,9 +42,18 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
   expect(await count('d1_migrations')).toBe(8);
   expect(await snapshot()).toEqual(before);
   // Phase 4E review correction: 0009 is additive on top of an applied 0008 (populated upgrade).
-  await applyD1Migrations(db, migrations);
-  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations.slice(0, 9));
+  await applyD1Migrations(db, migrations.slice(0, 9));
   expect(await count('d1_migrations')).toBe(9);
+  expect(await snapshot()).toEqual(before);
+  // Phase 4F: 0010 is additive on top of an applied 0009, then the review correction 0011.
+  await applyD1Migrations(db, migrations.slice(0, 10));
+  await applyD1Migrations(db, migrations.slice(0, 10));
+  expect(await count('d1_migrations')).toBe(10);
+  expect(await snapshot()).toEqual(before);
+  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations);
+  expect(await count('d1_migrations')).toBe(11);
   expect(await snapshot()).toEqual(before);
   expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 });

@@ -15,6 +15,7 @@ import { lookupSession, newSessionStatement, type SessionContext } from '../lib/
 import { hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime } from './routes';
 import type { IdentityRuntime, IdentityRuntimeFactory } from './runtime';
 import { iso } from '../domain/identity-policy';
+import { sendNotice } from './notices';
 
 // Phase 4E OAuth redirect endpoint: GET /auth/{google|discord}/callback (local, synthetic,
 // disabled by default). A separate router because the provider redirects a top-level browser
@@ -196,6 +197,8 @@ async function resolveIdentity(
         return failure('try_again');
       }
       log.info('auth.oauth_signed_in', { provider: tx.provider });
+      rt.defer(() => sendNotice(rt, log, { template: 'new-sign-in', userId: owner.userId, method: tx.provider })
+        .catch(() => log.error('auth.deferred_failed', { task: 'notice' })));
       // Fresh session token from this batch only (no fixation: login callbacks refuse any live session).
       return redirect(tx.returnTo, [serializeIdentityCookie(SESSION_COOKIE, grant.token)]);
     }

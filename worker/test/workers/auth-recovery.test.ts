@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { sendNotice } from '../../src/identity/notices';
 import type { AuthLimits } from '../../src/identity/runtime';
+import { createLogger } from '../../src/lib/logger';
 import type { MailSender } from '../../src/lib/mailer';
 import { authHarness, publishSyntheticConsent, TEST_LIMITS } from './support/auth-harness';
-import { count, db, MIN, migrate, syntheticEmail } from './support/identity-fixtures';
+import { activeUser, count, db, MIN, migrate, syntheticEmail, testKeys } from './support/identity-fixtures';
 
 // Phase 4E email recovery (R1/R6/R8): bounded claimant recovery ("rebind"), the same-browser
 // resend minimum, distinct routine and recovery budgets and unknown delivery outcomes.
@@ -225,7 +227,9 @@ describe('budgets and storage stay bounded', () => {
 });
 
 describe('OD-15 local policy values', () => {
-  it('leaves one combined minute slot for recovery and keeps the overall ceiling of five', async () => {
+  // Phase 4F (OQ6): one of the four routine minute slots is now held for critical notices, so
+  // ordinary signup mail gets three. Recovery and the combined ceiling of five are unchanged.
+  it('keeps recovery capacity beyond routine mail and the overall ceiling of five', async () => {
     const { OD15_LOCAL_LIMITS } = await import('../../src/identity/od15-policy');
     const { h, claim } = await setup({ limits: OD15_LOCAL_LIMITS });
     h.tick(90 * MIN);
@@ -236,12 +240,20 @@ describe('OD-15 local policy values', () => {
       const [message] = h.inbox(email);
       if (message) proofs.push(h.tokenOf(message));
     }
-    expect(proofs).toHaveLength(4);
+    expect(proofs).toHaveLength(3);
     const b = await h.browser();
+    // Three ordinary plus the one recovery slot of this minute.
     expect((await claim(b, proofs[0]!, 'signup', emails[0]!)).status).toBe(202);
     expect(h.inbox(emails[0]!)).toHaveLength(1);
     expect((await claim(b, proofs[1]!, 'signup', emails[1]!)).status).toBe(202);
     expect(h.inbox(emails[1]!)).toHaveLength(0);
+    // The critical category still owns the fifth combined slot; a sixth send is refused.
+    const log = createLogger({ level: 'error' });
+    const user = await activeUser(await testKeys());
+    await sendNotice(h.rt, log, { template: 'deletion-scheduled', userId: user.userId });
+    expect(h.notices(user.email)).toHaveLength(1);
+    await sendNotice(h.rt, log, { template: 'deletion-cancelled', userId: user.userId });
+    expect(h.notices(user.email)).toHaveLength(0);
     h.tick(MIN);
     expect((await claim(b, proofs[1]!, 'signup', emails[1]!)).status).toBe(202);
     expect(h.inbox(emails[1]!)).toHaveLength(1);
@@ -252,7 +264,9 @@ describe('OD-15 local policy values', () => {
     expect(OD15_LOCAL_PROOFS).toEqual({ signupTtlMs: 30 * MIN, loginTtlMs: 15 * MIN, resendMinMs: 60_000 });
     expect(OD15_LOCAL_LIMITS.mail.map((r) => r.cap)).toEqual([5, 80, 2000]);
     expect(OD15_LOCAL_LIMITS.routineMail!.map((r) => [r.windowSeconds, r.cap])).toEqual([[60, 4], [86_400, 60], [30 * 86_400, 1500]]);
-    expect(OD15_LOCAL_LIMITS.recovery!.global.map((r) => r.cap)).toEqual([20, 500]);
+    expect(OD15_LOCAL_LIMITS.ordinaryMail!.map((r) => r.cap)).toEqual([3, 50, 1250]);
+    expect(OD15_LOCAL_LIMITS.criticalMail!.map((r) => r.cap)).toEqual([1, 10, 250]);
+    expect(OD15_LOCAL_LIMITS.recovery!.global.map((r) => r.cap)).toEqual([1, 20, 500]);
     expect(OD15_LOCAL_LIMITS.oauth!.start.source.cap).toBe(20);
     expect(OD15_LOCAL_LIMITS.oauth!.callback.source.cap).toBe(30);
     expect(OD15_D1_TRIAL_BUDGET).toMatchObject({ writesPerDay: 25_000, readsPerDay: 1_000_000 });

@@ -16,7 +16,8 @@ import { checkRequestOrigin, createCsrfToken, CSRF_HEADER, CSRF_MESSAGE, isExact
 import { ApiError, MESSAGES } from '../lib/errors';
 import { randomToken, sha256Hex, tokenDigest } from '../lib/identity-crypto';
 import type { Logger } from '../lib/logger';
-import { deliver, proofLink } from '../lib/mailer';
+import { deliveryStatement, recordDelivery, settleStaleDeliveries, stateOfOutcome, type MailClass } from '../lib/mail-delivery';
+import { deliver, proofLink, type ProofTemplate } from '../lib/mailer';
 import { reservationStatements, reserve, sourceSubject, type RateDimension, type Reservation } from '../lib/rate-limit';
 import { securityEventStatement } from '../lib/security-events';
 import { BINDING_COOKIE, clearIdentityCookie, readIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
@@ -24,8 +25,11 @@ import {
   lookupSession, newSessionStatement, revokeAllSessionsForBearer, revokeCurrentSession, rotateSession, touchSession, type SessionContext,
 } from '../lib/session-store';
 import { verifyTurnstile } from '../lib/turnstile';
-import { activateUserStatements, createUserFromClaimedSignupStatement } from '../lib/user-store';
+import {
+  activateUserStatements, createUserFromClaimedSignupStatement, releaseAbandonedSignupStatement, resumeOnboardingStatement,
+} from '../lib/user-store';
 import { validJson } from '../lib/validation';
+import { recoveryReservations, routineReservations, sendNotice } from './notices';
 import type { IdentityRuntime, IdentityRuntimeFactory, LimitRule, OAuthLimits } from './runtime';
 
 // Phase 4D authentication API (local, synthetic, disabled by default). AUTH_API_DESIGN §2-4 as
@@ -110,6 +114,7 @@ export const oauthReservations = (source: string, limits: OAuthLimits): Reservat
 /** C3: adoption of a pending provider identity requires the claimant's explicit selection. */
 const verifyRequest = z.strictObject({ token: z.string().max(256), adoptProvider: z.enum(['google', 'discord']).optional() });
 const consumeRequest = z.strictObject({ token: z.string().max(256), returnTo: z.string().max(512).optional() });
+const inspectRequest = z.strictObject({ token: z.string().max(256), purpose: z.enum(['signup', 'login']) });
 const onboardingRequest = z.strictObject({
   displayName: z.string().max(200),
   acceptTerms: z.literal(true),
@@ -190,20 +195,27 @@ async function recordRequest(rt: IdentityRuntime, log: Logger, purpose: 'signup'
   }
 }
 
-// Charge the shared mail budget only if the proof and its issue event commit.
+// Charge the shared mail budget only if the proof, its delivery record and issue event commit.
 // Collisions and ineligible recipients cannot drain another claimant's mail quota.
-async function mailWrites(rt: IdentityRuntime, email: string, now: Date, userId: string | null) {
+const mailWrites = (rt: IdentityRuntime, email: string, now: Date, userId: string | null, template: ProofTemplate) => async (tokenId: string) => {
   const reservations = [
     ...rt.limits.emailTarget.map((l) => rule('email_target', email, l)),
-    ...rt.limits.mail.map((l) => rule('global_cost', 'all', l)),
-    ...(rt.limits.routineMail ?? []).map((l) => rule('global_cost', 'routine', l)),
+    ...routineReservations(rt.limits, 'ordinary'),
   ];
   return [
     ...await reservationStatements(rt.db, rt.keys.rateLimit, { environment: rt.environment, action: 'auth.mail', reservations }, now),
+    deliveryStatement(rt.db, { id: tokenId, template, mailClass: 'routine', userId }, now),
     securityEventStatement(rt.db, {
       event: 'auth_token.issued', outcome: 'success', method: 'email_link', userId, details: { purpose: userId ? 'login' : 'signup' },
     }, now),
   ];
+};
+
+/** One capture attempt for a committed proof, then its delivery record. Never retried. */
+async function sendProof(rt: IdentityRuntime, log: Logger, email: string, template: ProofTemplate, proof: { token: string; tokenId: string }, mailClass: MailClass) {
+  const outcome = await deliver(rt.mailer, { to: email, template, link: proofLink(rt.origin, template, proof.token), idempotencyKey: proof.tokenId });
+  await recordDelivery(rt.db, proof.tokenId, stateOfOutcome(outcome), rt.clock());
+  log.info('auth.mail', { template, outcome, ...(mailClass === 'recovery' ? { recovery: true } : {}) });
 }
 
 /** Deferred work never throws into the runtime and never logs addresses or tokens. */
@@ -212,21 +224,23 @@ function defer(rt: IdentityRuntime, log: Logger, task: string, work: () => Promi
 }
 
 async function signupIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
-  // Eligibility only. Migration 0007 releases abandoned rows upon proof, never on request.
+  // Eligibility only. Abandoned rows are released on final verification, never on request or reissue.
   if (!email.endsWith('@example.invalid') || rt.clock().getTime() >= now.getTime() + rt.proofs.signupTtlMs) return;
   await recordRequest(rt, log, 'signup', email, bindingHash, now);
   const at = now.toISOString();
+  // E1/OQ1: an onboarding row may get a new proof unless a live session still holds it. That
+  // covers a stranded row with an adopted identity (resumed) and an expired one (restarted).
   if (await rt.db.prepare(`SELECT 1 AS n FROM users u WHERE u.email = ? AND (
-    u.status <> 'onboarding' OR EXISTS (SELECT 1 FROM oauth_identities WHERE user_id = u.id)
+    u.status <> 'onboarding'
     OR (u.onboarding_expires_at > ? AND EXISTS (SELECT 1 FROM sessions WHERE user_id = u.id
       AND revoked_at IS NULL AND idle_expires_at > ? AND absolute_expires_at > ?)))`).bind(email, at, at, at).first('n')) return;
+  await settleStaleDeliveries(rt.db, now);
   const issued = await issueAuthToken(rt.db, rt.keys.authToken, {
     purpose: 'signup', targetEmail: email, bindingHash, ttlMs: rt.proofs.signupTtlMs, minReplaceMs: rt.proofs.resendMinMs,
-    requiredWrites: await mailWrites(rt, email, now, null),
+    requiredWrites: mailWrites(rt, email, now, null, 'signup-verify'),
   }, now);
   if (!issued.ok) return;
-  const outcome = await deliver(rt.mailer, { to: email, template: 'signup-verify', link: proofLink(rt.origin, 'signup-verify', issued.token), idempotencyKey: issued.tokenId });
-  log.info('auth.mail', { template: 'signup-verify', outcome });
+  await sendProof(rt, log, email, 'signup-verify', issued, 'routine');
 }
 
 async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
@@ -237,13 +251,13 @@ async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bind
     .bind(email, now.toISOString())
     .first<{ id: string; securityVersion: number }>();
   if (!user) return;
+  await settleStaleDeliveries(rt.db, now);
   const issued = await issueAuthToken(rt.db, rt.keys.authToken, {
     purpose: 'login', userId: user.id, securityVersion: user.securityVersion, bindingHash, ttlMs: rt.proofs.loginTtlMs,
-    minReplaceMs: rt.proofs.resendMinMs, requiredWrites: await mailWrites(rt, email, now, user.id),
+    minReplaceMs: rt.proofs.resendMinMs, requiredWrites: mailWrites(rt, email, now, user.id, 'magic-link'),
   }, now);
   if (!issued.ok) return;
-  const outcome = await deliver(rt.mailer, { to: email, template: 'magic-link', link: proofLink(rt.origin, 'magic-link', issued.token), idempotencyKey: issued.tokenId });
-  log.info('auth.mail', { template: 'magic-link', outcome });
+  await sendProof(rt, log, email, 'magic-link', issued, 'routine');
 }
 
 /**
@@ -253,8 +267,7 @@ async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bind
  * a presenter that did not enter this address and request a proof for it from this browser (C2).
  */
 async function rebindIntent(rt: IdentityRuntime, log: Logger, purpose: 'signup' | 'login', token: string, claimed: string, bindingHash: string) {
-  const recovery = rt.limits.recovery;
-  if (!recovery) return;
+  if (!rt.limits.recovery) return;
   const digest = await authTokenDigest(rt.keys.authToken, purpose, token);
   if (!digest) return;
   const row = await rt.db
@@ -264,15 +277,14 @@ async function rebindIntent(rt: IdentityRuntime, log: Logger, purpose: 'signup' 
   const email = purpose === 'signup' ? row?.targetEmail : row?.userEmail;
   if (!row || !email || !email.endsWith('@example.invalid') || email !== claimed) return;
   const now = rt.clock();
-  const reservations = [
-    ...recovery.target.map((l) => rule('email_target', email, l)),
-    ...rt.limits.mail.map((l) => rule('global_cost', 'all', l)),
-    ...recovery.global.map((l) => rule('global_cost', 'recovery', l)),
-  ];
+  const reservations = recoveryReservations(rt.limits, email);
+  const template: ProofTemplate = purpose === 'signup' ? 'signup-verify' : 'magic-link';
+  await settleStaleDeliveries(rt.db, now);
   const result = await rebindAuthToken(rt.db, rt.keys.authToken, {
     purpose, token, bindingHash, email, ttlMs: purpose === 'signup' ? rt.proofs.signupTtlMs : rt.proofs.loginTtlMs,
-    requiredWrites: async (op) => [
+    requiredWrites: async (op, tokenId) => [
       ...await reservationStatements(rt.db, rt.keys.rateLimit, { environment: rt.environment, action: 'auth.recovery_mail', reservations }, now),
+      deliveryStatement(rt.db, { id: tokenId, template, mailClass: 'recovery', userId: row.userId }, now),
       securityEventStatement(rt.db, {
         event: 'auth_token.rebound', outcome: 'success', userId: row.userId, method: 'email_link', operationId: op.id,
         details: { purpose, reason: 'cross_browser' },
@@ -283,9 +295,28 @@ async function rebindIntent(rt: IdentityRuntime, log: Logger, purpose: 'signup' 
     log.info('auth.rebind_rejected', { purpose, reason: result.reason === 'unavailable' ? 'unavailable' : 'invalid' });
     return;
   }
-  const template = purpose === 'signup' ? 'signup-verify' : 'magic-link';
-  const outcome = await deliver(rt.mailer, { to: email, template, link: proofLink(rt.origin, template, result.token), idempotencyKey: result.tokenId });
-  log.info('auth.mail', { template, outcome, recovery: true });
+  await sendProof(rt, log, email, template, result, 'recovery');
+}
+
+/**
+ * E1: the onboarding account a signup proof may resume instead of creating one. Only a row that
+ * holds an adopted identity (others are replaced by releaseAbandonedSignupStatement), still inside its
+ * deadline and with no live session. Nothing is attached or transferred.
+ */
+async function resumableAccount(db: D1Database, proofHash: string, now: Date): Promise<string | null> {
+  const at = now.toISOString();
+  return db
+    .prepare(`SELECT u.id AS id FROM auth_tokens t JOIN users u ON u.email = t.target_email
+      WHERE t.token_hash = ? AND t.purpose = 'signup' AND u.status = 'onboarding' AND u.onboarding_expires_at > ?
+        AND EXISTS (SELECT 1 FROM oauth_identities WHERE user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = u.id AND revoked_at IS NULL AND idle_expires_at > ? AND absolute_expires_at > ?)`)
+    .bind(proofHash, at, at, at)
+    .first<string>('id');
+}
+
+/** OQ5: enough for the claimant to recognise their own address, not to learn someone's. */
+function maskEmail(email: string): string {
+  return email.slice(0, 1) + '***' + email.slice(email.indexOf('@'));
 }
 
 interface UserRow {
@@ -466,18 +497,24 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     const { token, adoptProvider } = c.req.valid('json');
     await limit(c, 'auth.verify', publicAttempt(c));
     const now = rt.clock();
-    const userId = crypto.randomUUID();
+    const signupHash = await authTokenDigest(rt.keys.authToken, 'signup', token);
+    const resumeId = signupHash ? await resumableAccount(rt.db, signupHash, now) : null;
+    const userId = resumeId ?? crypto.randomUUID();
     // R1: a provider identity waiting in THIS browser is adopted only by this browser's own mailbox
     // proof (never a rebound one, C1) and only when the claimant explicitly selected that provider
     // in this request (C3). Otherwise verification continues email-only (adoptedProvider: null).
-    const proofHash = rt.oauth && adoptProvider ? await authTokenDigest(rt.keys.authToken, 'signup', token) : null;
+    const proofHash = rt.oauth && adoptProvider && !resumeId ? signupHash : null;
     const identity = auth.bindingHash && proofHash ? await findPendingSignup(rt.db, auth.bindingHash, proofHash, now) : null;
     const adopt = identity && identity.provider === adoptProvider && oauthProviderEnabled(rt, identity.provider) ? identity : null;
     const pending = await newSessionStatement(rt.db, { userId, kind: 'customer', state: 'onboarding', method: 'email_link', securityVersion: 1, proofAt: now }, now);
     const result = await consumeAuthToken(rt.db, rt.keys.authToken, {
       purpose: 'signup', token, bindingHash: auth.bindingHash,
+      cleanup: (op) => (resumeId ? [] : [releaseAbandonedSignupStatement(rt.db, op, now)]),
       effects: (op) => [
-        createUserFromClaimedSignupStatement(rt.db, op, userId, now),
+        resumeId
+          ? resumeOnboardingStatement(rt.db, op, resumeId, now)
+          : createUserFromClaimedSignupStatement(rt.db, op, userId, now),
+        ...(resumeId ? [securityEventStatement(rt.db, { event: 'onboarding.resumed', outcome: 'success', userId, method: 'email_link', operationId: op.id }, now, op.id)] : []),
         ...(adopt ? [
           ...adoptPendingStatements(rt.db, { transactionId: adopt.id, userId, provider: adopt.provider, subject: adopt.subject }, now),
           securityEventStatement(rt.db, { event: 'oauth.identity_adopted', outcome: 'success', userId, method: adopt.provider, operationId: op.id, details: { provider: adopt.provider, selection: 'explicit' } }, now, op.id),
@@ -525,6 +562,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
       ],
     }, now);
     if (!result.ok) tokenFailure(c, 'login', result.reason);
+    defer(rt, c.var.log, 'notice', () => sendNotice(rt, c.var.log, { template: 'new-sign-in', userId, method: 'email_link' }));
     return granted(c, grant.token, { next: safeReturnTo(body.returnTo) });
   });
 
@@ -611,6 +649,32 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     await admitMailRequest(c, 'recovery', body.turnstileToken);
     defer(rt, log, 'rebind', () => rebindIntent(rt, log, body.purpose, body.token, email, auth.bindingHash!));
     return c.json({ data: { status: 'check_email' } }, 202);
+  });
+
+  // OQ5 / C4: what a confirmation page may show before the deliberate POST. Never consumes and
+  // answers only the browser the proof is bound to; every other case looks the same.
+  // Discloses data to a token holder: flagged for independent review before any exposure.
+  r.post('/proof/inspect', csrf('binding'), validJson(inspectRequest), async (c) => {
+    const { rt, auth } = c.var;
+    const { token, purpose } = c.req.valid('json');
+    if (!rt.features[purpose === 'signup' ? 'signup' : 'magicLink']) throw notFound();
+    await limit(c, 'auth.inspect', publicAttempt(c));
+    const now = rt.clock();
+    const at = now.toISOString();
+    const digest = await authTokenDigest(rt.keys.authToken, purpose, token);
+    const email = digest && auth.bindingHash
+      ? await rt.db.prepare(`SELECT COALESCE(t.target_email, u.email) AS email FROM auth_tokens t LEFT JOIN users u ON u.id = t.user_id
+          WHERE t.token_hash = ? AND t.purpose = ? AND t.binding_hash = ? AND t.consumed_at IS NULL AND t.superseded_at IS NULL
+            AND t.created_at <= ? AND t.expires_at > ?
+            AND (t.user_id IS NULL OR (u.status = 'active' AND u.security_version = t.security_version))`)
+        .bind(digest, purpose, auth.bindingHash, at, at).first<string>('email')
+      : null;
+    if (!email) return c.json({ data: { usableHere: false } }, 200);
+    const pending = purpose === 'signup' && rt.oauth && !(await resumableAccount(rt.db, digest!, now))
+      ? await findPendingSignup(rt.db, auth.bindingHash!, digest!, now)
+      : null;
+    const providerOffered = pending && oauthProviderEnabled(rt, pending.provider) ? pending.provider : null;
+    return c.json({ data: { usableHere: true, maskedEmail: maskEmail(email), providerOffered } }, 200);
   });
 
   // Bodyless by default. Accept the legacy ignored userId hint only on logout-all.

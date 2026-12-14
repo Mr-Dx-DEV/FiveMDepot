@@ -86,3 +86,41 @@ export function createUserFromClaimedSignupStatement(db: D1Database, op: Operati
     )
     .bind(userId, at, iso(now.getTime() + ONBOARDING_TTL_MS), op.id, at, at, op.id);
 }
+
+/**
+ * OQ1: release the abandoned onboarding row that this signup proof is about to replace. Belongs
+ * only in the final verification batch, directly before createUserFromClaimedSignupStatement, so a
+ * later failure restores the row. A recovery reissue consumes a proof too and must never run it.
+ * Matches an expired row, or one with no provider identity and no live session. Its dependants
+ * cascade and nothing is transferred. Active accounts are never matched.
+ */
+export function releaseAbandonedSignupStatement(db: D1Database, op: Operation, now: Date) {
+  const at = iso(now);
+  return db
+    .prepare(
+      `DELETE FROM users WHERE status = 'onboarding'
+         AND email = (SELECT target_email FROM auth_tokens WHERE consumed_op = ? AND purpose = 'signup' AND user_id IS NULL)
+         AND (onboarding_expires_at <= ? OR (
+           NOT EXISTS (SELECT 1 FROM oauth_identities WHERE user_id = users.id)
+           AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = users.id AND revoked_at IS NULL
+             AND idle_expires_at > ? AND absolute_expires_at > ?)))`,
+    )
+    .bind(op.id, at, at, at);
+}
+
+/**
+ * E1: mark an existing, unexpired onboarding account as the winner of this signup proof. The
+ * address comes from the claimed proof; deadline, identity and consent state are untouched.
+ */
+export function resumeOnboardingStatement(db: D1Database, op: Operation, userId: string, now: Date) {
+  const at = iso(now);
+  return db
+    .prepare(
+      `UPDATE users SET last_op = ?, updated_at = max(updated_at, ?)
+       WHERE id = ? AND status = 'onboarding' AND onboarding_expires_at > ?
+         AND email = (SELECT target_email FROM auth_tokens WHERE consumed_op = ? AND purpose = 'signup')
+         AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id = users.id AND revoked_at IS NULL
+           AND idle_expires_at > ? AND absolute_expires_at > ?)`,
+    )
+    .bind(op.id, at, userId, at, op.id, at, at);
+}

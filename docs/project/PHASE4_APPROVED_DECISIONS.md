@@ -64,6 +64,40 @@ The final recovery implementation boundary still depends on the independent revi
 
 **Later on 14 December 2026:** the owner approved the reviewer's [recommended recovery boundary](PHASE4E_CHECKPOINT.md#independent-review-and-corrections) for isolated local development and authorized corrections C1–C3 within 4E. C4 is a mandatory 4I acceptance requirement. Linking stays disabled until action-specific reauthentication is implemented and approved. This does not authorize 4F, a commit or publication.
 
+## Batch A authorization on 14 December 2026
+
+The owner accepted the independent Codex re-verification for isolated local engineering scope, subject to its documented limitations, approved Phase 4E local engineering acceptance, the recovery boundary and conditional deferrals, the local checkpoint and its publication to develop after renewed isolation checks, and local 4F followed by local 4G once 4F passes verification and independent acceptance. The checkpoint is `8611e30`; CI passed. No hosted authentication or production authority. E3 stays open, E4 disabled, C4 mandatory in 4I.
+
+| ID | Decision in force |
+|---|---|
+| OQ1 | Expired never-activated onboarding may be restarted only after fresh mailbox verification, with its records handled safely. Never delete active accounts or transfer identities. |
+| OQ2 | Delivery records use an additive migration. |
+| OQ3 | Explicit resend after cooldowns; replaced proofs invalidated atomically; uncertain delivery never retried automatically. |
+| OQ4 | Customer sign-in notices on with opt-out; staff and critical notices mandatory. |
+| OQ5 | Same-browser masked-email confirmation. |
+| OQ6 | Critical notices have priority capacity inside combined and routine budgets, never the recovery reserve. |
+| OQ7 | Grouped 4F and 4G with an intermediate checkpoint. |
+| OQ8 | 14-day restricted deletion grace, authenticated cancellation, legal hold. |
+| OQ9–OQ11 | No device or country metadata; unlinking deferred; email-change activation disabled. |
+
+The [current handoff](NEXT_PHASE_HANDOFF.md) summarizes the approved local boundaries.
+
+## Phase 4F local mail limits
+
+14 December 2026 · Owner approved for local use only, resolving the size of the OQ6 priority capacity.
+
+| Category | Per minute | Per day | Per 30 days |
+|---|---:|---:|---:|
+| Ordinary | 3 | 50 | 1,250 |
+| Critical | 1 | 10 | 250 |
+| Routine aggregate | 4 | 60 | 1,500 |
+| Recovery reserve | 1 | 20 | 500 |
+| Combined | 5 | 80 | 2,000 |
+
+Recovery also allows at most three sends per address per day. These are fixed windows.
+No real mail or hosted limit is approved. Reliable scheduling of held notices is required before
+real critical-notification delivery.
+
 ## Owner gates still open
 
 [Matrix](PHASE4_DECISION_MATRIX.md) selections below are direction only. Resolve before the earliest affected work. Mandatory staff MFA and independent review already apply.
@@ -88,7 +122,7 @@ The final recovery implementation boundary still depends on the independent revi
 | 4B | Local configuration preparation first. Hosted prerequisites separately authorized |
 | 4C | Local D1 foundation and common guards. **Implemented locally 14 December 2026** ([database](PHASE4C_DATABASE_REPORT.md), [security](PHASE4C_SECURITY_FOUNDATION.md), [tests](PHASE4C_TEST_REPORT.md), [migration](PHASE4C_MIGRATION_VALIDATION.md)) |
 | 4D | Registration, login, logout and abuse controls. Bring forward mailbox proof primitives before activation. **Implemented locally 14 December 2026** ([implementation](PHASE4D_IMPLEMENTATION_REPORT.md), [security](PHASE4D_AUTH_SECURITY_REPORT.md), [tests](PHASE4D_TEST_REPORT.md)) with [historical 4E prerequisites](PHASE4E_READINESS_REPORT.md) |
-| 4E | Google and Discord (recommendation 4D OAuth portion). [Local correctness review](PHASE4E_CORRECTNESS_REVIEW.md) complete. Security approval outstanding |
+| 4E | Google and Discord (recommendation 4D OAuth portion). [Local correctness review](PHASE4E_CORRECTNESS_REVIEW.md) complete. Accepted for isolated local engineering only |
 | 4F | Email, magic links, verification and recovery (recommendation 4D email and 4E recovery) |
 | 4G | Sessions, profile, email change, export and deletion lifecycle (recommendation 4F and part of 4E). Recommendation 4G optional passwords is deferred across 4D/F/G |
 | 4H | Staff security and mandatory MFA |
