@@ -24,6 +24,7 @@ export interface Reservation {
 export type ReserveResult = { admitted: true } | { admitted: false; reason: 'limited' | 'unavailable' };
 
 const MAX_WINDOW = 31 * 24 * 3600;
+export const GLOBAL_SCOPES: readonly string[] = ['all', 'routine', 'recovery'];
 
 export function windowStart(now: Date, windowSeconds: number): Date {
   const size = windowSeconds * 1000;
@@ -59,12 +60,14 @@ export function sourceSubject(ip: string | null | undefined): string | null {
 function validateScope(input: { environment: string; action: string; reservations: Reservation[] }) {
   const { environment, action, reservations } = input;
   if (!/^[a-z]{3,20}$/.test(environment) || !/^[a-z][a-z0-9_.]{2,59}$/.test(action)) throw new Error('invalid rate-limit scope');
-  if (reservations.length < 1 || reservations.length > 8) throw new Error('rate-limit reservations must number 1-8');
+  // Phase 4E: up to 12 so routine or recovery mail can charge every scope in one batch.
+  if (reservations.length < 1 || reservations.length > 12) throw new Error('rate-limit reservations must number 1-12');
   for (const r of reservations) {
     if (!Number.isInteger(r.windowSeconds) || r.windowSeconds < 1 || r.windowSeconds > MAX_WINDOW) throw new Error('invalid window');
     if (!Number.isInteger(r.cap) || r.cap < 0 || r.cap > 1_000_000) throw new Error('invalid cap');
     if (!r.subject || r.subject.length > 512) throw new Error('invalid subject');
-    if (r.dimension === 'global_cost' && r.subject !== 'all') throw new Error('global scope required');
+    // Distinct budget scopes (Phase 4E): combined 'all', 'routine' and the 'recovery' reserve.
+    if (r.dimension === 'global_cost' && !GLOBAL_SCOPES.includes(r.subject)) throw new Error('global scope required');
   }
 }
 

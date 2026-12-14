@@ -154,9 +154,9 @@ describe('security events and sensitive data', () => {
   });
 
   it('keeps identity modules free of logging and replace/upsert of ownership', async () => {
-    const sources = import.meta.glob(['../../src/lib/{atomic-guard,auth-token-store,session-store,session-cookie,csrf,identity-crypto,rate-limit,security-events,user-store,identity-retention}.ts'],
+    const sources = import.meta.glob(['../../src/lib/{atomic-guard,auth-token-store,session-store,session-cookie,csrf,identity-crypto,rate-limit,security-events,user-store,identity-retention,oauth-store,oauth-provider}.ts'],
       { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-    expect(Object.keys(sources)).toHaveLength(10);
+    expect(Object.keys(sources)).toHaveLength(12);
     for (const [file, text] of Object.entries(sources)) {
       expect(text, file).not.toMatch(/console\.|createLogger|\.log\(/);
       expect(text, file).not.toMatch(/INSERT OR REPLACE|REPLACE INTO|ON CONFLICT[^\n]*oauth_identities/i);
@@ -200,7 +200,7 @@ describe('environment isolation', () => {
     const wiring = import.meta.glob(['../../src/app.ts', '../../src/index.ts', '../../src/routes/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(wiring).length).toBeGreaterThanOrEqual(5);
     for (const [file, text] of Object.entries(wiring)) {
-      expect(text, file).not.toMatch(/session-store|auth-token-store|session-cookie|lib\/csrf|rate-limit|user-store|atomic-guard|identity-retention/);
+      expect(text, file).not.toMatch(/session-store|auth-token-store|session-cookie|lib\/csrf|rate-limit|user-store|atomic-guard|identity-retention|oauth-store|oauth-provider|oauth4webapi|identity\//);
     }
   });
 });

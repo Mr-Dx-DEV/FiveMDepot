@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { createApp } from '../../../src/app';
+import { oauthCallbackRoutes } from '../../../src/identity/oauth-callback';
 import { identityRoutes } from '../../../src/identity/routes';
-import type { AuthLimits, IdentityRuntime } from '../../../src/identity/runtime';
+import type { AuthLimits, IdentityRuntime, OAuthRuntime } from '../../../src/identity/runtime';
 import { publishConsentDocumentStatement } from '../../../src/lib/consent-store';
 import { sha256Hex } from '../../../src/lib/identity-crypto';
 import { createCaptureMailer, type MailMessage } from '../../../src/lib/mailer';
@@ -78,6 +79,8 @@ export interface HarnessOptions {
   proofs?: Partial<IdentityRuntime['proofs']>;
   turnstile?: (now: () => Date) => TurnstileResolver;
   runtime?: (rt: IdentityRuntime) => IdentityRuntime | null;
+  /** Phase 4E: mock authorization server wiring (tests only). */
+  oauth?: OAuthRuntime;
 }
 
 export async function authHarness(options: HarnessOptions = {}) {
@@ -91,7 +94,8 @@ export async function authHarness(options: HarnessOptions = {}) {
     origin: ORIGIN,
     db,
     keys,
-    features: { signup: true, magicLink: true, ...options.features },
+    features: { signup: true, magicLink: true, google: false, discord: false, oauthLink: false, ...options.features },
+    ...(options.oauth ? { oauth: options.oauth } : {}),
     turnstile: createMockTurnstile((options.turnstile ?? defaultTurnstile)(clock)),
     mailer,
     limits: options.limits ?? TEST_LIMITS,
@@ -102,7 +106,12 @@ export async function authHarness(options: HarnessOptions = {}) {
     },
   };
   const effective = options.runtime ? options.runtime(rt) : rt;
-  const app = createApp({ register: (a) => a.route('/api/v2/auth', identityRoutes(() => effective)) });
+  const app = createApp({
+    register: (a) => {
+      a.route('/api/v2/auth', identityRoutes(() => effective));
+      a.route('/auth', oauthCallbackRoutes(() => effective));
+    },
+  });
 
   let tsSeq = 0;
   const challenge = (action: 'register' | 'magic_link') => `ok:${action}:${++tsSeq}`;
@@ -137,6 +146,28 @@ export async function authHarness(options: HarnessOptions = {}) {
       }
     }
     return res;
+  }
+
+  /** Top-level GET navigation (no Origin or CSRF header), e.g. a provider redirect to the callback. */
+  async function navigate(b: Browser, path: string, headers: Record<string, string> = {}) {
+    now = new Date(now.getTime() + 1);
+    const h = new Headers({ 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', ...headers });
+    if (b.cookies.size) h.set('Cookie', [...b.cookies].map(([k, v]) => `${k}=${v}`).join('; '));
+    h.set('CF-Connecting-IP', b.ip);
+    const res = await app.request(ORIGIN + path, { method: 'GET', headers: h, redirect: 'manual' }, env);
+    for (const line of res.headers.getSetCookie()) {
+      const [pair = ''] = line.split(';');
+      const eq = pair.indexOf('=');
+      b.cookies.set(pair.slice(0, eq), pair.slice(eq + 1));
+    }
+    return res;
+  }
+
+  /** POST /oauth/{provider}/start (or /link) and return the authorization URL. */
+  async function oauthStart(b: Browser, provider: string, body: Record<string, unknown> = {}, intent: 'start' | 'link' = 'start') {
+    const res = await request(b, 'POST', `/oauth/${provider}/${intent}`, { body });
+    const json = res.status === 200 ? ((await res.clone().json()) as any) : null;
+    return { res, url: json?.data?.authorizationUrl as string | undefined };
   }
 
   async function refresh(b: Browser) {
@@ -179,8 +210,9 @@ export async function authHarness(options: HarnessOptions = {}) {
     return res;
   }
 
-  async function verify(b: Browser, token: string) {
-    const res = await request(b, 'POST', '/verify-email', { body: { token } });
+  /** `adoptProvider`: the claimant's explicit selection of a pending provider identity (review C3). */
+  async function verify(b: Browser, token: string, adoptProvider?: 'google' | 'discord') {
+    const res = await request(b, 'POST', '/verify-email', { body: { token, ...(adoptProvider ? { adoptProvider } : {}) } });
     if (res.status === 200) b.csrf = ((await res.clone().json()) as any).data.csrf;
     return res;
   }
@@ -229,7 +261,7 @@ export async function authHarness(options: HarnessOptions = {}) {
   }
 
   return {
-    rt, app, mailer, keys, request, refresh, browser, flush, challenge, inbox, tokenOf,
+    rt, app, mailer, keys, request, navigate, oauthStart, refresh, browser, flush, challenge, inbox, tokenOf,
     register, requestLink, verify, consume, complete, onboarding, customer, signIn,
     tick: (ms: number) => {
       now = new Date(now.getTime() + ms);

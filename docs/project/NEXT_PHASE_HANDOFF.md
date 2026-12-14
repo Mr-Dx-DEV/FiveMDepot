@@ -1,4 +1,16 @@
-# Phase 4D independent handoff | 14 December 2026
+# Phase 4E consolidated handoff | 14 December 2026
+
+**4F HOLD. Production HOLD.** Uncommitted on develop at `9334ec2`. The [owner record](PHASE4_APPROVED_DECISIONS.md#consolidated-checkpoint-decisions) settles controlled-development decisions. The [4E checkpoint](PHASE4E_CHECKPOINT.md) is the single outstanding checklist and Git plan.
+
+- [Engineering acceptance and 4F brief](PHASE4E_CHECKPOINT.md#engineering-acceptance-and-4f-brief) supersedes the 472-test baseline. Incoming `d543ecc9…` matched. C1–C3 and 0009 passed local verification, 477/477. The owner approved the recovery boundary. E3 remains open, E4 linking stays disabled and C4 belongs to 4I.
+- Next obtain authorized independent F1 re-verification. The prior review covered `8540e0fd…` only. Use `.wrangler/review-4e-9334ec2/MANIFEST.json` → `digests.candidate.sha256` (53 paths) and reconcile the proposed `STAGING.json` content. The four refreshed documents change the digest. No staging or publication authorized.
+- [AGY’s ten prototypes](../design/auth-prototypes/README.md) are isolated design references. [4F covers email and recovery](PHASE4F_READINESS_REPORT.md). Profile, sessions and lifecycle belong to 4G, staff security and MFA to 4H, functional UI including landing pages to 4I and final independent audit and owner approval to 4J.
+- Before local 4F require reviewer disposition, verified corrections, an agreed recovery boundary and owner acceptance. Obtain separate approval for a local checkpoint and isolated develop publication, green CI on the candidate and explicit local 4F authorization.
+- Keep defaults off. Require [current authenticated browser evidence](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) before any Phase 4 hosted deployment. Prior handoffs below are historical.
+
+---
+
+# Phase 4D independent handoff (preserved) | 14 December 2026
 
 **Isolated local 4D signed off. Phase 4E HOLD. Production HOLD.** [Review](PHASE4D_INDEPENDENT_REVIEW.md), [security matrix](PHASE4D_SECURITY_AUDIT.md), [final checks](PHASE4D_FINAL_TEST_REPORT.md) and [OD-15 proposals](PHASE4D_OD15_RECOMMENDATIONS.md) supersede the [implementation baseline](PHASE4D_IMPLEMENTATION_REPORT.md).
 

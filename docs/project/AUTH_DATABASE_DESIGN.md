@@ -2,6 +2,10 @@
 
 > **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
 
+> **Phase 4E review correction (14 December 2026, local only).** [`0009_rebind_provenance.sql`](../../worker/migrations/0009_rebind_provenance.sql) adds `auth_tokens.rebound_from` and the `proof_requests` table. Requests store a keyed digest of (purpose, address) and the requesting browser binding, and expire with the proof window. Triggers make the marker final and validated, require it on any same-batch reissue, and abort any adoption whose signup proof was rebound. Purged after expiry.
+>
+> **Phase 4E (14 December 2026, local only).** [`0008_oauth_transactions.sql`](../../worker/migrations/0008_oauth_transactions.sql) adds two tables. `oauth_transactions` stores the state SHA-256, the browser binding digest, provider, intent, exact callback, safe return path and the account/session for links. It also holds an AES-256-GCM sealed PKCE verifier and nonce, cleared on the single claim, plus 10 min expiry, the terminal outcome and a 30 min browser-bound pending signup subject. `oauth_operations` is the seal ledger. It also replaces `sessions_require_claim`, copying the 0006 branches verbatim plus one OAuth sign-in branch. Triggers enforce immutability, single claim, single completion within 2 min, single adoption by a same-browser signup proof and fresh link sessions. Retention is 24 h for finished rows and expiry for unclaimed ones. No provider token, code or raw state is stored. No future number is reserved. Each new migration takes the next free number when it is authorized ([owner rule](PHASE4_APPROVED_DECISIONS.md#review-package-approvals)). See the [OAuth security report](PHASE4E_OAUTH_SECURITY_REPORT.md).
+
 > **Phase 4C implemented locally (14 December 2026).** The authoritative schema is
 > [`0004_identity_core.sql`](../../worker/migrations/0004_identity_core.sql), reconciled in the
 > [4C database report](PHASE4C_DATABASE_REPORT.md). The draft SQL below is historical rationale only:
@@ -205,7 +209,7 @@ CREATE TABLE rate_limit_counters (
 CREATE INDEX idx_rlc_expiry ON rate_limit_counters (expires_at);
 ```
 
-Staff schema draft (Phase 4H, next free migration after OAuth, expected 0009 or later):
+Staff schema draft (Phase 4H; takes the next free migration number when authorized, with no reservation):
 
 ```sql
 CREATE TABLE user_roles (
@@ -310,7 +314,7 @@ every read, so cleanup is housekeeping, not a security control.
 
 ## 6. Migration strategy
 
-1. Additive migrations only: `0004_identity_core.sql` and `0005_identity_guards.sql` (4C), and `0006_identity_consent_login.sql` (4D: immutable `consent_documents`, append-only `consent_records` bound to the activation operation, and a replacement `sessions_require_claim` that adds the same-batch login proof branch; see the [4D report](PHASE4D_IMPLEMENTATION_REPORT.md#database-migration-0006-additive)). The [0007 activation guards](../../worker/migrations/0007_activation_guards.sql) require complete consent and protect abandoned signup restart. OAuth can use 0008 or later. Allocate staff next, expected 0009 or later.
+1. Additive migrations only: `0004_identity_core.sql` and `0005_identity_guards.sql` (4C), and `0006_identity_consent_login.sql` (4D: immutable `consent_documents`, append-only `consent_records` bound to the activation operation, and a replacement `sessions_require_claim` that adds the same-batch login proof branch; see the [4D report](PHASE4D_IMPLEMENTATION_REPORT.md#database-migration-0006-additive)). The [0007 activation guards](../../worker/migrations/0007_activation_guards.sql) require complete consent and protect abandoned signup restart. OAuth uses 0008. Later migrations take the next free number when authorized, are forward-only, and never renumber or edit an applied file.
    No change to `0001`–`0003`, so the previous Worker version stays compatible and rollback of the
    code does not require a schema rollback.
 2. Tests in `worker/test/workers/` for each migration: fresh apply, upgrade from `0003`, constraint

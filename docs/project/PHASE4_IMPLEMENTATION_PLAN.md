@@ -1,8 +1,10 @@
 # Phase 4 implementation plan
 
-> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
+> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Any Phase 4 hosted deployment requires the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
 
-**Plan for owner approval · 14 December 2026.** Phase 4 is still **blocked**. Each subphase needs
+> **Current checkpoint.** Use the [4E checklist](PHASE4E_CHECKPOINT.md) and [4F email and recovery brief](PHASE4F_READINESS_REPORT.md) for remaining work. The original sequencing and task lists below are historical. Retain the milestone IDs. 4D mailbox primitives and 4E rebind already exist locally. Profile, session and lifecycle management belong to 4G. Frontend integration belongs to 4I. Password reset, paid fallback and live mail are excluded.
+
+**Original plan · 14 December 2026.** Each subphase needs
 its own start approval, ends with `npm run check` passing and the tracker updated, and stops at its
 boundary. No subphase deploys to production. Hosted steps use the protected preview only, with
 approval in the session.

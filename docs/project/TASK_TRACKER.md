@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated: 2026-12-14 (Phase 4D independent local review)
+Last updated: 2026-12-14 (Phase 4E security approval outstanding)
 
 ## Hosted transition · 13 December 2026
 
@@ -130,8 +130,18 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Owner authorized Phase 4D local implementation only (2026-12-14). Its [readiness report](PHASE4D_READINESS_REPORT.md) is kept.
 - [x] **4D local implementation and independent review.** [Implementation](PHASE4D_IMPLEMENTATION_REPORT.md), [baseline](PHASE4D_TEST_REPORT.md) 365/365, [independent review](PHASE4D_INDEPENDENT_REVIEW.md), [R1-R11](PHASE4D_SECURITY_AUDIT.md) and [final tests](PHASE4D_FINAL_TEST_REPORT.md) 388/388 across 30 files. 0006 consent and login plus 0007 activation safeguards verified locally. Eight routes available only under test injection. Develop isolation confirmed.
 - [x] [Phase 4D implementation and independent corrections](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/868ab903f06a1544fd16769dd69a6f26f5122847) reached develop. [Windows verification](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49190514631) passed 15/15 steps, including 388/388 tests across 30 files, 74 assets, binding checks, double local migration replay and preview bundling without upload.
-- [ ] [OD-15](PHASE4D_OD15_RECOMMENDATIONS.md) owner decision, claimant recovery, delivery reconciliation, legal review, authenticated browser QA and hosted gates. All AUTH and R1-R11 closure decisions remain open.
-- [ ] [4E HOLD](PHASE4E_READINESS_REPORT.md) (Google and Discord). Needs separate authorization and the `oauth4webapi` dependency authorization.
+- [~] [OD-15](PHASE4D_OD15_RECOMMENDATIONS.md) accepted as the local controlled-development policy only (4E authorization). Hosted configuration, remaining [recovery blockers](PHASE4E_RECOVERY_REPORT.md#remaining-blockers), delivery reconciliation, legal review, authenticated browser QA and hosted gates remain. All AUTH and R1-R11 closure decisions remain open.
+- [x] Owner authorized Phase 4E local implementation and `oauth4webapi@3.8.9` (2026-12-14). The [readiness report](PHASE4E_READINESS_REPORT.md) is kept.
+- [x] 4E [implementation](PHASE4E_IMPLEMENTATION_REPORT.md), [OAuth report](PHASE4E_OAUTH_SECURITY_REPORT.md), [recovery](PHASE4E_RECOVERY_REPORT.md) and [original tests](PHASE4E_TEST_REPORT.md). Reproduced 462/462 locally.
+- [x] 4E [correctness review](PHASE4E_CORRECTNESS_REVIEW.md) and [local corrections](PHASE4E_REMEDIATION_REPORT.md) for AUTH-1/4/6/7/11. [472/472 across 33 files](PHASE4E_FINAL_TEST_REPORT.md), migration replay and local bundle isolation passed. Work remains uncommitted.
+- [x] Recorded [controlled-development decisions](PHASE4_APPROVED_DECISIONS.md#consolidated-checkpoint-decisions) and reconciled milestones. 4E OAuth, 4F email and recovery, 4G profiles and sessions, 4I frontend integration.
+- [~] [Consolidated local verification](PHASE4E_CHECKPOINT.md#verification-evidence) passed 472/472 including all 43 Node tests. Both builds verified 74 assets each. Ten [AGY views](../design/auth-prototypes/README.md) checked offline and kept outside shipping assets. No hosted acceptance or AUTH-1–11 closure.
+- [x] Prepared the local [4E review package](PHASE4E_CHECKPOINT.md#review-package-14-december-2026) (2026-12-14). It holds the manifest, the reconciled `6eee5af` digest, the full 52-path fingerprint, read-only backup verification, the [proposed decision matrix](PHASE4E_CHECKPOINT.md#proposed-owner-decisions) and the [migration numbering proposal](PHASE4E_CHECKPOINT.md#migration-numbering). No source, test or dependency changes. Tests not rerun.
+- [x] Owner [approved](PHASE4_APPROVED_DECISIONS.md#review-package-approvals) review-package decisions 1–8 (2026-12-14). AUTH_DATABASE_DESIGN is aligned to next-free migration numbering. The subsequent approval is recorded below.
+- [x] [Initial security pass](PHASE4E_CHECKPOINT.md#independent-review-and-corrections) of `8540e0fd…` found F1 (Medium). The owner authorized C1–C3 and approved the recovery boundary. C1–C3 and migration 0009 were implemented locally. 477/477 tests, fresh and populated migrations, and shipping isolation verified. C4 moved to 4I acceptance. Uncommitted. (2026-12-14)
+- [x] [Final local engineering verification](PHASE4E_CHECKPOINT.md#engineering-acceptance-and-4f-brief) matched incoming `d543ecc9…`, repeated 477/477, verified upgrade, isolation and prepared a 53-path inventory. Index empty.
+- [ ] [4E acceptance](PHASE4E_CHECKPOINT.md#before-local-4f) requires authorized independent F1 re-verification, owner acceptance, separate checkpoint and publication approvals and green CI. E3 open, E4 disabled, C4 required in 4I. No hosted closure.
+- [ ] [4F HOLD](PHASE4F_READINESS_REPORT.md) until the local entry gates and separate authorization are recorded.
 - [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
 - [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.
 

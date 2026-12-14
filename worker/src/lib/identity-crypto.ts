@@ -61,9 +61,11 @@ export interface IdentityKeys {
   authToken: CryptoKey;
   /** Rate-limit buckets (never a raw email or IP in D1). */
   rateLimit: CryptoKey;
+  /** AES-256-GCM: seals the PKCE verifier and OIDC nonce of an OAuth transaction (Phase 4E). */
+  oauthSeal: CryptoKey;
 }
 
-const PURPOSES = { csrf: 'csrf/v1', authToken: 'auth-token/v1', rateLimit: 'rate-limit/v1' } as const;
+const PURPOSES = { csrf: 'csrf/v1', authToken: 'auth-token/v1', rateLimit: 'rate-limit/v1', oauthSeal: 'oauth-seal/v1' } as const;
 
 /**
  * Domain-separated HMAC keys from one root secret with HKDF-SHA-256. The environment is part of
@@ -82,8 +84,47 @@ export async function deriveIdentityKeys(root: Uint8Array, environment: string):
       false,
       ['sign', 'verify'],
     );
-  const [csrf, authToken, rateLimit] = await Promise.all([derive(PURPOSES.csrf), derive(PURPOSES.authToken), derive(PURPOSES.rateLimit)]);
-  return { csrf, authToken, rateLimit };
+  const [csrf, authToken, rateLimit, oauthSeal] = await Promise.all([
+    derive(PURPOSES.csrf), derive(PURPOSES.authToken), derive(PURPOSES.rateLimit),
+    crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: encoder.encode('fivemdepot/identity/' + environment), info: encoder.encode(PURPOSES.oauthSeal) },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    ),
+  ]);
+  return { csrf, authToken, rateLimit, oauthSeal };
+}
+
+const IV_BYTES = 12;
+
+/**
+ * Short-lived authenticated encryption (AES-256-GCM, random 96-bit IV). `context` is bound as
+ * additional data, so a sealed value moved to another row, provider or browser fails to open.
+ */
+export async function sealSecret(key: CryptoKey, plaintext: string, context: string): Promise<string> {
+  if (!context) throw new Error('seal context required');
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: encoder.encode(context) }, key, encoder.encode(plaintext)));
+  const out = new Uint8Array(IV_BYTES + ct.length);
+  out.set(iv);
+  out.set(ct, IV_BYTES);
+  return base64urlEncode(out);
+}
+
+/** Opens a sealed value; any tampering, wrong key or wrong context yields null. */
+export async function openSecret(key: CryptoKey, sealed: unknown, context: string): Promise<string | null> {
+  if (typeof sealed !== 'string' || sealed.length > 400 || !context) return null;
+  const bytes = base64urlDecode(sealed);
+  if (!bytes || bytes.length <= IV_BYTES + 16) return null;
+  try {
+    const pt = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.subarray(0, IV_BYTES), additionalData: encoder.encode(context) }, key, bytes.subarray(IV_BYTES));
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(pt);
+  } catch {
+    return null;
+  }
 }
 
 export async function hmac(key: CryptoKey, message: string): Promise<Uint8Array> {

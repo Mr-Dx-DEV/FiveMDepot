@@ -34,11 +34,11 @@ export interface OAuthTransaction {
 }
 
 export type CallbackFailure =
-  | 'ambiguous' | 'cancelled' | 'malformed' | 'provider_mismatch' | 'state_mismatch' | 'binding_mismatch'
+  | 'ambiguous' | 'cancelled' | 'provider_error' | 'malformed' | 'provider_mismatch' | 'state_mismatch' | 'binding_mismatch'
   | 'session_mismatch' | 'replayed' | 'expired' | 'issuer_mismatch';
 
 const CODE = /^[\x21-\x7e]{1,2048}$/;
-const SINGLE = ['state', 'code', 'iss', 'error', 'scope', 'authuser', 'prompt', 'hd'];
+const SINGLE = ['state', 'code', 'iss', 'error', 'error_description', 'error_uri', 'scope', 'authuser', 'prompt', 'hd'];
 
 /**
  * Checks a callback against its stored transaction before any code exchange. `stateHash` is the
@@ -52,7 +52,6 @@ export async function checkOAuthCallback(
   // Snapshot before awaiting Web Crypto. The lookup digest alone is not callback evidence.
   const params = new URLSearchParams(input.params);
   for (const name of SINGLE) if (params.getAll(name).length > 1) return { ok: false, reason: 'ambiguous' };
-  if (params.has('error')) return { ok: false, reason: 'cancelled' };
   const code = params.get('code');
   if (!tx || !input.stateHash || tx.stateHash !== input.stateHash) return { ok: false, reason: 'state_mismatch' };
   const state = params.get('state');
@@ -68,6 +67,12 @@ export async function checkOAuthCallback(
   const iss = params.get('iss');
   if (tx.provider === 'discord' && iss !== DISCORD_ISSUER) return { ok: false, reason: 'issuer_mismatch' };
   if (tx.provider === 'google' && iss !== null && iss !== GOOGLE_ISSUERS[0]) return { ok: false, reason: 'issuer_mismatch' };
+  const error = params.get('error');
+  if (error !== null) {
+    if (code !== null || !/^[a-zA-Z0-9_.-]{1,128}$/.test(error)) return { ok: false, reason: 'malformed' };
+    return { ok: false, reason: error === 'access_denied' ? 'cancelled' : 'provider_error' };
+  }
+  if (params.has('error_description') || params.has('error_uri')) return { ok: false, reason: 'malformed' };
   if (!code || !CODE.test(code)) return { ok: false, reason: 'malformed' };
   return { ok: true, code };
 }

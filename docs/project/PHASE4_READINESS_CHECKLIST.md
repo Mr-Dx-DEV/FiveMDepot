@@ -1,6 +1,6 @@
 # Phase 4 readiness and owner runbook
 
-14 December 2026 | **Architecture approved. Local 4B verified. Local 4C reviewed (309/309 including 283 baseline).** Local 4D reviewed (388/388). Hosted setup, paid services, 4E and production remain unauthorized.
+14 December 2026 | **Architecture approved. Local 4B verified. Local 4C reviewed (309/309 including 283 baseline).** Local 4D reviewed (388/388). Local 4E correctness changes tested (472/472). Independent security sign-off, hosted setup, paid services, 4F and production remain outstanding.
 
 ## Evidence in hand
 
@@ -44,7 +44,8 @@ Use regular Chrome Guest through [existing Owner Access](https://fivemdepot-prev
 - [x] [Independent 4C review](PHASE4C_INDEPENDENT_REVIEW.md) with 0005 forward guards, [security matrix](PHASE4C_SECURITY_AUDIT.md) and [final tests](PHASE4C_FINAL_TEST_REPORT.md). Restricted 15 min / 1 h and onboarding 24 h confirmed. OD-13 technical design approved and OD-15 approved in principle.
 - [x] [Independent local 4D review](PHASE4D_INDEPENDENT_REVIEW.md) including 0006, 0007 and test-only isolation. All AUTH parity IDs remain open.
 
-- [ ] OD-6 and OD-11 approved, OD-14 provisional. Confirm OD-13 final text and legal review and approve OD-15 configuration before signup, OD-12/14/16/17 before affected profile or lifecycle work, OD-8/9 before staff workflows and OD-18 before independent testing. OD-7 remains conditional. Require explicit approval for 4E and each ensuing milestone. No claim that provider registration or hosted password testing is required for local mocked development.
+- [x] [Controlled-development decisions](PHASE4_APPROVED_DECISIONS.md#consolidated-checkpoint-decisions) recorded for OD-12/14/15/16/17. No implementation or activation approval.
+- [ ] Require final OD-13/14 legal review, hosted OD-15 approval, OD-8/9 before staff work and OD-18 for independent review. Passwords remain deferred.
 
 See [deadlines](PHASE4_APPROVED_DECISIONS.md#owner-gates-still-open).
 
@@ -70,7 +71,10 @@ Follow the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md). Preserve the protec
 ## Verification gates still open
 
 - [x] [4D baseline](PHASE4D_TEST_REPORT.md) reproduced and [final checks](PHASE4D_FINAL_TEST_REPORT.md) passed locally. Owner authorized develop-only synchronization after verification.
-- [ ] [4E HOLD](PHASE4E_READINESS_REPORT.md). Require phase and dependency authorization. Keep public authentication off pending [OD-15](PHASE4D_OD15_RECOMMENDATIONS.md), recovery, hosted D1, CPU, headers and real browser evidence.
+- [x] 4E local implementation authorized with `oauth4webapi@3.8.9` and [tested locally](PHASE4E_TEST_REPORT.md) (462/462 across 33 files). Mock providers only.
+- [x] [Local correctness changes](PHASE4E_REMEDIATION_REPORT.md) passed [472 tests](PHASE4E_FINAL_TEST_REPORT.md), local migration replay and bundle inspection. Original implementation reports retained.
+- [ ] Follow the [consolidated 4E checklist](PHASE4E_CHECKPOINT.md) for authorized security review, local handoff and subsequent exposure gates.
+- [ ] [4F HOLD](PHASE4F_READINESS_REPORT.md).
 
 - [ ] Before any hosted identity exposure, pass local negative, race, audit, privacy, asset and accessibility gates, independently review the candidate, prove preview-only routing and rollback, and obtain explicit deployment approval. No real customer data or legacy import. No remote migration under this review.
 - [ ] Record protected browser evidence for both providers, contact verification, email login and recovery, duplicate prevention, session revocation, privileged denial, staff enrollment, Access interruption, CSP and safe logs. Measure per-route CPU, memory errors, D1 query cost and daily peaks. No hosted password experiment without a separate decision.

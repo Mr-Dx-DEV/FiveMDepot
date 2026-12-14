@@ -51,14 +51,14 @@ const TRIGGER_CODES = [
   'oauth_identity_immutable', 'oauth_identity_user_ineligible', 'staff_sessions_disabled',
   'session_user_ineligible', 'session_lifetime', 'session_immutable', 'auth_token_invalid',
   'auth_token_user_ineligible', 'auth_token_session_ineligible', 'auth_token_final', 'append_only',
-  'consent_invalid', 'consent_immutable',
+  'consent_invalid', 'consent_immutable', 'oauth_transaction_invalid',
 ] as const;
 export type DbRuleCode = (typeof TRIGGER_CODES)[number];
 
 /** Maps a D1 error to a stable code without exposing SQL text to callers or logs. */
 export function classifyDbError(error: unknown): { reason: GuardFailure; code: string | null } {
   const message = error instanceof Error ? error.message : '';
-  if (/NOT NULL constraint failed: auth_operations\.target_id/.test(message)) return { reason: 'lost', code: 'guard_lost' };
+  if (/NOT NULL constraint failed: (?:auth_operations\.target_id|oauth_operations\.transaction_id)/.test(message)) return { reason: 'lost', code: 'guard_lost' };
   if (/UNIQUE constraint failed: auth_operations\.id/.test(message)) return { reason: 'duplicate', code: 'operation_replayed' };
   const rule = /(?:^|[^a-z_])([a-z_]+): SQLITE_CONSTRAINT/.exec(message)?.[1];
   if (rule === 'email_taken') return { reason: 'conflict', code: 'unique:users.email' };

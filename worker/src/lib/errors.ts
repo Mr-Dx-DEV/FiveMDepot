@@ -24,6 +24,7 @@ export type ErrorType =
   | 'turnstile_failed'
   | 'rate_limited'
   | 'consent_outdated'
+  | 'reauthentication_required'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

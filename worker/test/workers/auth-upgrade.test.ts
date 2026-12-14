@@ -3,12 +3,12 @@ import { expect, it } from 'vitest';
 import { lookupSession } from '../../src/lib/session-store';
 import { activeUser, count, db, T0, testEnv, testKeys } from './support/identity-fixtures';
 
-it('preserves a populated 0005 and rolls back late failures in both 4D migrations', async () => {
+it('preserves a populated 0005 and rolls back late failures in the 4D and 4E migrations', async () => {
   const migrations = testEnv.TEST_MIGRATIONS;
   await applyD1Migrations(db, migrations.slice(0,5));
   const u = await activeUser(await testKeys());
   const schema = async () => (await db.prepare('SELECT name,sql FROM sqlite_master ORDER BY name').all()).results;
-  for (const index of [5,6]) {
+  for (const index of [5,6,7]) {
     const before = await schema();
     const m = migrations[index]!;
     const failure = { ...m, queries: [...m.queries, 'CREATE TABLE users (x TEXT)'] };

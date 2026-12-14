@@ -1,14 +1,43 @@
+import * as oauth from 'oauth4webapi';
 import { safeReturnTo } from '../domain/safe-redirect';
 import { OAUTH_TRANSACTION_TTL_MS, validateDiscordUser, validateGoogleClaims, type OAuthIntent, type OAuthProvider, type OAuthTransaction, type ProviderIdentity } from '../domain/oauth';
 import { base64urlEncode, randomToken, sha256Hex } from './identity-crypto';
 
-// R5 provider abstraction (Phase 4D). Only mock adapters exist: no client registration, secret,
-// discovery, JWKS fetch or network call. Real adapters arrive in 4E on oauth4webapi after its
-// separately authorized installation; this file never verifies JWT signatures itself.
+// R5 provider abstraction. Phase 4D added the pure transaction and claim checks with a claim-only
+// mock. Phase 4E adds the authorization code exchange on the approved oauth4webapi 3.8.9: static,
+// trusted provider metadata (no discovery), exact redirect URI, S256 PKCE, RFC 9207 issuer check,
+// ID token claim validation by the library plus an explicit JWS signature check against the
+// provider JWKS (RS256 only). This file never parses or verifies a JWT itself.
+// The transport is typed 'mock': only a local, deterministic authorization server can be wired in
+// Phase 4E. A live transport, client registration and secrets need separate owner approval.
 
+/**
+ * Trusted, pinned authorization server metadata. Values from the official Google discovery
+ * document and Discord OAuth2 documentation (verified 14 December 2026, PHASE4E_OAUTH_SECURITY_REPORT).
+ * Both providers state that every authorization response carries `iss` (RFC 9207).
+ */
+export const PROVIDER_METADATA: Readonly<Record<OAuthProvider, oauth.AuthorizationServer>> = Object.freeze({
+  google: Object.freeze({
+    issuer: 'https://accounts.google.com',
+    authorization_endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token_endpoint: 'https://oauth2.googleapis.com/token',
+    jwks_uri: 'https://www.googleapis.com/oauth2/v3/certs',
+    id_token_signing_alg_values_supported: ['RS256'],
+    code_challenge_methods_supported: ['S256'],
+    authorization_response_iss_parameter_supported: true,
+  }),
+  discord: Object.freeze({
+    issuer: 'https://discord.com',
+    authorization_endpoint: 'https://discord.com/oauth2/authorize',
+    token_endpoint: 'https://discord.com/api/oauth2/token',
+    code_challenge_methods_supported: ['S256'],
+    authorization_response_iss_parameter_supported: true,
+  }),
+});
+export const DISCORD_ME = 'https://discord.com/api/v10/users/@me';
 const AUTHORIZE: Readonly<Record<OAuthProvider, string>> = {
-  google: 'https://accounts.google.com/o/oauth2/v2/auth',
-  discord: 'https://discord.com/oauth2/authorize',
+  google: PROVIDER_METADATA.google.authorization_endpoint!,
+  discord: PROVIDER_METADATA.discord.authorization_endpoint!,
 };
 const SCOPES: Readonly<Record<OAuthProvider, string>> = { google: 'openid email', discord: 'identify email' };
 
@@ -100,4 +129,107 @@ export function createMockProvider(
       return validateDiscordUser(answer);
     },
   };
+}
+
+/** Fetch used by oauth4webapi. Phase 4E can only construct the local mock authorization server. */
+export interface ProviderTransport {
+  readonly kind: 'mock';
+  fetch(url: string, init: oauth.CustomFetchOptions<string, unknown>): Promise<Response>;
+}
+
+export interface ProviderClient {
+  clientId: string;
+  /** Synthetic in tests. A real value would come from an isolated Worker secret (not wired). */
+  clientSecret: string;
+  redirectUri: string;
+}
+
+export type ExchangeFailure =
+  | 'cancelled' | 'invalid_response' | 'exchange_failed' | 'invalid_id_token' | 'signature' | 'profile_failed' | 'claims';
+export type ExchangeResult = { ok: true; identity: ProviderIdentity } | { ok: false; reason: ExchangeFailure };
+
+const EXCHANGE_TIMEOUT_MS = 5_000;
+const DISCORD_SCOPES = ['identify', 'email'];
+
+/**
+ * Exchanges the authorization code of an already claimed transaction and returns the validated
+ * provider identity. Provider tokens never leave this function (authentication only: they are
+ * discarded, never stored, logged or returned). Every failure is a bounded reason slug.
+ */
+export async function exchangeAuthorizationCode(input: {
+  provider: OAuthProvider;
+  client: ProviderClient;
+  transport: ProviderTransport;
+  callback: URLSearchParams;
+  state: string;
+  codeVerifier: string;
+  /** Required for Google (OIDC); null for Discord. */
+  nonce: string | null;
+  now: number;
+}): Promise<ExchangeResult> {
+  if (input.transport.kind !== 'mock') return { ok: false, reason: 'exchange_failed' };
+  // A fresh metadata object per exchange: the library caches JWKS per object, so keys are always
+  // the provider's current set and nothing is shared across runtimes.
+  const as: oauth.AuthorizationServer = { ...PROVIDER_METADATA[input.provider] };
+  const client: oauth.Client = {
+    client_id: input.client.clientId,
+    id_token_signed_response_alg: 'RS256',
+    // Align the library's clock with the runtime clock (whole seconds).
+    [oauth.clockSkew]: Math.floor(input.now / 1000) - Math.floor(Date.now() / 1000),
+    [oauth.clockTolerance]: 30,
+  };
+  const options = { [oauth.customFetch]: input.transport.fetch.bind(input.transport), signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MS) };
+  let params: URLSearchParams;
+  try {
+    params = oauth.validateAuthResponse(as, client, input.callback, input.state);
+  } catch (error) {
+    return { ok: false, reason: error instanceof oauth.AuthorizationResponseError ? 'cancelled' : 'invalid_response' };
+  }
+  let response: Response;
+  try {
+    response = await oauth.authorizationCodeGrantRequest(as, client, oauth.ClientSecretBasic(input.client.clientSecret), params,
+      input.client.redirectUri, input.codeVerifier, options);
+  } catch {
+    return { ok: false, reason: 'exchange_failed' };
+  }
+  if (input.provider === 'google') {
+    if (!input.nonce) return { ok: false, reason: 'invalid_id_token' };
+    let tokens: oauth.TokenEndpointResponse;
+    try {
+      tokens = await oauth.processAuthorizationCodeResponse(as, client, response, { expectedNonce: input.nonce, requireIdToken: true });
+    } catch (error) {
+      return { ok: false, reason: error instanceof oauth.ResponseBodyError ? 'exchange_failed' : 'invalid_id_token' };
+    }
+    try {
+      // Explicit JWS check against the provider JWKS. Nothing below runs before it passes.
+      await oauth.validateApplicationLevelSignature(as, response, options);
+    } catch {
+      return { ok: false, reason: 'signature' };
+    }
+    const claims = oauth.getValidatedIdTokenClaims(tokens);
+    // Defense in depth with the runtime clock: issuer, audience, azp, times, nonce and subject.
+    const checked = validateGoogleClaims(claims, { clientId: input.client.clientId, nonce: input.nonce, now: input.now });
+    return checked.ok ? checked : { ok: false, reason: 'claims' };
+  }
+  let accessToken: string;
+  try {
+    const tokens = await oauth.processAuthorizationCodeResponse(as, client, response);
+    const granted = typeof tokens.scope === 'string' ? tokens.scope.split(' ') : [];
+    if (tokens.token_type !== 'bearer' || !DISCORD_SCOPES.every((s) => granted.includes(s))) return { ok: false, reason: 'exchange_failed' };
+    accessToken = tokens.access_token;
+  } catch {
+    return { ok: false, reason: 'exchange_failed' };
+  }
+  let user: unknown;
+  try {
+    const me = await oauth.protectedResourceRequest(accessToken, 'GET', new URL(DISCORD_ME), new Headers({ accept: 'application/json' }), null, options);
+    if (me.status !== 200 || !/^application\/json\b/i.test(me.headers.get('content-type') ?? '')) return { ok: false, reason: 'profile_failed' };
+    const text = await me.text();
+    if (text.length > 16_384) return { ok: false, reason: 'profile_failed' };
+    user = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: 'profile_failed' };
+  }
+  const checked = validateDiscordUser(user);
+  return checked.ok ? checked : { ok: false, reason: 'claims' };
 }

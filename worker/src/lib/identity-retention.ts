@@ -13,6 +13,9 @@ export interface PurgeCounts {
   operations: number;
   securityEvents: number;
   rateLimits: number;
+  oauthTransactions: number;
+  oauthOperations: number;
+  proofRequests: number;
 }
 
 export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, limit = 500): Promise<PurgeCounts> {
@@ -22,6 +25,7 @@ export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, lim
   const spent = iso(t - RETENTION.spentTokenDays * DAY);
   const ops = iso(t - RETENTION.operationsDays * DAY);
   const events = iso(t - RETENTION.securityEventsDays * DAY);
+  const oauthDone = iso(t - RETENTION.oauthTransactionHours * 3_600_000);
   // Skip linked sessions to prevent unbounded cascades. Ledger ages are minimums.
   const results = await db.batch([
     db
@@ -53,7 +57,28 @@ export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, lim
            (SELECT bucket, window_start FROM rate_limit_counters WHERE expires_at <= ? LIMIT ?)`,
       )
       .bind(iso(t), limit),
+    // Phase 4E: unclaimed round trips leave at expiry (their sealed secrets with them); finished,
+    // failed or abandoned ones after the reconciliation window; a pending signup only after its
+    // pending window. No provider token or raw state was ever stored.
+    db
+      .prepare(
+        `DELETE FROM oauth_transactions WHERE id IN (SELECT id FROM oauth_transactions
+           WHERE (claimed_at IS NULL AND expires_at <= ?)
+              OR (expires_at < ? AND (outcome IS NULL OR outcome <> 'pending_signup'))
+              OR (outcome = 'pending_signup' AND pending_expires_at < ?) LIMIT ?)`,
+      )
+      .bind(iso(t), oauthDone, oauthDone, limit),
+    db
+      .prepare(
+        `DELETE FROM oauth_operations WHERE id IN (SELECT o.id FROM oauth_operations o WHERE o.created_at < ?
+           AND NOT EXISTS (SELECT 1 FROM oauth_transactions WHERE completed_op = o.id OR adopted_op = o.id) LIMIT ?)`,
+      )
+      .bind(oauthDone, limit),
+    // Phase 4E review C2: request digests are useless after their proof window ends.
+    db.prepare('DELETE FROM proof_requests WHERE id IN (SELECT id FROM proof_requests WHERE expires_at <= ? LIMIT ?)').bind(iso(t), limit),
   ]);
   const n = (i: number) => results[i]?.meta.changes ?? 0;
-  return { sessions: n(0), authTokens: n(1), operations: n(2), securityEvents: n(3), rateLimits: n(4) };
+  return {
+    sessions: n(0), authTokens: n(1), operations: n(2), securityEvents: n(3), rateLimits: n(4), oauthTransactions: n(5), oauthOperations: n(6), proofRequests: n(7),
+  };
 }

@@ -1,8 +1,10 @@
+import type { OAuthProvider } from '../domain/oauth';
 import type { IdentityKeys } from '../lib/identity-crypto';
 import type { MailSender } from '../lib/mailer';
+import type { ProviderTransport } from '../lib/oauth-provider';
 import type { TurnstileVerifier } from '../lib/turnstile';
 
-// Phase 4D identity runtime. Nothing in the deployed Worker constructs one: worker/src/index.ts
+// Phase 4D/4E identity runtime. Nothing in the deployed Worker constructs one: worker/src/index.ts
 // calls createApp() without identity, so every /api/v2/auth/* path answers 404 there. Tests mount
 // the router with a synthetic runtime. Activation needs a reviewed SESSION_SECRET binding,
 // approved OD-15 limits, real transports and explicit owner approval (see PHASE4E_READINESS_REPORT).
@@ -27,6 +29,28 @@ export interface AuthLimits {
   mail: readonly LimitRule[];
   /** Per account for authenticated writes. Answers 429. */
   account: LimitRule;
+  /**
+   * Phase 4E distinct mail scopes. `mail` above is the combined budget (global_cost 'all').
+   * Routine sends also charge `routineMail` (global_cost 'routine'); recovery rebinds charge
+   * `recovery.target` per address and `recovery.global` (global_cost 'recovery') instead, so
+   * routine traffic can never borrow the recovery reserve. Missing recovery rules disable rebind.
+   */
+  routineMail?: readonly LimitRule[];
+  recovery?: { target: readonly LimitRule[]; global: readonly LimitRule[] };
+  /** OAuth start and callback: per network, global per minute and global per day. Missing = 503. */
+  oauth?: { start: OAuthLimits; callback: OAuthLimits };
+}
+
+export interface OAuthLimits {
+  source: LimitRule;
+  action: LimitRule;
+  daily: LimitRule;
+}
+
+/** Phase 4E local OAuth wiring. Only the mock transport type exists. */
+export interface OAuthRuntime {
+  transport: ProviderTransport;
+  clients: Partial<Record<OAuthProvider, { clientId: string; clientSecret: string }>>;
 }
 
 export interface IdentityRuntime {
@@ -36,13 +60,20 @@ export interface IdentityRuntime {
   origin: string;
   db: D1Database;
   keys: IdentityKeys;
-  /** Disabled unless a test turns them on. There is no Google, Discord or password switch. */
-  features: { signup: boolean; magicLink: boolean };
+  /**
+   * Disabled unless a test turns them on. There is no password switch. Google and Discord need
+   * their flag, a client and the OAuth limits; linking additionally needs `oauthLink`.
+   */
+  features: { signup: boolean; magicLink: boolean; google: boolean; discord: boolean; oauthLink: boolean };
+  oauth?: OAuthRuntime;
   turnstile: TurnstileVerifier;
   mailer: MailSender;
   limits: AuthLimits;
-  /** Proof lifetimes (proposed values need review). */
-  proofs: { signupTtlMs: number; loginTtlMs: number };
+  /**
+   * Proof lifetimes (proposed values need review). `resendMinMs`: a same-browser replacement of a
+   * live proof is refused before this age (OD-15 proposes 60 s; absent means no minimum).
+   */
+  proofs: { signupTtlMs: number; loginTtlMs: number; resendMinMs?: number };
   clock: () => Date;
   /**
    * Schedules mail-issuing work that the neutral response never waits for (equal response timing,

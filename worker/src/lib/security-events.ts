@@ -6,16 +6,24 @@ import { iso, type PrimaryMethod } from '../domain/identity-policy';
 export const SECURITY_EVENTS = [
   'session.issued', 'session.rotated', 'session.revoked', 'auth_token.issued', 'auth_token.consumed',
   'auth_token.rejected', 'user.activated', 'user.status_changed', 'rate_limit.blocked', 'csrf.rejected',
-  'consent.recorded',
+  'consent.recorded', 'oauth.started', 'oauth.signed_in', 'oauth.linked', 'oauth.signup_pending', 'oauth.rejected',
+  'oauth.failed', 'oauth.identity_adopted', 'auth_token.rebound',
 ] as const;
 export type SecurityEventName = (typeof SECURITY_EVENTS)[number];
 
 const VALUES: Readonly<Record<string, readonly string[]>> = {
-  reason: ['expired', 'revoked', 'limited', 'invalid', 'unavailable', 'logout', 'rotated', 'logout_all'],
+  reason: ['expired', 'revoked', 'limited', 'invalid', 'unavailable', 'logout', 'rotated', 'logout_all',
+    // Phase 4E OAuth outcomes (bounded slugs, never provider text).
+    'cancelled', 'exchange_failed', 'invalid_id_token', 'signature', 'profile_failed', 'unsealed', 'identity_in_use',
+    'already_linked', 'account_exists', 'account_unavailable', 'signup_disabled', 'stale_proof', 'cross_browser'],
+  provider: ['google', 'discord'],
+  intent: ['login', 'link'],
   purpose: ['signup', 'login', 'reauth', 'email_change', 'email_verify'],
   state: ['onboarding', 'active', 'enrollment', 'mfa_pending', 'recovery'],
   kind: ['customer', 'staff'],
   dimension: ['source', 'account', 'email_target', 'action', 'global_cost'],
+  // Phase 4E review C3: provider adoption records that the claimant selected it explicitly.
+  selection: ['explicit'],
 };
 const ID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 

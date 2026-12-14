@@ -46,6 +46,8 @@ export const RETENTION = {
   endedSessionsDays: 30,
   spentTokenDays: 7,
   operationsDays: 7,
+  /** Phase 4E: finished or abandoned OAuth round trips (minimal retention, reconciliation only). */
+  oauthTransactionHours: 24,
 } as const;
 
 export function sessionLimits(kind: SessionKind, state: SessionState): { idleMs: number; absoluteMs: number } {

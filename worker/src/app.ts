@@ -37,6 +37,17 @@ const EXPECTED_ERRORS = new Set<string>(['legacy_api_unavailable', 'catalogue_un
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
 /** Identity responses (success, error, disabled or not found alike). */
 const isAuthPath = (path: string) => path === '/api/v2/auth' || path.startsWith('/api/v2/auth/');
+/** Phase 4E OAuth redirect endpoints (registered only by tests; 404 pages in the shipping Worker). */
+const isOAuthCallbackPath = (path: string) => /^\/auth\/(?:google|discord)\/callback\/?$/.test(path);
+
+/** R7: never cached or framed, no referrer, no active content. Set last so nothing overrides. */
+function applyAuthHardening(h: Headers): void {
+  h.set('Cache-Control', 'no-store');
+  h.set('Pragma', 'no-cache');
+  h.set('Referrer-Policy', 'no-referrer');
+  h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  h.set('Cross-Origin-Resource-Policy', 'same-origin');
+}
 
 /** Headers on every API response (static assets get theirs from _headers). */
 function applyApiHeaders(res: Response, path = ''): void {
@@ -46,14 +57,7 @@ function applyApiHeaders(res: Response, path = ''): void {
   h.set('X-Frame-Options', 'DENY');
   h.set('X-Robots-Tag', 'noindex');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
-  if (isAuthPath(path)) {
-    // R7: never cached or framed, no referrer, no active content. Set last so nothing overrides.
-    h.set('Cache-Control', 'no-store');
-    h.set('Pragma', 'no-cache');
-    h.set('Referrer-Policy', 'no-referrer');
-    h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-    h.set('Cross-Origin-Resource-Policy', 'same-origin');
-  }
+  if (isAuthPath(path)) applyAuthHardening(h);
 }
 
 /**
@@ -106,7 +110,10 @@ export function createApp(options: CreateAppOptions = {}): App {
     await next();
 
     if (isApiPath(c.req.path)) applyApiHeaders(c.res, c.req.path);
-    else applyPageHeaders(c.res, config.environment === 'production');
+    else {
+      applyPageHeaders(c.res, config.environment === 'production');
+      if (isOAuthCallbackPath(c.req.path)) applyAuthHardening(c.res.headers);
+    }
     c.res.headers.set('X-Request-Id', requestId);
     const status = c.res.status;
     const errorType = c.get('errorType');

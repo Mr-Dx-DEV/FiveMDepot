@@ -6,14 +6,17 @@ import { normalizeDisplayName } from '../domain/display-name';
 import { SESSION_POLICY } from '../domain/identity-policy';
 import { normalizeEmail } from '../domain/email-address';
 import { safeReturnTo } from '../domain/safe-redirect';
-import { newOperation } from '../lib/atomic-guard';
-import { authTokenDigest, consumeAuthToken, issueAuthToken } from '../lib/auth-token-store';
+import { classifyDbError, newOperation } from '../lib/atomic-guard';
+import { authTokenDigest, consumeAuthToken, issueAuthToken, proofRequestStatement, rebindAuthToken } from '../lib/auth-token-store';
+import { startTransaction } from '../lib/oauth-provider';
+import { adoptPendingStatements, findPendingSignup, newTransactionStatements } from '../lib/oauth-store';
+import type { OAuthProvider } from '../domain/oauth';
 import { consentRecordStatements, currentConsentVersions } from '../lib/consent-store';
 import { checkRequestOrigin, createCsrfToken, CSRF_HEADER, CSRF_MESSAGE, isExactOrigin, verifyCsrfToken } from '../lib/csrf';
 import { ApiError, MESSAGES } from '../lib/errors';
 import { randomToken, sha256Hex, tokenDigest } from '../lib/identity-crypto';
 import type { Logger } from '../lib/logger';
-import { proofLink } from '../lib/mailer';
+import { deliver, proofLink } from '../lib/mailer';
 import { reservationStatements, reserve, sourceSubject, type RateDimension, type Reservation } from '../lib/rate-limit';
 import { securityEventStatement } from '../lib/security-events';
 import { BINDING_COOKIE, clearIdentityCookie, readIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
@@ -23,7 +26,7 @@ import {
 import { verifyTurnstile } from '../lib/turnstile';
 import { activateUserStatements, createUserFromClaimedSignupStatement } from '../lib/user-store';
 import { validJson } from '../lib/validation';
-import type { IdentityRuntime, IdentityRuntimeFactory, LimitRule } from './runtime';
+import type { IdentityRuntime, IdentityRuntimeFactory, LimitRule, OAuthLimits } from './runtime';
 
 // Phase 4D authentication API (local, synthetic, disabled by default). AUTH_API_DESIGN §2-4 as
 // amended by the R1-R11 corrections: passwordless only, signup intent carries no profile or
@@ -63,10 +66,49 @@ const unauthenticated = () => new ApiError(401, 'unauthenticated', 'Please sign 
 const forbidden = () => new ApiError(403, 'forbidden', 'This action is not available for your session.');
 const csrfFailed = () => new ApiError(419, 'csrf_failed', CSRF_MESSAGE);
 const turnstileFailed = () => new ApiError(403, 'turnstile_failed', 'The security check failed. Please try again.');
+const reauthRequired = () => new ApiError(403, 'reauthentication_required', 'Please sign in again to continue.');
 const consentOutdated = () => new ApiError(409, 'consent_outdated', 'The Terms or Privacy Policy changed. Review the current versions and try again.');
 
 const mailRequest = z.strictObject({ email: z.string().max(320), turnstileToken: z.string().min(1).max(2048) });
-const tokenRequest = z.strictObject({ token: z.string().max(256) });
+const oauthStartRequest = z.strictObject({ returnTo: z.string().max(512).optional() });
+const rebindRequest = z.strictObject({
+  token: z.string().max(256), purpose: z.enum(['signup', 'login']), email: z.string().max(320), turnstileToken: z.string().min(1).max(2048),
+});
+
+/** Fresh local authentication required before linking (API design: "Recent", 10 minutes). */
+const RECENT_PROOF_MS = 10 * 60_000;
+export const OAUTH_PROVIDERS: readonly OAuthProvider[] = ['google', 'discord'];
+
+// Provider sign-in records the local exchange time, not a verified reauthentication time.
+// A rotated mailbox session retains the original proof time.
+export function hasRecentLinkProof(session: SessionContext | null, now: Date): boolean {
+  if (session?.method !== 'email_link') return false;
+  const age = now.getTime() - Date.parse(session.proofAt);
+  return age >= 0 && age <= RECENT_PROOF_MS;
+}
+
+/** Enabled only with its flag, a configured client, a mock transport and explicit OAuth limits. */
+export function oauthProviderEnabled(rt: IdentityRuntime, provider: OAuthProvider): boolean {
+  return rt.features[provider] === true && !!rt.oauth?.clients[provider]?.clientId && !!rt.oauth.clients[provider]?.clientSecret
+    && rt.oauth.transport.kind === 'mock' && !!rt.limits.oauth;
+}
+
+/** Shared isolation gate for every identity entry point (JSON API and OAuth callback). */
+export function resolveRuntime(factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }): IdentityRuntime | null {
+  const rt = factory(env);
+  if (!rt || rt.environment !== 'development' || config.environment !== 'development' || !isExactOrigin(rt.origin) || rt.origin !== config.siteOrigin) return null;
+  if (rt.origin !== 'http://localhost:8787' || rt.mailer.transport !== 'capture' || rt.turnstile.transport !== 'mock') return null;
+  if (rt.oauth && rt.oauth.transport.kind !== 'mock') return null;
+  return rt;
+}
+
+export const oauthReservations = (source: string, limits: OAuthLimits): Reservation[] => [
+  rule('source', source, limits.source),
+  rule('action', 'all', limits.action),
+  rule('action', 'daily', limits.daily),
+];
+/** C3: adoption of a pending provider identity requires the claimant's explicit selection. */
+const verifyRequest = z.strictObject({ token: z.string().max(256), adoptProvider: z.enum(['google', 'discord']).optional() });
 const consumeRequest = z.strictObject({ token: z.string().max(256), returnTo: z.string().max(512).optional() });
 const onboardingRequest = z.strictObject({
   displayName: z.string().max(200),
@@ -110,7 +152,7 @@ const publicAttempt = (c: AuthContext): Reservation[] => [
  * Admission for a mail-producing request: source and action limits (429), Managed-Turnstile-shaped
  * verification and challenge replay protection. Silent caps commit with issuance later.
  */
-async function admitMailRequest(c: AuthContext, action: 'register' | 'magic_link', token: string): Promise<void> {
+async function admitMailRequest(c: AuthContext, action: 'register' | 'magic_link' | 'recovery', token: string): Promise<void> {
   const { rt, auth } = c.var;
   if (!rt.limits.emailTarget.length || !rt.limits.mail.length) throw unavailable();
   await limit(c, 'auth.' + action, publicAttempt(c));
@@ -133,12 +175,28 @@ async function admitMailRequest(c: AuthContext, action: 'register' | 'magic_link
   }
 }
 
+/**
+ * C2: remember that this browser asked for a proof for this address, before any eligibility check
+ * (so the record reveals nothing about accounts). Only a keyed digest is stored. Best effort: a
+ * failed record only disables later recovery for this request.
+ */
+async function recordRequest(rt: IdentityRuntime, log: Logger, purpose: 'signup' | 'login', email: string, bindingHash: string, now: Date) {
+  try {
+    const ttlMs = purpose === 'signup' ? rt.proofs.signupTtlMs : rt.proofs.loginTtlMs;
+    const statement = await proofRequestStatement(rt.db, rt.keys.authToken, { purpose, email, bindingHash, ttlMs }, now);
+    if (statement) await statement.run();
+  } catch {
+    log.warn('auth.request_unrecorded', { purpose });
+  }
+}
+
 // Charge the shared mail budget only if the proof and its issue event commit.
 // Collisions and ineligible recipients cannot drain another claimant's mail quota.
 async function mailWrites(rt: IdentityRuntime, email: string, now: Date, userId: string | null) {
   const reservations = [
     ...rt.limits.emailTarget.map((l) => rule('email_target', email, l)),
     ...rt.limits.mail.map((l) => rule('global_cost', 'all', l)),
+    ...(rt.limits.routineMail ?? []).map((l) => rule('global_cost', 'routine', l)),
   ];
   return [
     ...await reservationStatements(rt.db, rt.keys.rateLimit, { environment: rt.environment, action: 'auth.mail', reservations }, now),
@@ -156,22 +214,24 @@ function defer(rt: IdentityRuntime, log: Logger, task: string, work: () => Promi
 async function signupIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
   // Eligibility only. Migration 0007 releases abandoned rows upon proof, never on request.
   if (!email.endsWith('@example.invalid') || rt.clock().getTime() >= now.getTime() + rt.proofs.signupTtlMs) return;
+  await recordRequest(rt, log, 'signup', email, bindingHash, now);
   const at = now.toISOString();
   if (await rt.db.prepare(`SELECT 1 AS n FROM users u WHERE u.email = ? AND (
     u.status <> 'onboarding' OR EXISTS (SELECT 1 FROM oauth_identities WHERE user_id = u.id)
     OR (u.onboarding_expires_at > ? AND EXISTS (SELECT 1 FROM sessions WHERE user_id = u.id
       AND revoked_at IS NULL AND idle_expires_at > ? AND absolute_expires_at > ?)))`).bind(email, at, at, at).first('n')) return;
   const issued = await issueAuthToken(rt.db, rt.keys.authToken, {
-    purpose: 'signup', targetEmail: email, bindingHash, ttlMs: rt.proofs.signupTtlMs,
+    purpose: 'signup', targetEmail: email, bindingHash, ttlMs: rt.proofs.signupTtlMs, minReplaceMs: rt.proofs.resendMinMs,
     requiredWrites: await mailWrites(rt, email, now, null),
   }, now);
   if (!issued.ok) return;
-  const outcome = await rt.mailer.send({ to: email, template: 'signup-verify', link: proofLink(rt.origin, 'signup-verify', issued.token), idempotencyKey: issued.tokenId });
+  const outcome = await deliver(rt.mailer, { to: email, template: 'signup-verify', link: proofLink(rt.origin, 'signup-verify', issued.token), idempotencyKey: issued.tokenId });
   log.info('auth.mail', { template: 'signup-verify', outcome });
 }
 
 async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
   if (!email.endsWith('@example.invalid') || rt.clock().getTime() >= now.getTime() + rt.proofs.loginTtlMs) return;
+  await recordRequest(rt, log, 'login', email, bindingHash, now);
   const user = await rt.db
     .prepare("SELECT id, security_version AS securityVersion FROM users WHERE email = ? AND status = 'active' AND email_verified_at IS NOT NULL AND updated_at < ?")
     .bind(email, now.toISOString())
@@ -179,11 +239,53 @@ async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bind
   if (!user) return;
   const issued = await issueAuthToken(rt.db, rt.keys.authToken, {
     purpose: 'login', userId: user.id, securityVersion: user.securityVersion, bindingHash, ttlMs: rt.proofs.loginTtlMs,
-    requiredWrites: await mailWrites(rt, email, now, user.id),
+    minReplaceMs: rt.proofs.resendMinMs, requiredWrites: await mailWrites(rt, email, now, user.id),
   }, now);
   if (!issued.ok) return;
-  const outcome = await rt.mailer.send({ to: email, template: 'magic-link', link: proofLink(rt.origin, 'magic-link', issued.token), idempotencyKey: issued.tokenId });
+  const outcome = await deliver(rt.mailer, { to: email, template: 'magic-link', link: proofLink(rt.origin, 'magic-link', issued.token), idempotencyKey: issued.tokenId });
   log.info('auth.mail', { template: 'magic-link', outcome });
+}
+
+/**
+ * Bounded claimant recovery (deferred after the neutral 202). Consumes a live proof that another
+ * browser requested and mails a fresh one, bound to this browser, to the same mailbox. Charged to
+ * the recovery reserve only. Invalid, same-browser, expired or spent proofs do nothing, and so does
+ * a presenter that did not enter this address and request a proof for it from this browser (C2).
+ */
+async function rebindIntent(rt: IdentityRuntime, log: Logger, purpose: 'signup' | 'login', token: string, claimed: string, bindingHash: string) {
+  const recovery = rt.limits.recovery;
+  if (!recovery) return;
+  const digest = await authTokenDigest(rt.keys.authToken, purpose, token);
+  if (!digest) return;
+  const row = await rt.db
+    .prepare('SELECT t.user_id AS userId, t.target_email AS targetEmail, u.email AS userEmail FROM auth_tokens t LEFT JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.purpose = ?')
+    .bind(digest, purpose)
+    .first<{ userId: string | null; targetEmail: string | null; userEmail: string | null }>();
+  const email = purpose === 'signup' ? row?.targetEmail : row?.userEmail;
+  if (!row || !email || !email.endsWith('@example.invalid') || email !== claimed) return;
+  const now = rt.clock();
+  const reservations = [
+    ...recovery.target.map((l) => rule('email_target', email, l)),
+    ...rt.limits.mail.map((l) => rule('global_cost', 'all', l)),
+    ...recovery.global.map((l) => rule('global_cost', 'recovery', l)),
+  ];
+  const result = await rebindAuthToken(rt.db, rt.keys.authToken, {
+    purpose, token, bindingHash, email, ttlMs: purpose === 'signup' ? rt.proofs.signupTtlMs : rt.proofs.loginTtlMs,
+    requiredWrites: async (op) => [
+      ...await reservationStatements(rt.db, rt.keys.rateLimit, { environment: rt.environment, action: 'auth.recovery_mail', reservations }, now),
+      securityEventStatement(rt.db, {
+        event: 'auth_token.rebound', outcome: 'success', userId: row.userId, method: 'email_link', operationId: op.id,
+        details: { purpose, reason: 'cross_browser' },
+      }, now, op.id),
+    ],
+  }, now);
+  if (!result.ok) {
+    log.info('auth.rebind_rejected', { purpose, reason: result.reason === 'unavailable' ? 'unavailable' : 'invalid' });
+    return;
+  }
+  const template = purpose === 'signup' ? 'signup-verify' : 'magic-link';
+  const outcome = await deliver(rt.mailer, { to: email, template, link: proofLink(rt.origin, template, result.token), idempotencyKey: result.tokenId });
+  log.info('auth.mail', { template, outcome, recovery: true });
 }
 
 interface UserRow {
@@ -194,7 +296,10 @@ interface UserRow {
 
 /** Minimal server state: no account existence, ids, addresses or tokens. */
 async function sessionView(rt: IdentityRuntime, session: SessionContext | null, csrf: string, now: Date) {
-  const methods = { signup: rt.features.signup, magicLink: rt.features.magicLink, google: false, discord: false, password: false, passkey: false };
+  const methods = {
+    signup: rt.features.signup, magicLink: rt.features.magicLink, google: oauthProviderEnabled(rt, 'google'),
+    discord: oauthProviderEnabled(rt, 'discord'), password: false, passkey: false,
+  };
   if (!session) return { state: 'anonymous', user: null, session: null, onboarding: null, allowedActions: ['session.read'], methods, csrf };
   const user = await rt.db
     .prepare('SELECT display_name AS displayName, email_verified_at AS emailVerifiedAt, onboarding_expires_at AS onboardingExpiresAt FROM users WHERE id = ?')
@@ -202,12 +307,13 @@ async function sessionView(rt: IdentityRuntime, session: SessionContext | null, 
     .first<UserRow>();
   if (!user) throw unavailable();
   const context = { kind: session.kind, state: session.state };
+  const canLink = rt.features.oauthLink && (methods.google || methods.discord) && hasRecentLinkProof(session, now);
   return {
     state: session.state,
     user: { displayName: user.displayName, emailVerified: user.emailVerifiedAt !== null },
     session: { kind: session.kind, method: session.method, idleExpiresAt: session.idleExpiresAt, absoluteExpiresAt: session.absoluteExpiresAt },
     onboarding: session.state === 'onboarding' ? { expiresAt: user.onboardingExpiresAt, documents: await currentConsentVersions(rt.db, now) } : null,
-    allowedActions: ALL_ACTIONS.filter((a) => isActionAllowed(context, a)),
+    allowedActions: ALL_ACTIONS.filter((a) => isActionAllowed(context, a) && (a !== 'customer.link_identity' || canLink)),
     methods,
     csrf,
   };
@@ -270,12 +376,8 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
 
   // Environment isolation: only a development runtime whose origin equals SITE_ORIGIN, else 404.
   r.use('*', async (c, next) => {
-    const config = c.var.config;
-    const rt = factory(c.env);
-    if (!rt || rt.environment !== 'development' || config.environment !== 'development' || !isExactOrigin(rt.origin) || rt.origin !== config.siteOrigin) {
-      throw notFound();
-    }
-    if (rt.origin !== 'http://localhost:8787' || rt.mailer.transport !== 'capture' || rt.turnstile.transport !== 'mock') throw notFound();
+    const rt = resolveRuntime(factory, c.env, c.var.config);
+    if (!rt) throw notFound();
     c.set('rt', rt);
     await next();
   });
@@ -359,24 +461,34 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
   });
 
   // Mailbox proof, same browser, deliberate POST: verified onboarding account + restricted session.
-  r.post('/verify-email', feature('signup'), csrf('binding'), validJson(tokenRequest), async (c) => {
+  r.post('/verify-email', feature('signup'), csrf('binding'), validJson(verifyRequest), async (c) => {
     const { rt, auth } = c.var;
-    const { token } = c.req.valid('json');
+    const { token, adoptProvider } = c.req.valid('json');
     await limit(c, 'auth.verify', publicAttempt(c));
     const now = rt.clock();
     const userId = crypto.randomUUID();
+    // R1: a provider identity waiting in THIS browser is adopted only by this browser's own mailbox
+    // proof (never a rebound one, C1) and only when the claimant explicitly selected that provider
+    // in this request (C3). Otherwise verification continues email-only (adoptedProvider: null).
+    const proofHash = rt.oauth && adoptProvider ? await authTokenDigest(rt.keys.authToken, 'signup', token) : null;
+    const identity = auth.bindingHash && proofHash ? await findPendingSignup(rt.db, auth.bindingHash, proofHash, now) : null;
+    const adopt = identity && identity.provider === adoptProvider && oauthProviderEnabled(rt, identity.provider) ? identity : null;
     const pending = await newSessionStatement(rt.db, { userId, kind: 'customer', state: 'onboarding', method: 'email_link', securityVersion: 1, proofAt: now }, now);
     const result = await consumeAuthToken(rt.db, rt.keys.authToken, {
       purpose: 'signup', token, bindingHash: auth.bindingHash,
       effects: (op) => [
         createUserFromClaimedSignupStatement(rt.db, op, userId, now),
+        ...(adopt ? [
+          ...adoptPendingStatements(rt.db, { transactionId: adopt.id, userId, provider: adopt.provider, subject: adopt.subject }, now),
+          securityEventStatement(rt.db, { event: 'oauth.identity_adopted', outcome: 'success', userId, method: adopt.provider, operationId: op.id, details: { provider: adopt.provider, selection: 'explicit' } }, now, op.id),
+        ] : []),
         pending.statement,
         securityEventStatement(rt.db, { event: 'auth_token.consumed', outcome: 'success', userId, method: 'email_link', operationId: op.id, details: { purpose: 'signup' } }, now, op.id),
         securityEventStatement(rt.db, { event: 'session.issued', outcome: 'success', userId, method: 'email_link', operationId: op.id, details: { kind: 'customer', state: 'onboarding' } }, now, op.id),
       ],
     }, now);
     if (!result.ok) tokenFailure(c, 'signup', result.reason);
-    return granted(c, pending.token);
+    return granted(c, pending.token, { adoptedProvider: adopt?.provider ?? null });
   });
 
   // Login initiation (passwordless email link). Always 202, mail after the response.
@@ -450,6 +562,55 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
       throw unauthenticated();
     }
     return granted(c, rotated.token);
+  });
+
+  // Phase 4E: start an OAuth round trip. Exact Origin + binding CSRF POST, JSON answer with the
+  // authorization URL (the page navigates there). Nothing reaches a provider from the server here.
+  const oauthStart = async (c: AuthContext, intent: 'login' | 'link') => {
+    const { rt, auth } = c.var;
+    const provider = c.req.param('provider') as OAuthProvider | undefined;
+    if (!provider || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !oauthProviderEnabled(rt, provider)) throw notFound();
+    if (intent === 'link' && !rt.features.oauthLink) throw notFound();
+    const body = (c.req as unknown as { valid(target: 'json'): z.infer<typeof oauthStartRequest> }).valid('json');
+    await limit(c, 'auth.oauth_start', oauthReservations(sourceOf(c), rt.limits.oauth!.start));
+    if (!auth.bindingHash) throw csrfFailed();
+    const now = rt.clock();
+    const session = intent === 'link' ? auth.session! : null;
+    if (session && !hasRecentLinkProof(session, now)) throw reauthRequired();
+    const started = await startTransaction({
+      provider, intent, clientId: rt.oauth!.clients[provider]!.clientId, redirectUri: rt.origin + '/auth/' + provider + '/callback',
+      bindingHash: auth.bindingHash, sessionId: session?.sessionId ?? null, returnTo: body.returnTo ?? '/account', now: now.getTime(),
+    });
+    const { statements } = await newTransactionStatements(rt.db, rt.keys.oauthSeal, started.transaction,
+      { codeVerifier: started.codeVerifier, nonce: started.nonce }, session?.userId ?? null);
+    try {
+      const results = await rt.db.batch(statements);
+      if (results.at(-1)?.meta.changes !== 1) throw unavailable();
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      const { code } = classifyDbError(error);
+      c.var.log.warn('auth.oauth_start_rejected', { provider, intent, reason: code === 'oauth_transaction_invalid' ? 'stale_proof' : 'unavailable' });
+      if (intent === 'link' && code === 'oauth_transaction_invalid') throw reauthRequired();
+      throw unavailable();
+    }
+    c.var.log.info('auth.oauth_started', { provider, intent });
+    return c.json({ data: { authorizationUrl: started.authorizationUrl.toString() } }, 200);
+  };
+
+  r.post('/oauth/:provider/start', csrf('binding'), validJson(oauthStartRequest), (c) => oauthStart(c, 'login'));
+  r.post('/oauth/:provider/link', csrf('session'), requireAction('customer.link_identity'), validJson(oauthStartRequest), (c) => oauthStart(c, 'link'));
+
+  // Bounded claimant recovery: a proof requested by another browser, presented by the mailbox
+  // holder, becomes a fresh proof for this browser mailed to the same address. Neutral 202 after admission.
+  r.post('/proof/rebind', csrf('binding'), validJson(rebindRequest), async (c) => {
+    const { rt, auth, log } = c.var;
+    const body = c.req.valid('json');
+    if (!rt.features[body.purpose === 'signup' ? 'signup' : 'magicLink'] || !rt.limits.recovery?.target.length || !rt.limits.recovery.global.length) throw notFound();
+    const email = normalizeEmail(body.email);
+    if (!email) throw new ApiError(422, 'validation_failed', MESSAGES.validation, { email: 'Enter a valid email address' });
+    await admitMailRequest(c, 'recovery', body.turnstileToken);
+    defer(rt, log, 'rebind', () => rebindIntent(rt, log, body.purpose, body.token, email, auth.bindingHash!));
+    return c.json({ data: { status: 'check_email' } }, 202);
   });
 
   // Bodyless by default. Accept the legacy ignored userId hint only on logout-all.

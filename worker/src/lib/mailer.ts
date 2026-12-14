@@ -15,7 +15,30 @@ export interface MailMessage {
   idempotencyKey: string;
 }
 
-export type MailOutcome = 'sent' | 'duplicate' | 'rejected';
+/**
+ * 'unknown' (Phase 4E): the transport threw or timed out, so delivery cannot be known. Never
+ * retried automatically (a retry could duplicate mail and budget); the proof stays valid until
+ * expiry and the person may resend after the same-browser minimum, which supersedes it.
+ */
+export type MailOutcome = 'sent' | 'duplicate' | 'rejected' | 'unknown';
+export const MAIL_TIMEOUT_MS = 10_000;
+
+/** Bounded delivery attempt. Any throw or timeout is 'unknown'; nothing is logged but the slug. */
+export async function deliver(sender: MailSender, message: MailMessage): Promise<MailOutcome> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      sender.send(message),
+      new Promise<MailOutcome>((resolve) => {
+        timer = setTimeout(() => resolve('unknown'), MAIL_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return 'unknown';
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export interface MailSender {
   /** Type-level guard: only local capture can be constructed in Phase 4D. */

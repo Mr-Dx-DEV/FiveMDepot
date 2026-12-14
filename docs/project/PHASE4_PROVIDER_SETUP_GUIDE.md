@@ -2,6 +2,22 @@
 
 **Reference only.** No provider action is due now. Local 4B uses mocks only. The [browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) remains mandatory before Phase 4 hosted deployment and final security verification. Real applications, accounts, widgets, secrets, DNS, sender activation and hosted changes each require separate authorization. Never share private values, callback query strings or screenshots.
 
+## 0. Phase 4E status (14 December 2026)
+
+The code now expects exactly these values when a later phase separately authorizes them. Nothing has been created. Local tests use a mock authorization server, synthetic clients and generated keys.
+
+| Setting | Kind | Used by |
+|---|---|---|
+| GOOGLE_CLIENT_ID | Public configuration | `oauth.clients.google.clientId` |
+| GOOGLE_CLIENT_SECRET | Worker secret | `client_secret_basic` at the token endpoint |
+| DISCORD_CLIENT_ID | Public configuration | `oauth.clients.discord.clientId` |
+| DISCORD_CLIENT_SECRET | Worker secret | `client_secret_basic` at the token endpoint |
+| TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY | Public / secret | Actions `register`, `magic_link`, `recovery` |
+| EMAIL_PROVIDER, EMAIL_FROM / EMAIL_API_KEY | Public / secret | Resend development sender |
+| Identity root key | Worker secret | HKDF keys including `oauth-seal/v1` |
+
+Exact callbacks: `https://fivemdepot-preview.taneon88.workers.dev/auth/google/callback` and `/auth/discord/callback` on the preferred host, or the same paths on `https://auth-preview.fivemdepot.com`. Choose one host per environment (section 2). Before any live use, record decisions on the live-compatibility items in the [OAuth security report](PHASE4E_OAUTH_SECURITY_REPORT.md#live-compatibility-items) (Google bare issuer, Discord PKCE). A live transport, environment wiring, hosted limits and Access on every preview path and callback each need separate authorization. Never use the mock transport outside tests.
+
 ## 1. Local boundary and later secret handling
 
 After the gate, plan synthetic identities, mock OAuth, local mail capture without delivery and [Turnstile testing](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). No dashboards, keys or cost needed. All methods stay disabled by default.

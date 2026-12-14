@@ -2,6 +2,27 @@
 
 All eleven requirements remain open for hosted resolution. The [independent 4D matrix](PHASE4D_SECURITY_AUDIT.md) supersedes older status tables. R1-R2 are critical and R3-R8 high. Require dependent safeguards and negative tests before enabling any flow. The [original review](PHASE4_INDEPENDENT_REVIEW.md) preserves the rationale.
 
+## Phase 4E independent review amendment
+
+Review finding F1 (rebind login CSRF and identity adoption) is corrected locally by C1–C3 and migration 0009. See the [checkpoint](PHASE4E_CHECKPOINT.md#independent-review-and-corrections). This affects rows R1, R6 and R10. **No row is resolved.** Re-verification, hosted evidence and the 4J audit remain. **C4 is a mandatory 4I exit criterion:** every confirmation screen shows the masked target address, and any provider to be attached, before the POST, with attachment never preselected. Linking stays disabled until action-specific reauthentication (R5) is implemented and approved.
+
+## Phase 4E local amendment
+
+The [local correctness review](PHASE4E_CORRECTNESS_REVIEW.md), [remediation](PHASE4E_REMEDIATION_REPORT.md) and [final tests](PHASE4E_FINAL_TEST_REPORT.md) qualify the original implementation evidence below. **No row is resolved.** Independent audit, live providers, hosted D1 and browser evidence remain. R3 stays with 4H.
+
+| Row | 4E local evidence | Still open |
+|---|---|---|
+| R1 | Pending signup selection uses browser and proof creation time, with no selection on ambiguity. Onboarding and consent remain required | Explicit intent, lost onboarding session, independent review |
+| R2 | Compare-and-set claim and guarded completion with `oauth_operations` | Identity insert provenance, hosted D1 behavior, audit |
+| R4 | OAuth signs in only active, verified owners at the current security version; linking needs `customer.link_identity` and fresh proof | Staff, MFA, passkeys (4H) |
+| R5 | Mock providers and recent mailbox proof restriction. OAuth session age alone cannot authorize linking | Action-specific reauthentication, live providers, unlink and last-method protection |
+| R6 | Rebind is POST-only, digest-only and single use; scanner GET never consumes | Frontend landing, real mail |
+| R7 | Start: exact Origin and CSRF. Callback: bound protocol state; `no-store`, `no-referrer` and CSP on callback pages | Hosted headers |
+| R8 | Local routine mail trial leaves one of five minute slots for recovery. Separate daily and monthly reserves remain | Owner review of minute allocation, edge admission, alerts, hosted limits |
+| R9 | OAuth retention purge (not scheduled) | Approved retention, scheduling |
+| R10 | `unknown` delivery without retry; lost seal classified as lost | Lost-response reconciliation |
+| R11 | 401/403/404/419/422/202 contracts and fixed callback slugs | UI contract tests |
+
 ## Independent 4D amendment
 
 Keep 0004-0006 unchanged and apply through 0007 before identity use. Require owner-bound activation and both consent records, atomic delivery reservations, explicit revocation success and current proof deadlines. Preserve live browser bindings through expiry. See [review](PHASE4D_INDEPENDENT_REVIEW.md), [test record](PHASE4D_FINAL_TEST_REPORT.md) and [mandatory recovery and budget gates](PHASE4D_OD15_RECOMMENDATIONS.md). Keep hosted signup and login disabled. 4E requires separate approval.

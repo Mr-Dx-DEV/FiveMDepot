@@ -1,6 +1,6 @@
 # Authentication API design
 
-> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
+> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. The [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) is required before hosted deployment. No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
 
 > **Phase 4D local implementation (14 December 2026).** The 4D subset below exists only behind a test-only runtime factory. The deployed and preview Worker answers 404 for every `/api/v2/auth` path. Signup and magic links are disabled by default. Contracts as implemented: [PHASE4D_IMPLEMENTATION_REPORT](PHASE4D_IMPLEMENTATION_REPORT.md#endpoints-apiv2auth-test-runtime-only). Changes from this proposal:
 > - `register` takes only `{ email, turnstileToken }`. The display name and consent are collected after mailbox proof by the new `POST /api/v2/auth/onboarding/complete` with `{ displayName, acceptTerms: true, termsVersion, acknowledgePrivacy: true, privacyVersion }` (R1).
@@ -10,9 +10,17 @@
 > - `/session` returns `state`, `allowedActions`, `onboarding` and `methods` with `password`, `google`, `discord` and `passkey` set to false.
 > - [Independent 4D corrections](PHASE4D_INDEPENDENT_REVIEW.md) keep live proofs bound through expiry. Logout takes no body or an empty object. Logout-all also tolerates an ignored UUID userId. Only the authenticated bearer determines revocation. Storage failure returns 503.
 > - New error type `409 consent_outdated`, plus `413` for oversized bodies.
-> - `login`, `verify-email/resend`, `mfa/verify` and the OAuth routes do not exist (password excluded; 4F, 4H, 4E).
 
-**Design for owner review · 14 December 2026.** Apart from the 4D subset above, none of these endpoints exist yet. They replace
+> **Phase 4E local implementation (14 December 2026).** Still test-injection only, with providers disabled by default. Contracts: [PHASE4E_IMPLEMENTATION_REPORT](PHASE4E_IMPLEMENTATION_REPORT.md#routes-test-injection-only).
+> - OAuth starts with `POST /api/v2/auth/oauth/{google|discord}/start` (`{ returnTo? }`, binding CSRF). It returns `{ data: { authorizationUrl } }`; the page navigates there. Linking uses `POST /api/v2/auth/oauth/{provider}/link` (session CSRF, `customer.link_identity`, proof at most 10 min old, `oauthLink` flag), not `intent=link` on a GET.
+> - `GET /auth/{provider}/callback` answers 303 to the stored safe path, `/auth?step=verify_email` (new subject: prove a mailbox in this browser) or `/auth?error=<slug>`. The slugs are `cancelled`, `invalid_request`, `expired`, `try_again`, `account_exists`, `identity_in_use`, `already_linked`, `account_unavailable`, `signup_disabled`, `reauthenticate` and `rate_limited`. They replace `oauth_cancelled`/`oauth_failed`.
+> - `POST /api/v2/auth/proof/rebind` (`{ token, purpose: "signup" | "login", email, turnstileToken }`) returns neutral 202 for private proof outcomes after admission. Review C2: a fresh proof is issued only when `email` is the proof's own address and this browser made a live `/register` (signup) or `/magic-link` (login) request for that address. Otherwise nothing is sent. The fresh proof is marked rebound and can never adopt a provider (C1). A malformed `email` returns 422. Disabled routes, CSRF, malformed input, challenge failure, throttling and unavailable admission storage retain their usual errors.
+> - `POST /api/v2/auth/verify-email` (`{ token, adoptProvider?: "google" | "discord" }`) returns the restricted session and `data.adoptedProvider` (`google`, `discord` or `null`). Review C3: adoption happens only when the claimant explicitly selects the provider in this request, and only through a proof this browser requested itself (never a rebound proof). Without a selection, or if the selection does not match the single eligible pending provider, verification continues email-only. Only one eligible provider pending before proof creation can be adopted. Ambiguous requests continue email-only. Recheck `/session` after a lost response without repeating the write.
+> - `/session` provider methods require a flag, mock client, transport and limits. Link discovery also requires the link flag and an eligible active customer with mailbox proof at most ten minutes old. OAuth issuance alone is insufficient. A missing fresh proof at link start gives `403 reauthentication_required`.
+> - Cancellation requires a validated denial. A provider failure or callback storage outage redirects to `/auth?error=try_again`. See [local corrections](PHASE4E_REMEDIATION_REPORT.md).
+> - Password login, dedicated verification resend, MFA and unlinking remain unavailable.
+
+**Design for owner review · 14 December 2026.** The local 4D and 4E contracts above supersede the corresponding proposals below. The planned routes replace
 the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
 [API_INVENTORY](API_INVENTORY.md#2-auth-apiv1authphp).
 
@@ -45,7 +53,7 @@ the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
 | Method | Path | Auth | TS | Body | Response |
 |---|---|---|---|---|---|
 | POST | `/api/v2/auth/register` | Public | Yes | `{ email, displayName, username?, password?, acceptTerms: true, acceptPrivacy: true, termsVersion, privacyVersion, turnstileToken }` | Always `202 { status: "check_email" }` |
-| POST | `/api/v2/auth/verify-email` | Public | No | `{ token }` | `200` and a new session cookie, or `400 invalid_or_expired_token` |
+| POST | `/api/v2/auth/verify-email` | Public | No | `{ token, adoptProvider? }` | `200` and a new session cookie, or `400 invalid_or_expired_token` |
 | POST | `/api/v2/auth/verify-email/resend` | Public | Yes | `{ email, turnstileToken }` | Always `202` |
 
 `password` is accepted only when the password feature flag is enabled (after D2). Field errors are
