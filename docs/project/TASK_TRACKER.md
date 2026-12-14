@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated: 2026-12-14 (Phase 4C local)
+Last updated: 2026-12-14 (Phase 4C local sign-off and develop synchronization)
 
 ## Hosted transition · 13 December 2026
 
@@ -126,6 +126,7 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [~] **4C local implemented 2026-12-14.** `0004_identity_core.sql` (7 tables, 19 triggers) applied to isolated local D1 only; session, atomic guard, proof, CSRF/Origin, rate-limit, telemetry and retention foundations, not wired to any route. `npm run check` 283/283 (45 new). [Database](PHASE4C_DATABASE_REPORT.md) · [security](PHASE4C_SECURITY_FOUNDATION.md) · [tests](PHASE4C_TEST_REPORT.md) · [migration](PHASE4C_MIGRATION_VALIDATION.md). R1–R11 open (partial foundations only). Stays `[~]` until hosted verification.
 - [x] [Independent 4C review](PHASE4C_INDEPENDENT_REVIEW.md) with 0005 forward guards, [security matrix](PHASE4C_SECURITY_AUDIT.md) and [final tests](PHASE4C_FINAL_TEST_REPORT.md). Restricted 15 min / 1 h and onboarding 24 h confirmed. OD-13 technical design approved and OD-15 approved in principle.
 - [x] [4C develop isolation](PHASE4C_INDEPENDENT_REVIEW.md#develop-publication-gate) verified before publication. Local recheck passed 309/309. Cloudflare returned one main-only production trigger and no preview triggers. GitHub runs verification only.
+- [x] **4C local sign-off and develop synchronization.** [6e59875](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/6e59875c7ffae9f4f224b67d6cf0c58cea065b6e) includes 4A–4C and the independent corrections. [Windows verification](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49184256417) passed all 15 steps and 309/309 tests. Owner dashboard evidence agrees with the recorded trigger checks. See the [handoff](NEXT_PHASE_HANDOFF.md#phase-4c-sign-off). Hosted verification remains open.
 - [ ] [4D HOLD](PHASE4D_READINESS_REPORT.md). Owner review and explicit local scope authorization required. Keep signup disabled pending verified controls and reviewed thresholds. All AUTH parity IDs remain open.
 - [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
 - [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.

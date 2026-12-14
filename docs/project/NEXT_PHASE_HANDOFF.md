@@ -1,6 +1,19 @@
-# Phase 4C local handoff | 14 December 2026
+# Phase 4C handoff | 14 December 2026
 
-**Independent 4C local review complete. 4D HOLD. Production HOLD.** Read the [review](PHASE4C_INDEPENDENT_REVIEW.md), [finding matrix](PHASE4C_SECURITY_AUDIT.md), [final tests](PHASE4C_FINAL_TEST_REPORT.md) and [next gates](PHASE4D_READINESS_REPORT.md). The forward repair is 0005. Original reports describe 0004. No remote migration, exposure or deployment. Owner confirmed session and onboarding times, OD-13 technical design and OD-15 in principle. Keep signup off and stop for explicit 4D authorization.
+## Phase 4C sign-off
+
+**Local foundation signed off and synchronized to develop. Phase 4D and production remain on hold.** [6e59875](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/6e59875c7ffae9f4f224b67d6cf0c58cea065b6e) includes the 4A decisions, 4B preparation, 4C foundation and independent corrections. [Windows verification](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49184256417) passed 15/15 steps, including 309 tests in 25 files, verification of 74 assets, type generation checks, local migration replay and a preview dry run without upload.
+
+The owner's redacted dashboard report matches the [recorded isolation checks](PHASE4C_INDEPENDENT_REVIEW.md#develop-publication-gate). The production Worker watches only `main`, with automatic builds and preview branch builds disabled. The separate preview Worker has no Git integration or automatic triggers. GitHub listed one verification workflow, no active repository hooks and Pages off. No develop build appeared in the post-push Cloudflare checks. No remote migrations or deployments were performed.
+
+Migration 0005 preserves 0004 and adds forward guards. Hosted verification, R1–R11 and AUTH-1–AUTH-11 remain open. The owner confirmed session and onboarding times, OD-13 technical design and OD-15 in principle.
+
+## Before starting Phase 4D
+
+1. The owner reviews the [corrections](PHASE4C_INDEPENDENT_REVIEW.md), [remaining risks](PHASE4C_SECURITY_AUDIT.md) and [test limitations](PHASE4C_FINAL_TEST_REPORT.md).
+2. Obtain explicit authorization for local registration, login, logout and abuse controls with synthetic capture, signup disabled and no real providers.
+
+Keep signup off until the [separate enablement gates](PHASE4D_READINESS_REPORT.md#before-enabling-any-dependent-flow) pass. These include mailbox proof and recovery, versioned consent, reviewed thresholds and spending limits, and verified Managed Turnstile. The owner browser record is due before hosting and final verification.
 
 ## Earlier Phase 4B and preview state
 
@@ -12,7 +25,6 @@
 - [Access inventory](PREVIEW_SECURITY_REPORT.md#verified-account-inventory) verifies the named preview owner rule and 15-minute override. The third app covers preview deployments of that Worker only. Keep version URLs off. The retry passed all 34 checks following an initial edge 404.
 - [Verification checkpoint](PREVIEW_HOSTED_VERIFICATION.md) confirms the development DB and 227 local tests. Never recreate or reseed it. Use the [develop CI runs](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/workflows/ci.yml?query=branch%3Adevelop) to check the exact commit.
 - [Cleanup](PREVIEW_HOSTED_VERIFICATION.md#post-qa-cleanup) complete by owner confirmation for Cloudflare and verified locally in Windows. Owner-only preview restored per owner. Post-cleanup anonymous checks passed on preview (3/3) and production (2/2). No fresh policy inventory.
-- [Phase 4C develop isolation](PHASE4C_INDEPENDENT_REVIEW.md#develop-publication-gate) verified through Cloudflare and GitHub. Check the published commit's Windows verification job separately.
 - [Approved deferrals](PHASE3_SIGNOFF_REPORT.md#owner-approved-deferrals) cover identity, commerce, delivery, administration, CMS and premium redesign. Historical credential rotation, legacy admin and session remediation remain urgent.
 
 ## Decisions and boundaries
