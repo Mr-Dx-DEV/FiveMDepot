@@ -1,0 +1,135 @@
+# Authentication API design
+
+> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
+
+**Design for owner review · 14 December 2026.** None of these endpoints exist yet. They replace
+the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
+[API_INVENTORY](API_INVENTORY.md#2-auth-apiv1authphp).
+
+## 1. Conventions
+
+- JSON routes live under `/api/v2/`. Browser redirect routes for OAuth live under `/auth/`.
+- Success: `{ data, meta? }`. Failure: `{ error: { code, type, message, fields?, requestId } }`
+  (existing `worker/src/lib/http.ts`). No stack traces, SQL or provider error text.
+- Every body is validated with a strict Zod schema (unknown keys rejected). Bodies are
+  `application/json` only; anything else returns `415`.
+- **CSRF:** every non-GET request needs `Origin` equal to `SITE_ORIGIN`. Requests with a session also
+  need `X-CSRF-Token`. Failure returns `419 csrf_failed` (keeps the status the current frontend
+  already handles in `js/store.js`).
+- Identity responses carry `Cache-Control: no-store`.
+- Column legend: **Auth** = Public, Session (any signed-in user), Verified (signed in with a
+  verified email), Recent (reauthenticated within 10 minutes), Staff (staff session with MFA),
+  Staff+StepUp (staff, reauthenticated within 5 minutes). **TS** = Turnstile token required.
+  **RL** = see [threat model §6](AUTH_SECURITY_THREAT_MODEL.md#6-rate-limiting-and-turnstile).
+
+## 2. Session and status
+
+| Method | Path | Auth | Purpose | Response |
+|---|---|---|---|---|
+| GET | `/api/v2/auth/session` | Public | Current user summary, CSRF token, enabled sign-in methods. Replaces `auth/me` (AUTH-4) | `{ user: { id, displayName, username, emailVerified, roles[], hasPassword } \| null, csrf, methods: { password, google, discord, magicLink, passkey } }` |
+| POST | `/api/v2/auth/logout` | Session | Revoke the current session, clear cookie (AUTH-3) | `204` |
+| POST | `/api/v2/auth/logout-all` | Session | Revoke every session of the user | `204` |
+
+## 3. Registration and verification
+
+| Method | Path | Auth | TS | Body | Response |
+|---|---|---|---|---|---|
+| POST | `/api/v2/auth/register` | Public | Yes | `{ email, displayName, username?, password?, acceptTerms: true, acceptPrivacy: true, termsVersion, privacyVersion, turnstileToken }` | Always `202 { status: "check_email" }` |
+| POST | `/api/v2/auth/verify-email` | Public | No | `{ token }` | `200` and a new session cookie, or `400 invalid_or_expired_token` |
+| POST | `/api/v2/auth/verify-email/resend` | Public | Yes | `{ email, turnstileToken }` | Always `202` |
+
+`password` is accepted only when the password feature flag is enabled (after D2). Field errors are
+returned only for format problems (`fields.email: "Enter a valid email"`), never for existence.
+
+## 4. Sign-in
+
+| Method | Path | Auth | TS | Body | Response |
+|---|---|---|---|---|---|
+| POST | `/api/v2/auth/login` | Public | Yes | `{ email, password, remember, turnstileToken }` | `200 { user, csrf, next: "done" \| "mfa" }` or `401 invalid_credentials`. Same message for unknown email, wrong password, unverified email and suspended account |
+| POST | `/api/v2/auth/magic-link` | Public | Yes | `{ email, remember, turnstileToken }` | Always `202` |
+| POST | `/api/v2/auth/magic-link/consume` | Public | No | `{ token }` | `200 { user, csrf, next }` or `400 invalid_or_expired_token` |
+| POST | `/api/v2/auth/mfa/verify` | Partial session | No | `{ method: "passkey" \| "totp" \| "recovery", response }` | `200 { user, csrf }`; rotates the session |
+| GET | `/auth/google/start` | Public | No | Query `intent=login\|link\|reauth`, `return_to` | `302` to Google |
+| GET | `/auth/google/callback` | Public | No | Provider query | `302` to `return_to`, or to `/auth?error=<code>` with a generic code |
+| GET | `/auth/discord/start` | Public | No | As Google | `302` to Discord |
+| GET | `/auth/discord/callback` | Public | No | Provider query | As Google |
+
+"Partial session" is a session row with `mfa_verified_at` NULL for a user who has MFA. It can only
+call the MFA endpoints and logout.
+
+OAuth error codes shown to users are generic: `oauth_cancelled`, `oauth_failed`,
+`account_exists_sign_in_first`, `identity_in_use`, `account_unavailable`.
+
+## 5. Recovery
+
+| Method | Path | Auth | TS | Body | Response |
+|---|---|---|---|---|---|
+| POST | `/api/v2/auth/password/forgot` | Public | Yes | `{ email, turnstileToken }` | Always `202` |
+| POST | `/api/v2/auth/password/reset` | Public | No | `{ token, newPassword }` | `204` (all sessions revoked, no new session) or `400 invalid_or_expired_token` / `422` policy fields |
+| POST | `/api/v2/auth/reauthenticate` | Session | No | `{ method: "password" \| "passkey" \| "totp", ... }` or start OAuth with `intent=reauth` | `204`; sets `reauthenticated_at` |
+
+## 6. Account (customer dashboard)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/v2/account/profile` | Session | Profile, verified email, connected providers, security summary |
+| PATCH | `/api/v2/account/profile` | Session | `{ displayName?, username? }` (AUTH-5 name change) |
+| POST | `/api/v2/account/email` | Recent | `{ newEmail }` → `202`; verification to new address, notice to old |
+| POST | `/api/v2/account/email/confirm` | Public | `{ token }` → revokes sessions, `204` |
+| POST | `/api/v2/account/password` | Recent | `{ newPassword }` set or change; revokes other sessions (AUTH-5) |
+| GET | `/api/v2/account/identities` | Session | Linked providers and whether unlink is allowed |
+| DELETE | `/api/v2/account/identities/:provider` | Recent | Unlink; `409 last_sign_in_method` if it would leave no method (AUTH-7) |
+| GET | `/api/v2/account/sessions` | Session | Active sessions, current flagged |
+| DELETE | `/api/v2/account/sessions/:id` | Session | Revoke one session (opaque public id, not the hash) |
+| GET | `/api/v2/account/security-events` | Session | Last 50 events, redacted |
+| GET | `/api/v2/account/passkeys` | Session | List passkeys |
+| POST | `/api/v2/account/passkeys/options` | Recent | WebAuthn registration options |
+| POST | `/api/v2/account/passkeys` | Recent | Verify and store a passkey |
+| DELETE | `/api/v2/account/passkeys/:id` | Recent | Remove (blocked if it is a staff member's last factor) |
+| POST | `/api/v2/account/export` | Recent | Request export (1 per 24 hours) |
+| POST | `/api/v2/account/deletion` | Recent | Request deletion; sets `pending_deletion` and revokes sessions |
+| POST | `/api/v2/account/deletion/cancel` | Magic link token | Cancel during the grace period |
+
+Session ids exposed to the browser are a separate random public id or the row's `created_at` plus a
+short HMAC, never the stored hash itself (the hash is the lookup key for the cookie).
+
+## 7. Staff identity (Phase 4H)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/v2/admin/auth/step-up` | Staff | Passkey or TOTP; sets `reauthenticated_at` |
+| POST | `/api/v2/admin/auth/totp/setup` | Staff+StepUp | Create unconfirmed TOTP secret, returns provisioning URI once |
+| POST | `/api/v2/admin/auth/totp/confirm` | Staff+StepUp | Confirm with first code; issues 10 recovery codes once |
+| POST | `/api/v2/admin/auth/recovery-codes` | Staff+StepUp | Regenerate codes; invalidates the previous batch |
+| GET | `/api/v2/admin/users` | Staff `users.read` | Search users (prepared `LIKE` with escaped wildcards, under 50 bytes) |
+| POST | `/api/v2/admin/users/:id/status` | Staff+StepUp `users.ban` | Suspend, ban, reactivate; revokes sessions |
+| POST | `/api/v2/admin/users/:id/roles` | Staff+StepUp `roles.grant` | Grant or remove a role; last-owner protection; emails all owners |
+| POST | `/api/v2/admin/users/:id/sessions/revoke` | Staff+StepUp `users.ban` | Revoke all sessions |
+| POST | `/api/v2/admin/users/:id/mfa/reset` | Owner+StepUp | Admin factor reset with audit and email |
+| GET | `/api/v2/admin/audit` | Staff `audit.read` | Read `activity_log` |
+
+Every staff write adds an `activity_log` row in the same `db.batch()`.
+
+## 8. Error types
+
+| Status | Type | When |
+|---|---|---|
+| 400 | `invalid_or_expired_token` | Any one-time token failure (no detail about which) |
+| 401 | `invalid_credentials` | Login failure |
+| 401 | `unauthenticated` | Session missing, expired or revoked |
+| 403 | `forbidden` | Missing permission or wrong session kind |
+| 403 | `reauthentication_required` | Recent or step-up window expired |
+| 403 | `email_verification_required` | Verified-only action |
+| 403 | `turnstile_failed` | Siteverify failed |
+| 409 | `last_sign_in_method`, `identity_in_use` | Unlink or link conflicts |
+| 415 | `unsupported_media_type` | Non-JSON body |
+| 419 | `csrf_failed` | Origin or CSRF header check failed |
+| 422 | `validation_failed` | Zod or password policy, with `fields` |
+| 429 | `rate_limited` | Only where the response does not reveal account existence; silent limits answer `202` |
+
+## 9. Tests required per endpoint (Phase 4J gate)
+
+Unauthenticated, wrong role, missing or wrong CSRF header, foreign Origin, form-encoded body, bad
+Turnstile, replayed Turnstile, expired and replayed tokens, enumeration parity (body and status), rate
+limit thresholds, oversized input, and audit row presence for every staff write. These extend the
+AGENTS.md §5 security-test rule.

@@ -49,17 +49,11 @@ The owner authorized isolated deployment and rollback. [Develop 286732e](PREVIEW
 
 ## Owner Chrome checklist
 
-Use a regular Chrome Guest window. Sign in yourself through existing Owner Access at [the named preview](https://fivemdepot-preview.taneon88.workers.dev/). Keep credentials, cookies, headers, screenshots and browser exports private. Record pass or fail and the observed Worker version only.
-
-1. Open `/api/health`. Require environment `preview` and version `317459ca-3207-4e45-9d0b-c43e125b2875`. Stop on a mismatch.
-2. With DevTools open, disable cache and hard reload. On `/` use the keyboard to switch Featured, New, Popular and Free. Open Resources → Docs and follow the product guide. Check `/server-packs` → View packs and the unavailable pricing notice at `/pricing`.
-3. At about 390 and 1440 pixels, check `/store` and `/c/scripts` for clipping, child navigation, readable labels, headings and keyboard focus. In View Source confirm child links, preview canonical, noindex and JSON-LD. In Network confirm `/documentation.html?type=doc&slug=product-details` returns 301 to `/docs/product-details`. Check the sitemap for that URL.
-4. Run mobile and desktop Lighthouse on the authenticated store without clearing site storage. Record accessibility and layout shift only if the final page is the store. Discard Access-page runs. Keep noindex enabled.
-5. Separately observe Access reevaluation after the 15-minute policy interval and denial of an authorized non-owner test identity in a separate browser session if available. An existing identity session may allow reevaluation without a fresh prompt. Leave inconclusive observations open.
+Owner confirmed API health. Use the consolidated [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) for outstanding observations only.
 
 ## Phase 4 decision
 
-The [identity prerequisites](PHASE4_PREREQUISITES.md) are prepared. Record the manual results and obtain an explicit start decision after the compute and password approach is resolved or a limited benchmark is separately authorized. No identity implementation began.
+See the [owner decisions](PHASE4_APPROVED_DECISIONS.md). Local preparation remains conditional.
 
 ## Production hold
 

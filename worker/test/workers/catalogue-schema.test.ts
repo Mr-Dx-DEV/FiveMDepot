@@ -1,6 +1,6 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Migration 0003 (catalogue) against a fresh local D1: upgrade from 0002 with existing platform
 // rows, replay, then constraints for duplicate, orphan and invalid rows. Synthetic data only.
@@ -23,15 +23,16 @@ const product = (over: Record<string, unknown> = {}) => {
 
 describe('0003 catalogue migration', () => {
   it('upgrades a 0002 database without touching platform rows, and replays as a no-op', async () => {
-    expect(migrations.map((m) => m.name)).toEqual(['0001_platform.sql', '0002_platform_integrity.sql', '0003_catalogue.sql']);
+    // Pinned to the 0003 boundary; 0004 identity has its own upgrade test (identity-schema).
+    expect(migrations.slice(0, 3).map((m) => m.name)).toEqual(['0001_platform.sql', '0002_platform_integrity.sql', '0003_catalogue.sql']);
     await applyD1Migrations(db, migrations.slice(0, 2));
     await db.batch([
       db.prepare("INSERT INTO site_settings(key,value) VALUES ('kept','\"yes\"')"),
       db.prepare("INSERT INTO activity_log(id,actor_type,action) VALUES ('a1','system','before-0003')"),
     ]);
     const before = await db.batch([db.prepare('SELECT * FROM site_settings'), db.prepare('SELECT * FROM activity_log')]);
-    await applyD1Migrations(db, migrations);
-    await applyD1Migrations(db, migrations);
+    await applyD1Migrations(db, migrations.slice(0, 3));
+    await applyD1Migrations(db, migrations.slice(0, 3));
     const after = await db.batch([db.prepare('SELECT * FROM site_settings'), db.prepare('SELECT * FROM activity_log')]);
     expect(after.map((r) => r.results)).toEqual(before.map((r) => r.results));
     expect(await count('d1_migrations')).toBe(3);
@@ -57,7 +58,11 @@ describe('0003 catalogue migration', () => {
   });
 });
 
-describe('catalogue constraints', () => {
+// Exercise the same negative constraints against the final schema as well.
+describe.each([false, true])('catalogue constraints (latest=%s)', (latest) => {
+  beforeAll(async () => {
+    if (latest) await applyD1Migrations(db, migrations);
+  });
   it('rejects duplicate slugs and keys', async () => {
     await expect(db.prepare("INSERT INTO categories(id,slug,name) VALUES ('dup','scripts','Again')").run()).rejects.toThrow(/UNIQUE/);
     await expect(db.prepare("INSERT INTO categories(id,slug,name) VALUES ('fx-cat-scripts','other','Again')").run()).rejects.toThrow(/UNIQUE/);

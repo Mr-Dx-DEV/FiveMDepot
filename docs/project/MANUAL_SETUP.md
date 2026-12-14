@@ -1,5 +1,7 @@
 # Manual Setup: Actions Only the Owner Can Do
 
+> Phase 4 update, 14 December 2026. Only the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) is due now for identity readiness. The [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) supersedes older identity setup steps. No registration authorized.
+
 Agents cannot do these. They need your accounts, credentials, money or legal judgement. Each item
 says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TASK_TRACKER.md).
 
@@ -218,7 +220,7 @@ A clean alert list cannot establish revocation. Keep provider recovery codes out
 1. The preview application displays six hours and production displays 24 hours. The owner confirmed and approved the saved 15-minute policy override. Leave both applications and the shared policy unchanged.
 2. Check Zero Trust → Access controls → Applications for matching hostnames, wildcard and path entries, including any public exception, and note One Client authentication settings. The third application is attached to preview deployments of the named preview. Do not delete or edit it. Keep version URLs disabled.
 3. Share only redacted evidence. Never share passwords, OTPs, IDs, login links, cookies or JWTs. Keep screenshots out of Git. [Security report](PREVIEW_SECURITY_REPORT.md) lists acceptance criteria. The protected endpoint passed all 34 anonymous checks. Follow [deployment guide §4](DEPLOYMENT_GUIDE.md#4-isolated-verification) and the [browser checklist](PREVIEW_BROWSER_TEST_REPORT.md). The owner signs in personally after signed-out checks pass.
-4. Separately inspect `fivemdepot` → Settings → Build. Keep automatic production builds disabled. No production deploy hooks are configured. Check the adjacent Previews Base tab for non-production branch controls and commands affecting `develop`. Report settings without hook URLs or secrets. The current trigger inventory excludes develop. Publish only verified changes to develop.
+4. Separately inspect `fivemdepot` → Settings → Builds. Keep automatic production builds disabled. Check the adjacent Previews Base tab for non-production branch controls and commands affecting `develop`. Report settings without hook URLs or secrets. The [4C recheck](PHASE4C_INDEPENDENT_REVIEW.md#develop-publication-gate) resolved a conflicting dashboard switch with fresh Worker build configuration and trigger lists for both Workers. Repeat those reads before relying on a changed configuration.
 
 ### Hosted QA authentication
 

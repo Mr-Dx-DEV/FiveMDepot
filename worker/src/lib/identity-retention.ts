@@ -1,0 +1,58 @@
+import { iso, RETENTION } from '../domain/identity-policy';
+
+// R9 foundation: bounded purge of expired identity records under the provisional OD-14 periods.
+// NOT scheduled (no Cron Trigger) and never run against hosted data in Phase 4C. Accounts,
+// consent and the admin audit trail are not purged here: deletion (OD-12) and legal retention
+// still need approval. Expiry is enforced on every read, so purge is housekeeping only.
+
+const DAY = 86_400_000;
+
+export interface PurgeCounts {
+  sessions: number;
+  authTokens: number;
+  operations: number;
+  securityEvents: number;
+  rateLimits: number;
+}
+
+export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, limit = 500): Promise<PurgeCounts> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error('purge limit must be 1-1000');
+  const t = now.getTime();
+  const ended = iso(t - RETENTION.endedSessionsDays * DAY);
+  const spent = iso(t - RETENTION.spentTokenDays * DAY);
+  const ops = iso(t - RETENTION.operationsDays * DAY);
+  const events = iso(t - RETENTION.securityEventsDays * DAY);
+  // Skip linked sessions to prevent unbounded cascades. Ledger ages are minimums.
+  const results = await db.batch([
+    db
+      .prepare(
+        `DELETE FROM sessions WHERE id IN (SELECT id FROM sessions
+           WHERE (revoked_at < ? OR idle_expires_at < ? OR absolute_expires_at < ?)
+             AND NOT EXISTS (SELECT 1 FROM auth_tokens WHERE session_id = sessions.id) LIMIT ?)`,
+      )
+      .bind(ended, ended, ended, limit),
+    db
+      .prepare(
+        `DELETE FROM auth_tokens WHERE id IN (SELECT id FROM auth_tokens
+           WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR (superseded_at IS NOT NULL AND superseded_at < ?)
+             OR expires_at < ? LIMIT ?)`,
+      )
+      .bind(spent, spent, spent, limit),
+    db.prepare(`DELETE FROM auth_operations WHERE id IN (
+      SELECT o.id FROM auth_operations o WHERE o.created_at < ?
+        AND NOT EXISTS (SELECT 1 FROM users WHERE last_op = o.id)
+        AND NOT EXISTS (SELECT 1 FROM sessions WHERE revoked_op = o.id)
+        AND NOT EXISTS (SELECT 1 FROM auth_tokens WHERE consumed_op = o.id)
+        AND NOT EXISTS (SELECT 1 FROM security_events WHERE operation_id = o.id)
+      LIMIT ?)`).bind(ops, limit),
+    db.prepare('DELETE FROM security_events WHERE id IN (SELECT id FROM security_events WHERE created_at < ? LIMIT ?)').bind(events, limit),
+    db
+      .prepare(
+        `DELETE FROM rate_limit_counters WHERE (bucket, window_start) IN
+           (SELECT bucket, window_start FROM rate_limit_counters WHERE expires_at <= ? LIMIT ?)`,
+      )
+      .bind(iso(t), limit),
+  ]);
+  const n = (i: number) => results[i]?.meta.changes ?? 0;
+  return { sessions: n(0), authTokens: n(1), operations: n(2), securityEvents: n(3), rateLimits: n(4) };
+}

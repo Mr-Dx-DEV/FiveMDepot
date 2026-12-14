@@ -89,16 +89,13 @@ the page (cart, wishlist, filters). The admin and dashboard stay client-rendered
   protection.
 - Sessions: random 256-bit token in a `__Host-` cookie (HttpOnly, Secure, SameSite=Lax), stored
   **hashed** in D1, with idle and absolute expiry and revocation on password, email or role change.
-- Passwords: PBKDF2-SHA256 through WebCrypto at the highest iteration count Workers supports. Legacy
-  bcrypt hashes are verified once, then rehashed.
-- Email verification is required before purchase, OAuth linking or entitlement-by-email. Password
-  reset uses single-use hashed tokens.
+- [Phase 4 decisions](PHASE4_APPROVED_DECISIONS.md) govern identity. Passwordless first, verified mailbox before activation, no automatic email linking or ownership claims. No legacy credentials or password reset in current scope.
 - CSRF: keep the header-token pattern, plus an `Origin` check.
 - Rate limiting in shared storage; Turnstile on register, login and reset.
 - Headers: strict CSP (nonces), HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
   `Permissions-Policy`, `frame-ancestors 'none'` (except where Tebex.js needs framing).
 - Admin: role checks in middleware, audit log on every write, step-up re-auth for sensitive actions,
-  optional TOTP 2FA.
+  mandatory MFA with factor and recovery policy pending OD-8.
 - Products cannot be published without a licence/provenance record.
 - Input validation with a schema library (e.g. Zod) on every route. Output escaping in SSR. An
   HTML allowlist for rich text.
@@ -108,12 +105,12 @@ the page (cart, wishlist, filters). The admin and dashboard stay client-rendered
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
 | D1 | Approve the target stack (TS Worker + Hono + D1 + R2, incremental, no Vite on the storefront) | Approve | Phase 2 |
-| D2 | **Workers Paid plan** (CPU above 10 ms for bcrypt, SSR and sanitising) and any R2 storage above the free tier | Approve the Paid plan before Phase 4 | Phase 4 |
+| D2 | Workers plan | Free controlled development only, no paid features | Reassess before capacity changes |
 | D3 | Payments: Tebex for all FiveM products; fate of Lemon Squeezy and of service payments | Tebex only for FiveM; get legal advice on services | Phase 5 |
 | D4 | Subscription plans (Starter/Pro/Advanced): keep as Tebex recurring packages, redesign, or drop | Pause until the catalogue is rights-cleared; then decide | Phase 5 |
 | D5 | Catalogue: which products have documented rights | Unpublish all until each is cleared | Any selling |
-| D6 | Email provider (transactional API) | Pick one with a free tier; needs your account | Phase 4 |
-| D7 | Existing production MariaDB: does it exist, and what real customer data must be migrated? | Export it if it exists; otherwise start fresh with content seeds | Phase 3 |
+| D6 | Transactional email | Resend intended, no activation approved | Phase 4 |
+| D7 | Legacy data | No customer import now. Preserve future review | Before real migration |
 | D8 | Live site until the new backend ships: leave as is, or show a maintenance/"store reopening" notice | Show an honest notice; keep blog/docs readable | Phase 1 |
 | D9 | Public business identity (legal name, address, support email) now and after Kwelq | Decide what may be public; centralise in settings | Phase 3 |
 
@@ -129,7 +126,7 @@ focused agent work. Calendar time depends on your manual steps.
 | **1 Stabilise and decide** | Remove live risks; record decisions | Credentials rotated (manual), admin seed neutralised, branch protection, preview branch strategy, maintenance decision (D8), catalogue unpublish list (D5), legacy tag `legacy-php-v1` | C1, C2 and C5 closed; D1–D5 answered | S |
 | **2 Foundation** | Worker skeleton with **no behaviour change** | `package.json`, `wrangler.jsonc`, `tsconfig`, `src/` Hono app, static assets served from the existing files, `.htaccess` parity (routes, redirects, headers, 404), CI (typecheck/lint/test), `.dev.vars.example`, AGENTS.md conventions | Preview deployment renders every current page identically; Lighthouse/SEO baseline recorded | M |
 | **3 Data + read-only catalogue + SEO** | Catalogue, content and SEO from D1 | D1 schema v1 + migrations, content import (from MariaDB export or seeds), `/api/v2` catalogue (parity with `store.php`), SSR pages for product/category/article/legal/home, clean URLs + 301s, sitemap.xml, robots, JSON-LD | Storefront browsable on preview with real content; all legacy URLs redirect; parity items CAT-* ticked | L |
-| **4 Identity** | Accounts and security baseline | Sessions, register/login/logout, email verification, password reset, Google + Discord OAuth (with the safe-linking fix), legacy bcrypt migration, rate limits, Turnstile, profile/settings, email service | Auth parity items ticked; security tests pass; H1, H4, H5 closed | L |
+| **4 Identity** | Accounts and security baseline | Verified onboarding, opaque sessions, Google, Discord, magic links, abuse limits, Turnstile, profile, mandatory staff MFA | [Security gates](PHASE4_SECURITY_CORRECTION_PLAN.md), independent audit, explicit parity disposition, H1/H4/H5 closed | L |
 | **5 Commerce (Tebex)** | Compliant checkout | Tebex listing sync/cache, product ↔ package mapping, basket + auth flow, checkout, webhook endpoint (signature, IP, idempotency), orders/entitlements, refunds/disputes, admin order view | Sandbox/test purchase end-to-end on preview; refund revokes access; H2, H3 closed | L |
 | **6 Delivery and library** | Authorized delivery | R2 buckets, admin multipart uploads, signed downloads, file hashes, library UI, Tebex/Cfx.re delivery integration for escrowed assets, licence records | Owner can upload, buyer can download only what they own; downloads logged | M |
 | **7 Admin dashboard** | Admin on the new API | Port all admin sections; refund-request handling; licence checklist; audit log; optional Vite for the admin | Admin parity items ticked; legacy manual-payment UI removed | L |
@@ -145,7 +142,7 @@ focused agent work. Calendar time depends on your manual steps.
 | Catalogue cannot legally be sold | High | Critical | D5 before any sales; build licence records into the schema |
 | Tebex FiveM specifics (basket auth, delivery) differ from assumptions | Medium | High | Verify with the n3x.tebex.io store and docs at the start of Phase 5; spike first |
 | Old MariaDB data lost or inaccessible | Unknown | High | D7 now; start fresh if needed (orders can be re-imported from payment provider records) |
-| Free-plan CPU limits | High | Medium | D2 (Workers Paid) |
+| Free-plan CPU limits | High | Medium | Measure and disable over-budget paths. Spend requires approval |
 | Push to `main` deploys untested code | Medium | High | Branch protection; production deploys only from approved merges |
 | SEO loss during the move | Medium | Medium | 301 map, SSR, sitemap, Search Console monitoring |
 | Scope creep (SaaS, Kwelq) | Medium | Medium | Strict phase gates |

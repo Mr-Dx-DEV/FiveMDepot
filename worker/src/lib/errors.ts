@@ -17,6 +17,7 @@ export type ErrorType =
   | 'legacy_api_unavailable'
   | 'service_unavailable'
   | 'catalogue_unavailable'
+  | 'csrf_failed'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

@@ -1,5 +1,7 @@
 # Phase 4 identity prerequisites
 
+> **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
+
 **Planning only · 13 December 2026.** The owner accepted the [synthetic milestone](PHASE3_SIGNOFF_REPORT.md#approved-interim-scope). Identity implementation remains blocked. Never enter private values into chat, Git, CI logs or browser artifacts.
 
 ## Architecture decision for review
@@ -8,21 +10,20 @@ Retain the Hono Worker, strict TypeScript, D1 and opaque first-party sessions. C
 
 The proposed protocol dependency is [oauth4webapi](https://github.com/panva/oauth4webapi) for OAuth authorization code and OpenID Connect validation. Its supported runtimes include Workers. Confirm provider interoperability, license, dependency tree, version pinning and negative tests before adoption. Use Google OIDC and Discord OAuth with a verified provider subject. Never trust an email match alone. No dependency was installed.
 
-Use [Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) for randomness and evaluate password hashing separately. Password feasibility is **unverified**. Test the target work factor in the exact runtime and measure CPU on an authorized preview before selecting a production scheme. If unsupported, stop for an architecture decision. Never reduce the work factor to meet a budget. No benchmark, account setup or activation was performed.
+The owner accepted the [local evidence](AUTH_LOCAL_BENCHMARK_REPORT.md). Passwords and hosted benchmarks are deferred.
 
 ## Approval checklist
 
 Before starting identity work
 
 - [x] Record the interim scope decision. D5 rights, D7 customer data and D9 legal identity remain unapproved for real use.
-- [ ] Record [owner verification](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist) and any open session or denied-identity observations.
-- [ ] Review the proposed protocol library and identity architecture.
-- [ ] Resolve D2 or explicitly authorize a limited local benchmark to inform the decision. No plan change is authorized.
-- [ ] Obtain separate owner authorization to start Phase 4.
+- [ ] Complete the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record).
+- [x] Architecture approved and local benchmark accepted. D2 Free for controlled development.
+- [x] Conditional approval for local preparation only. Dependency review remains a 4B task.
 
 Before hosted identity testing, after authorization
 
-- [ ] Record measured password cost, an approved CPU budget, session limits, abuse controls, recovery policy and admin MFA/bootstrap decisions.
+- [ ] Record capacity limits for enabled flows, session limits, abuse controls, recovery policy and admin MFA/bootstrap decisions.
 - [ ] Confirm D7 account handling, D6 sender and isolated recipients, development OAuth callbacks, Turnstile, separate secrets and required approvals for any provider, DNS or preview changes.
 - [ ] Pass local negative tests and prepare a protected preview test and rollback plan. Keep public release separate.
 
@@ -30,22 +31,20 @@ Before hosted identity testing, after authorization
 
 [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) allows 10 ms CPU per HTTP request and 100,000 daily requests. [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/) starts at USD 5 per month plus applicable usage. Paid has a 30-second default HTTP CPU limit, configurable up to five minutes. Those ceilings are not response-time targets. No paid plan was enabled.
 
-- **Local after approval** — benchmark password enrollment, verify, failure, legacy bcrypt verify plus rehash, and full request handling on the pinned runtime using synthetic accounts. Check actual supported Web Crypto parameters. Record algorithm, work factor, sample count, median, p95, maximum and errors. Local wall time cannot establish hosted CPU.
-- **Owner** — review Workers & Pages → plan and usage. Inspect the preview Worker's Metrics → CPU time during a small approved hosted test, separating CPU from network latency. Verify remaining account capacity and enforce a bounded per-request budget. Review alerts and projected spend. Stop on any billing prompt.
-- D2 currently calls for Paid approval before Phase 4. Require explicit written budget approval or an approved revision supported by measurements showing safe headroom on Free. Do not lower password security to fit a plan. If the runtime cannot support the selected work factor, resolve the algorithm or identity architecture first. A larger CPU allowance alone cannot change a cryptographic API limit.
+D2 now permits Free controlled development only. No password work or paid upgrade.
 
-## 2. Local work after Phase 4 approval
+## 2. Future local implementation tests after separate approval
 
 Use isolated local D1, synthetic accounts, a capturing mail adapter, mock provider responses and [Turnstile test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). No real customer import or provider credentials are needed for these tests.
 
 | Area | Requirements and negative tests |
 |---|---|
-| Passwords | Normalize identifiers consistently. Agree password length and breach screening policy. Use unique random salts and versioned parameters. Project target is PBKDF2-HMAC-SHA-256. Check support for the [OWASP work factor](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) of 600,000 iterations. Test wrong passwords, duplicates, timing and enumeration. |
+| Passwords | Deferred. No legacy hash migration. |
 | Abuse prevention | Shared rate limits for login, signup, recovery and verification, keyed by account and source. No attacker-triggered permanent lockout. Server-side challenge validation and generic failures. |
 | Sessions | Random 256-bit opaque tokens, hashes only in D1. Use a Secure, HttpOnly, SameSite=Lax `__Host-` cookie with Path=/ and no Domain. Agree idle and absolute limits separately from Access. Rotate on login or privilege changes. Revoke on logout, password reset, email or role changes and bans. Recheck role and ban state on each request. Check Origin and CSRF header on state changes. [Session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html). |
 | Verification and recovery | Use configured origins only. Generate separate, random, purpose-bound, hashed, expiring tokens. Invalidate predecessors and consume once atomically. Avoid state changes on link prefetch. Rate-limit resend, redact URLs, prevent referrer leakage and verify expiry and replay. Require verified email before linking or entitlements. Reset returns generic responses, revokes existing sessions and requires fresh login. [Recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). |
-| OAuth | Authorization code flow, state tied to session, PKCE where supported and OIDC nonce and issuer/audience checks where applicable. Bind immutable provider subjects. Never silently merge accounts by email. Require verified email, reauthentication and explicit linking. Preserve a usable login method on unlink. |
-| Admin and MFA | No seeded credentials, public bootstrap route or first-user promotion. Propose a separately approved one-time audited role assignment to a verified owner ID after MFA enrollment. Deny a second bootstrap. Require step-up for sensitive writes and protect the last admin. Approve mandatory admin MFA and recovery policy before rollout. Prefer passkeys where supported. For TOTP, protect enrollment secrets and hash single-use recovery codes. Test recovery and factor changes with a synthetic owner. [MFA guidance](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html). |
+| OAuth | Authorization code flow, state tied to session, mandatory S256 PKCE and OIDC nonce and issuer/audience checks where applicable. Bind immutable provider subjects. Never silently merge accounts by email. Require verified email, reauthentication and explicit linking. Preserve a usable login method on unlink. |
+| Admin and MFA | No seeded credentials, public bootstrap route or first-user promotion. Propose a separately approved one-time audited role assignment to a verified owner ID after MFA enrollment. Deny a second bootstrap. Require step-up for sensitive writes and protect the last eligible owner. Require admin MFA and approve recovery policy before rollout. Prefer passkeys where supported. Only if TOTP is separately approved, protect enrollment secrets and hash single-use recovery codes. Test recovery and factor changes with a synthetic owner. [MFA guidance](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html). |
 | CSP and headers | Inventory inline handlers, third-party scripts, styles, frames and connections. Start CSP Report-Only on the protected preview with redacted reporting. Test nonce-based SSR, hashes or external files for static pages, restrictive frame ancestors, form actions and Turnstile. Enforce on identity and admin after testing. Check both asset and Worker headers. Hold HSTS for verified HTTPS coverage before cutover. |
 
 ## 3. Owner setup after decisions and authorization

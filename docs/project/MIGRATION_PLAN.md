@@ -56,7 +56,7 @@ exclude them (404s observed); this must be verified, not assumed.**
 | `clean_html()` | `lib/sanitize.ts` (allowlist) | 3 | Same allowed tags and URL rules; tests ported from examples |
 | `api/v1/auth.php`, OAuth scripts | `routes/auth.ts`, `routes/oauth/{google,discord}.ts` | 4 | Fixed redirect origin (M1); safe linking (H1) |
 | PHP sessions | `sessions` table + middleware | 4 | Hashed tokens |
-| `password_hash` bcrypt | PBKDF2; bcrypt-verify on first login → rehash | 4 | Needs Paid-plan CPU (D2) |
+| Legacy password hashes | Exclude from migration | 4 | OD-10 |
 | `core/mail.php` | `lib/email.ts` (HTTP API) + templates | 4/8 | Keep the HTML layout |
 | `api/v1/account.php` (orders, library, wishlist, reviews, refunds) | `routes/account.ts` | 5/6 | |
 | `price_cart`, promos | `domain/pricing.ts` | 5 | Tebex handles price and coupons. Site promos map to Tebex coupons or are retired |
@@ -106,6 +106,13 @@ Drop (not migrated): sessions (legacy), seller_profiles, seller_reputation, with
 messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unless D4 keeps plans),
 `users.wallet_balance`, the legacy product columns.
 
+**Phase 4C (14 December 2026, local only):** identity tables landed as `0004_identity_core.sql` under
+the names `users`, `oauth_identities`, `sessions`, `auth_tokens`, `auth_operations`,
+`security_events` and `rate_limit_counters` (replacing the `email_tokens`, `oauth_accounts` and
+`rate_limits` placeholders above). No password column (passwords deferred) and no `cfx_id`.
+Apply 0005_identity_guards.sql before identity use. Consent, OAuth transactions and staff tables follow in later approved migrations. See the
+[4C database report](PHASE4C_DATABASE_REPORT.md).
+
 ### 4.3 Data migration steps (Phase 3; Phase 4 for users)
 1. Owner exports the production MariaDB (if it exists, D7) as a SQL dump **into a private location
    outside the repo**. Never commit dumps.
@@ -113,8 +120,7 @@ messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unl
    content tables first (categories, tags, products, documentation, faqs, homepage, settings).
 3. Apply it to a **preview** D1 database with `wrangler d1 execute --remote` against the preview
    binding. Verify the counts and spot-check rows.
-4. Users: migrate with their bcrypt hashes (`password_algo='bcrypt'`) and OAuth ids. Mark
-   `email_verified_at` only where OAuth proved it. Everyone else verifies on next login.
+4. Skip customer import under OD-10. Any later mapping requires fresh proof and approval. Never inherit credentials, sessions, roles or ownership by email.
 5. Historical orders, if any are real: import as read-only records and build `entitlements` from
    paid orders. Lemon Squeezy test-mode data is discarded.
 6. Production import happens only at cutover (Phase 10), from a fresh export, after a rehearsal.
@@ -186,16 +192,18 @@ intentionally not carried over, with the decision ID.
 - [ ] CAT-9 SSR + JSON-LD for product, category, article, legal and home pages. *Earlier hosted product, category and store passed. Home, pack and guide pages locally verified. Legal content pending.*
 
 ### Identity (Phase 4)
-- [ ] AUTH-1 Register (name, email, password ≥ 8) — **plus email verification (new)**
+
+[Approved scope](PHASE4_APPROVED_DECISIONS.md) supersedes historical password and import assumptions. All parity IDs remain open. Phase 4C (local) added only the [database and security foundation](PHASE4C_SECURITY_FOUNDATION.md) that AUTH-1/2/3/4/6/7/8/11 will use; no endpoint exists, so none can be ticked.
+- [ ] AUTH-1 Verified passwordless signup (password portion deferred)
 - [ ] AUTH-2 Login with throttling (shared storage) — **no attacker-triggerable lockout (H4)**
 - [ ] AUTH-3 Logout
 - [ ] AUTH-4 `me` endpoint with CSRF token and OAuth availability
-- [ ] AUTH-5 Change password (revokes other sessions) and change name
+- [ ] AUTH-5 Change name (password change deferred)
 - [ ] AUTH-6 Google sign-in (verified email) with safe linking (H1)
 - [ ] AUTH-7 Discord sign-in and link/unlink (keep at least one login method)
 - [ ] AUTH-8 Banned users blocked immediately; role changes immediate
-- [ ] AUTH-9 Legacy bcrypt users can log in and are rehashed
-- [ ] AUTH-10 Password reset (new) · AUTH-11 Turnstile on auth forms (new)
+- [ ] AUTH-9 Legacy bcrypt login excluded by OD-10, final parity disposition pending
+- [ ] AUTH-10 Password reset (deferred) · AUTH-11 Turnstile on auth forms (new)
 
 ### Commerce (Phase 5)
 - [ ] COM-1 Cart (localStorage) with server quote; owned items excluded

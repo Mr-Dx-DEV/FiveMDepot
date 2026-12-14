@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14 (Phase 4C local)
 
 ## Hosted transition · 13 December 2026
 
@@ -101,7 +101,7 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Reviewed the [deployment gap and readiness](PHASE3_SIGNOFF_REPORT.md#preview-deployment-plan). Preview build, asset checks and dry run passed on `9576608`.
 - [x] Owner approved isolated deployment and rollback. Verified [286732e](PREVIEW_HOSTED_VERIFICATION.md#protected-deployment-of-286732e) on preview version `317459ca` at 100%, Access 8/8 before and after, production deployment unchanged. CI passed 232 tests.
 - [x] Local targeted checks passed for dynamic home, packs, links, guide highlights, canonicals, JSON-LD, preview pricing notice and noindex. 21 responsive cases and four focused anchor checks passed.
-- [ ] **(owner)** Verify the new hosted revision using [regular Chrome](PHASE3_SIGNOFF_REPORT.md#owner-chrome-checklist). Record session and denied-identity observations.
+- [ ] **(owner)** Complete the [remaining browser observations](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). API health confirmed.
 - [x] Verified production All traffic via REST, deployed the [protected preview](PREVIEW_SECURITY_REPORT.md#protected-deployment) with version URLs off, and confirmed 17 GET and 17 HEAD login challenges after a startup retry.
 - [~] Basic CAT-1–6 catalogue behavior verified on synthetic fixtures. New read-only resource highlights, homepage rows and pack rendering await owner checks. Keep unverified real media and rich-text parity open.
 - [~] CAT-7/9 and PLT-7/8. Read-only resource indexes and articles, SSR, redirects and sitemap coverage passed locally. Legal content, unmapped legacy slugs and full parity remain open. See the [parity checklist](MIGRATION_PLAN.md#7-feature-parity-checklist).
@@ -113,15 +113,22 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 
 ## Phase 4: Identity
 
-**BLOCKED.** No identity work started. The [interim approval and deferrals](PHASE3_SIGNOFF_REPORT.md#owner-approved-deferrals) preserve full launch requirements. Keep D5 rights, D7 customer import and D9 legal identity pending.
-- [ ] Record the authenticated follow-up and obtain explicit authorization to begin Phase 4.
-- [ ] **(owner)** Resolve [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) including D2 budget, D6 sender, OAuth, Turnstile, legacy accounts and admin MFA.
-- [ ] Sessions table + middleware; CSRF + Origin check
-- [ ] Register / verify email / login / logout / reset (AUTH-1…5, AUTH-10)
-- [ ] PBKDF2 + legacy bcrypt verify-and-rehash (AUTH-9)
-- [ ] Google + Discord OAuth with safe linking (AUTH-6, AUTH-7) — closes H1
-- [ ] Shared-storage rate limits + Turnstile (AUTH-2, AUTH-11) — closes H4, H5
-- [ ] User import to preview D1
+**4A architecture approved on 14 December 2026. Owner moved browser gate under OD-0.** Production HOLD. D5 and D9 remain open.
+- [x] 4A architecture and research documents drafted 2026-12-14 for owner review: [architecture](PHASE4_AUTH_ARCHITECTURE.md), [provider comparison](AUTH_PROVIDER_COMPARISON.md), [database](AUTH_DATABASE_DESIGN.md), [threat model](AUTH_SECURITY_THREAT_MODEL.md), [API](AUTH_API_DESIGN.md), [cost](AUTH_COST_ANALYSIS.md), [email](EMAIL_PROVIDER_COMPARISON.md), [owner setup](PHASE4_PROVIDER_SETUP_GUIDE.md), [plan](PHASE4_IMPLEMENTATION_PLAN.md). Docs only; no code, dependency, account or Cloudflare change.
+- [x] Independent review by Codex of the 4A architecture, security, cost, database, owner decisions and the UI/UX plan. Owner accepted 4A for review on 2026-12-14. Original review status superseded by the approvals below.
+- [x] OD-4 isolated hash benchmark, assigned to Codex. [Local results](AUTH_LOCAL_BENCHMARK_REPORT.md) only. No hosted test or CPU budget approval.
+- [x] 2026-12-14 [Independent findings](PHASE4_INDEPENDENT_REVIEW.md), [UI reconciliation](PHASE4_UIUX_ARCHITECTURE_REVIEW.md), [recommendations](PHASE4_FINAL_RECOMMENDATIONS.md), [decision matrix](PHASE4_DECISION_MATRIX.md) and [readiness gates](PHASE4_READINESS_CHECKLIST.md) recorded. Owner reports API health verified. Full authenticated browser follow-up remains open. Initial hold superseded below. AUTH-1 through AUTH-11 remain unverified.
+- [x] [OD-0 through OD-5 and OD-10](PHASE4_APPROVED_DECISIONS.md) recorded. Free only. Other recommendations await owner decisions at the listed gates.
+- [x] [R1-R11 correction plan](PHASE4_SECURITY_CORRECTION_PLAN.md) approved. All findings remain open.
+- [x] 2026-12-14 Revised OD-0 and completed [local 4B preparation](PHASE4B_LOCAL_SETUP_REPORT.md). 232 regression tests plus 6 new checks passed. No installation or live setup.
+- [ ] Mandatory before Phase 4 hosted deployment and final security verification, complete and review the [authenticated browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No MCP retry.
+- [x] OD-6 and OD-11 approved, OD-14 provisionally approved for development, OD-10 reaffirmed, explicit local 4C authorization (2026-12-14).
+- [~] **4C local implemented 2026-12-14.** `0004_identity_core.sql` (7 tables, 19 triggers) applied to isolated local D1 only; session, atomic guard, proof, CSRF/Origin, rate-limit, telemetry and retention foundations, not wired to any route. `npm run check` 283/283 (45 new). [Database](PHASE4C_DATABASE_REPORT.md) · [security](PHASE4C_SECURITY_FOUNDATION.md) · [tests](PHASE4C_TEST_REPORT.md) · [migration](PHASE4C_MIGRATION_VALIDATION.md). R1–R11 open (partial foundations only). Stays `[~]` until hosted verification.
+- [x] [Independent 4C review](PHASE4C_INDEPENDENT_REVIEW.md) with 0005 forward guards, [security matrix](PHASE4C_SECURITY_AUDIT.md) and [final tests](PHASE4C_FINAL_TEST_REPORT.md). Restricted 15 min / 1 h and onboarding 24 h confirmed. OD-13 technical design approved and OD-15 approved in principle.
+- [x] [4C develop isolation](PHASE4C_INDEPENDENT_REVIEW.md#develop-publication-gate) verified before publication. Local recheck passed 309/309. Cloudflare returned one main-only production trigger and no preview triggers. GitHub runs verification only.
+- [ ] [4D HOLD](PHASE4D_READINESS_REPORT.md). Owner review and explicit local scope authorization required. Keep signup disabled pending verified controls and reviewed thresholds. All AUTH parity IDs remain open.
+- [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
+- [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.
 
 ## Phase 5: Commerce (Tebex)
 - [ ] **(owner)** Tebex tokens, webhook secret, package list (MANUAL_SETUP D16–D19)
