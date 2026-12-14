@@ -1,6 +1,6 @@
 import { normalizeEmail } from '../domain/email-address';
 import { AUTH_TOKEN_TTL_MS, iso, type AuthTokenPurpose } from '../domain/identity-policy';
-import { classifyDbError, guardStatement, newOperation, runGuarded, type GuardFailure, type Operation } from './atomic-guard';
+import { assertOne, classifyDbError, guardStatement, newOperation, runGuarded, type GuardFailure, type Operation } from './atomic-guard';
 import { decodeToken, hmacHex, randomToken } from './identity-crypto';
 
 // Single-use email capabilities (foundation for 4D/4F; no endpoint, no mail in Phase 4C).
@@ -15,6 +15,10 @@ export interface IssueAuthToken {
   /** SHA-256 of the initiating browser's __Host-fd_bind token (required for signup, verify, login). */
   bindingHash?: string | null;
   securityVersion?: number | null;
+  /** Shorter lifetime than the policy maximum (never longer). */
+  ttlMs?: number;
+  /** Required one-row mail reservations and issue audit. Roll back together on conflict. */
+  requiredWrites?: readonly D1PreparedStatement[];
 }
 
 export async function authTokenDigest(key: CryptoKey, purpose: AuthTokenPurpose, token: unknown): Promise<string | null> {
@@ -29,6 +33,8 @@ export async function issueAuthToken(
 ): Promise<{ ok: true; token: string; tokenId: string } | { ok: false; reason: GuardFailure; code: string | null }> {
   if (input.targetEmail != null && normalizeEmail(input.targetEmail) !== input.targetEmail)
     return { ok: false, reason: 'conflict', code: 'invalid_email' };
+  const ttl = input.ttlMs ?? AUTH_TOKEN_TTL_MS[input.purpose];
+  if (!Number.isInteger(ttl) || ttl < 60_000 || ttl > AUTH_TOKEN_TTL_MS[input.purpose]) throw new Error('invalid proof lifetime');
   const token = randomToken();
   const tokenHash = (await authTokenDigest(key, input.purpose, token))!;
   const tokenId = crypto.randomUUID();
@@ -57,12 +63,13 @@ export async function issueAuthToken(
     )
     .bind(
       tokenId, tokenHash, input.purpose, userId, input.sessionId ?? null, input.targetEmail ?? null,
-      input.bindingHash ?? null, input.securityVersion ?? null, at, iso(now.getTime() + AUTH_TOKEN_TTL_MS[input.purpose]),
+      input.bindingHash ?? null, input.securityVersion ?? null, at, iso(now.getTime() + ttl),
     );
   try {
     // Supersession is optional, the insert is mandatory.
-    const results = await db.batch([supersede, insert]);
-    if (results.length !== 2 || results.some(r => !r.success) || results[1]?.meta.changes !== 1)
+    const batch = [supersede, ...[insert, ...(input.requiredWrites ?? [])].flatMap(write => [write, assertOne(db)])];
+    const results = await db.batch(batch);
+    if (results.length !== batch.length || results.some(r => !r.success) || results[1]?.meta.changes !== 1)
       return { ok: false, reason: 'unavailable', code: null };
     return { ok: true, token, tokenId };
   } catch (error) {

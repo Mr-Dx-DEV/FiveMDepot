@@ -110,7 +110,7 @@ messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unl
 the names `users`, `oauth_identities`, `sessions`, `auth_tokens`, `auth_operations`,
 `security_events` and `rate_limit_counters` (replacing the `email_tokens`, `oauth_accounts` and
 `rate_limits` placeholders above). No password column (passwords deferred) and no `cfx_id`.
-Apply 0005_identity_guards.sql before identity use. Consent, OAuth transactions and staff tables follow in later approved migrations. See the
+Apply 0005_identity_guards.sql, 0006_identity_consent_login.sql and 0007_activation_guards.sql before identity use. OAuth transactions and staff tables require later approved migrations. See the
 [4C database report](PHASE4C_DATABASE_REPORT.md).
 
 ### 4.3 Data migration steps (Phase 3; Phase 4 for users)
@@ -193,7 +193,7 @@ intentionally not carried over, with the decision ID.
 
 ### Identity (Phase 4)
 
-[Approved scope](PHASE4_APPROVED_DECISIONS.md) supersedes historical password and import assumptions. All parity IDs remain open. Phase 4C (local) added only the [database and security foundation](PHASE4C_SECURITY_FOUNDATION.md) that AUTH-1/2/3/4/6/7/8/11 will use; no endpoint exists, so none can be ticked.
+[Approved scope](PHASE4_APPROVED_DECISIONS.md) supersedes historical password and import assumptions. All parity IDs remain open. Phase 4C (local) added only the [database and security foundation](PHASE4C_SECURITY_FOUNDATION.md) that AUTH-1/2/3/4/6/7/8/11 will use. Phase 4D (local, 14 December 2026, [independently reviewed](PHASE4D_INDEPENDENT_REVIEW.md)) added migrations 0006 and 0007 and test-mounted routes covering parts of AUTH-1 (passwordless signup with mailbox proof), AUTH-2 (magic-link login with atomic throttling), AUTH-3 (logout and logout-all), AUTH-4 (`/session` with CSRF and method discovery), AUTH-8 (suspended users refused immediately) and AUTH-11 (Turnstile mock). See the [4D report](PHASE4D_IMPLEMENTATION_REPORT.md). The deployed Worker does not serve these routes and nothing is hosted-verified, so no ID can be ticked.
 - [ ] AUTH-1 Verified passwordless signup (password portion deferred)
 - [ ] AUTH-2 Login with throttling (shared storage) — **no attacker-triggerable lockout (H4)**
 - [ ] AUTH-3 Logout

@@ -5,7 +5,7 @@ import { consumeAuthToken, issueAuthToken } from '../../src/lib/auth-token-store
 import { securityEventStatement } from '../../src/lib/security-events';
 import { issueSession, lookupSession, rotateSession } from '../../src/lib/session-store';
 import { activateUserStatements, bumpSecurityVersionStatement, createUserFromSignupStatement, verifyEmailStatement } from '../../src/lib/user-store';
-import { activeUser, at, browserBinding, count, db, HOUR, MIN, migrate, onboardedUser, syntheticEmail, T0, testKeys } from './support/identity-fixtures';
+import { fixtureActivation, activeUser, at, browserBinding, count, db, HOUR, MIN, migrate, onboardedUser, syntheticEmail, T0, testKeys } from './support/identity-fixtures';
 import type { IdentityKeys } from '../../src/lib/identity-crypto';
 
 // R1, R2 and R10 against real local D1 batches: a zero-row guard, a lost race or a failing late
@@ -164,7 +164,7 @@ describe('verified identity before activation (R1)', () => {
   it('rotates onboarding to an active session in one batch, and a stale rotation issues nothing', async () => {
     const o = await onboardedUser(keys);
     const next = { userId: o.userId, kind: 'customer' as const, state: 'active' as const, method: 'email_link' as const, securityVersion: 1, proofAt: T0 };
-    const activate = () => activateUserStatements(db, newOperation('user.transition', 'user', o.userId), { userId: o.userId, displayName: 'Synthetic' }, T0);
+    const activate = await fixtureActivation(o.userId, T0);
     const [a, b] = await Promise.all([
       rotateSession(db, { token: o.session.token, sessionId: o.session.ok ? o.session.sessionId : '', userId: o.userId }, next, T0, activate),
       rotateSession(db, { token: o.session.token, sessionId: o.session.ok ? o.session.sessionId : '', userId: o.userId }, next, T0, activate),

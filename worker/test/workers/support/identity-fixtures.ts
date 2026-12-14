@@ -1,5 +1,6 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
+import { consentRecordStatements, currentConsentVersions, publishConsentDocumentStatement } from '../../../src/lib/consent-store';
 import { newOperation } from '../../../src/lib/atomic-guard';
 import { consumeAuthToken, issueAuthToken } from '../../../src/lib/auth-token-store';
 import { deriveIdentityKeys, randomToken, tokenDigest, type IdentityKeys } from '../../../src/lib/identity-crypto';
@@ -49,6 +50,24 @@ export async function onboardedUser(keys: IdentityKeys, now = T0) {
   return { userId, email, binding, session };
 }
 
+/** Use explicit synthetic consent on the latest schema, and preserve historical migration tests. */
+export async function fixtureActivation(userId: string, now: Date) {
+  const current = await count('sqlite_master', "type='table' AND name='signup_activations'");
+  if (current && !await count('consent_documents')) {
+    const start = at(-DAY);
+    for (const document of ['terms','privacy'] as const) {
+      await publishConsentDocumentStatement(db, { document, version: 'fixture.1', contentSha256: '0'.repeat(64), effectiveAt: start }, start).run();
+    }
+  }
+  const versions = current ? await currentConsentVersions(db, now) : null;
+  return () => {
+    const op = newOperation('user.transition', 'user', userId);
+    const [activate, seal] = activateUserStatements(db, op, { userId, displayName: 'Synthetic User' }, now);
+    const records = versions ? consentRecordStatements(db, op, { userId, termsVersion: versions.terms!, privacyVersion: versions.privacy! }, now) : [];
+    return [activate!, ...records, seal!];
+  };
+}
+
 /** Onboarding -> active with rotation to a full customer session. */
 export async function activeUser(keys: IdentityKeys, now = T0) {
   const onboarded = await onboardedUser(keys, now);
@@ -56,7 +75,7 @@ export async function activeUser(keys: IdentityKeys, now = T0) {
     db, { token: onboarded.session.token, sessionId: onboarded.session.sessionId, userId: onboarded.userId },
     { userId: onboarded.userId, kind: 'customer', state: 'active', method: 'email_link', securityVersion: 1, proofAt: now },
     now,
-    () => activateUserStatements(db, newOperation('user.transition', 'user', onboarded.userId), { userId: onboarded.userId, displayName: 'Synthetic User' }, now),
+    await fixtureActivation(onboarded.userId, now),
   );
   if (!rotated.ok) throw new Error('fixture: activation ' + rotated.code);
   return { ...onboarded, session: rotated, onboardingSession: onboarded.session };

@@ -35,15 +35,25 @@ const LEGACY_PHP = /^\/api\/.*\.php$/i;
 const EXPECTED_ERRORS = new Set<string>(['legacy_api_unavailable', 'catalogue_unavailable']);
 
 const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
+/** Identity responses (success, error, disabled or not found alike). */
+const isAuthPath = (path: string) => path === '/api/v2/auth' || path.startsWith('/api/v2/auth/');
 
 /** Headers on every API response (static assets get theirs from _headers). */
-function applyApiHeaders(res: Response): void {
+function applyApiHeaders(res: Response, path = ''): void {
   const h = res.headers;
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   h.set('X-Frame-Options', 'DENY');
   h.set('X-Robots-Tag', 'noindex');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+  if (isAuthPath(path)) {
+    // R7: never cached or framed, no referrer, no active content. Set last so nothing overrides.
+    h.set('Cache-Control', 'no-store');
+    h.set('Pragma', 'no-cache');
+    h.set('Referrer-Policy', 'no-referrer');
+    h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  }
 }
 
 /**
@@ -84,7 +94,7 @@ export function createApp(options: CreateAppOptions = {}): App {
       const log = createLogger({ level: 'error', base: { requestId } });
       log.error('config.invalid', { issues: err instanceof ConfigError ? err.issues : [{ key: '(unknown)', problem: 'unreadable' }] });
       const res = c.json(errorBody(503, 'service_unavailable', MESSAGES.unavailable, undefined, requestId), 503);
-      applyApiHeaders(res);
+      applyApiHeaders(res, c.req.path);
       res.headers.set('X-Request-Id', requestId);
       return res;
     }
@@ -95,7 +105,7 @@ export function createApp(options: CreateAppOptions = {}): App {
 
     await next();
 
-    if (isApiPath(c.req.path)) applyApiHeaders(c.res);
+    if (isApiPath(c.req.path)) applyApiHeaders(c.res, c.req.path);
     else applyPageHeaders(c.res, config.environment === 'production');
     c.res.headers.set('X-Request-Id', requestId);
     const status = c.res.status;
@@ -111,15 +121,13 @@ export function createApp(options: CreateAppOptions = {}): App {
   });
 
   // 2. Bounded request bodies on the API.
-  app.use(
-    '/api/*',
-    bodyLimit({
-      maxSize: API_BODY_LIMIT,
-      onError: () => {
-        throw new ApiError(413, 'payload_too_large', 'The request body is too large');
-      },
-    }),
-  );
+  const bounded = bodyLimit({
+    maxSize: API_BODY_LIMIT,
+    onError: () => { throw new ApiError(413, 'payload_too_large', 'The request body is too large'); },
+  });
+  // The isolated identity router enforces a smaller streamed limit itself.
+  // Unmounted auth requests go to the API catch-all without reading a body.
+  app.use('/api/*', (c, next) => isAuthPath(c.req.path) ? next() : bounded(c, next));
 
   // 3. Routes.
   app.route('/api', healthRoutes);

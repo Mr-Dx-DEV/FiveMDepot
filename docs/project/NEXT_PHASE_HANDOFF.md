@@ -1,4 +1,15 @@
-# Phase 4C handoff | 14 December 2026
+# Phase 4D independent handoff | 14 December 2026
+
+**Isolated local 4D signed off. Phase 4E HOLD. Production HOLD.** [Review](PHASE4D_INDEPENDENT_REVIEW.md), [security matrix](PHASE4D_SECURITY_AUDIT.md), [final checks](PHASE4D_FINAL_TEST_REPORT.md) and [OD-15 proposals](PHASE4D_OD15_RECOMMENDATIONS.md) supersede the [implementation baseline](PHASE4D_IMPLEMENTATION_REPORT.md).
+
+- Independently reproduced 365/365 and passed 388/388 after corrections. Preserve 0001-0006. Require 0007 and review existing identity data before any later migration approval. Next free number 0008. Keep test routes, mail, legal fixtures and providers out of shipping entry points.
+- Develop-only isolation confirmed. No hosted identity testing, deployment, remote D1, spend or provider activation. R1-R11 and AUTH-1 through AUTH-11 remain open for final disposition.
+- Stop here. Review [exact 4E prerequisites](PHASE4E_READINESS_REPORT.md) before separate owner scope and dependency approval. Keep signup and magic links disabled pending bounded claimant recovery, real mail reconciliation, approved OD-15, final consent and verified hosted controls.
+- The [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) for the latest protected preview remains mandatory before Phase 4 hosted deployment and final sign-off. No browser automation retry. Preserve earlier release blockers below.
+
+---
+
+# Phase 4C handoff (preserved) | 14 December 2026
 
 ## Phase 4C sign-off
 

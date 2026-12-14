@@ -51,6 +51,7 @@ const TRIGGER_CODES = [
   'oauth_identity_immutable', 'oauth_identity_user_ineligible', 'staff_sessions_disabled',
   'session_user_ineligible', 'session_lifetime', 'session_immutable', 'auth_token_invalid',
   'auth_token_user_ineligible', 'auth_token_session_ineligible', 'auth_token_final', 'append_only',
+  'consent_invalid', 'consent_immutable',
 ] as const;
 export type DbRuleCode = (typeof TRIGGER_CODES)[number];
 
@@ -72,7 +73,7 @@ export function classifyDbError(error: unknown): { reason: GuardFailure; code: s
 // Each required mutation must change exactly one row. Check immediately, within the
 // transaction, before another write can replace SQLite's changes() value. On failure
 // deliberately violate the same NOT NULL anchor. A transport error is indeterminate.
-function assertOne(db: D1Database) {
+export function assertOne(db: D1Database) {
   return db.prepare(`INSERT INTO auth_operations (target_id, id, kind, target_type, created_at)
     SELECT NULL, '00000000-0000-0000-0000-000000000000', 'user.transition', 'user', '2000-01-01T00:00:00.000Z' WHERE changes() <> 1`);
 }

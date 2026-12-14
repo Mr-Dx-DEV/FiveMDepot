@@ -10,7 +10,7 @@ import { reserve, sourceSubject } from '../../src/lib/rate-limit';
 import { securityEventStatement } from '../../src/lib/security-events';
 import { issueSession, lookupSession, newSessionStatement, rotateSession } from '../../src/lib/session-store';
 import { activateUserStatements, createUserFromSignupStatement, verifyEmailStatement } from '../../src/lib/user-store';
-import { activeUser, at, browserBinding, count, DAY, db, HOUR, MIN, onboardedUser, syntheticEmail, T0, testEnv, testKeys } from './support/identity-fixtures';
+import { fixtureActivation, activeUser, at, browserBinding, count, DAY, db, HOUR, MIN, onboardedUser, syntheticEmail, T0, testEnv, testKeys } from './support/identity-fixtures';
 
 let keys: IdentityKeys;
 const migrations = testEnv.TEST_MIGRATIONS;
@@ -113,7 +113,7 @@ it('does not let another browser cancel a pending link or use it before issue', 
 it('denies public-id rotation, stale primary proof and standalone active grants', async () => {
   const u = await onboardedUser(keys);
   const current = { ...u.session, userId: u.userId };
-  const activate = () => activateUserStatements(db, newOperation('user.transition','user',u.userId), { userId: u.userId, displayName: 'Test' }, at(MIN));
+  const activate = await fixtureActivation(u.userId, at(MIN));
   expect((await rotateSession(db, { ...current, token: randomToken() }, next(u.userId), at(MIN), activate)).ok).toBe(false);
   expect((await rotateSession(db, current, { ...next(u.userId), proofAt: at(MIN) }, at(MIN), activate)).ok).toBe(false);
   expect(await lookupSession(db, current.token, at(MIN))).not.toBeNull();

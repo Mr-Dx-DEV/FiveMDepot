@@ -205,7 +205,7 @@ CREATE TABLE rate_limit_counters (
 CREATE INDEX idx_rlc_expiry ON rate_limit_counters (expires_at);
 ```
 
-`0005_identity_staff.sql` (Phase 4H):
+Staff schema draft (Phase 4H, next free migration after OAuth, expected 0009 or later):
 
 ```sql
 CREATE TABLE user_roles (
@@ -310,7 +310,7 @@ every read, so cleanup is housekeeping, not a security control.
 
 ## 6. Migration strategy
 
-1. Additive migrations only: `0004_identity_core.sql` (4C) and `0005_identity_staff.sql` (4H).
+1. Additive migrations only: `0004_identity_core.sql` and `0005_identity_guards.sql` (4C), and `0006_identity_consent_login.sql` (4D: immutable `consent_documents`, append-only `consent_records` bound to the activation operation, and a replacement `sessions_require_claim` that adds the same-batch login proof branch; see the [4D report](PHASE4D_IMPLEMENTATION_REPORT.md#database-migration-0006-additive)). The [0007 activation guards](../../worker/migrations/0007_activation_guards.sql) require complete consent and protect abandoned signup restart. OAuth can use 0008 or later. Allocate staff next, expected 0009 or later.
    No change to `0001`–`0003`, so the previous Worker version stays compatible and rollback of the
    code does not require a schema rollback.
 2. Tests in `worker/test/workers/` for each migration: fresh apply, upgrade from `0003`, constraint

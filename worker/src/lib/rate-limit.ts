@@ -35,7 +35,7 @@ export function windowStart(now: Date, windowSeconds: number): Date {
  * and resistant to address rotation). The result is only ever used inside an HMAC.
  */
 export function sourceSubject(ip: string | null | undefined): string | null {
-  if (!ip || /(?:^|\.)0\d/.test(ip)) return null;
+  if (!ip || (!ip.includes(':') && /(?:^|\.)0\d/.test(ip))) return null;
   if (/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(ip)) return 'v4:' + ip;
   if (!ip.includes(':') || !/^[0-9a-fA-F:.]+$/.test(ip)) return null;
   let host: string;
@@ -56,12 +56,7 @@ export function sourceSubject(ip: string | null | undefined): string | null {
   return 'v6:' + groups.slice(0, 4).map((g) => g.padStart(4, '0')).join(':') + '::/64';
 }
 
-export async function reserve(
-  db: D1Database,
-  key: CryptoKey,
-  input: { environment: string; action: string; reservations: Reservation[] },
-  now: Date,
-): Promise<ReserveResult> {
+function validateScope(input: { environment: string; action: string; reservations: Reservation[] }) {
   const { environment, action, reservations } = input;
   if (!/^[a-z]{3,20}$/.test(environment) || !/^[a-z][a-z0-9_.]{2,59}$/.test(action)) throw new Error('invalid rate-limit scope');
   if (reservations.length < 1 || reservations.length > 8) throw new Error('rate-limit reservations must number 1-8');
@@ -71,28 +66,48 @@ export async function reserve(
     if (!r.subject || r.subject.length > 512) throw new Error('invalid subject');
     if (r.dimension === 'global_cost' && r.subject !== 'all') throw new Error('global scope required');
   }
-  try {
-    const statements: D1PreparedStatement[] = [];
-    for (const r of reservations) {
-      const start = windowStart(now, r.windowSeconds);
-      const bucket = await hmacHex(key, [
-        r.coverAdjacent ? 'rl-pair' : 'rl', environment, r.dimension === 'global_cost' ? '*' : action,
-        r.dimension, r.windowSeconds, r.subject,
-      ].join('|'));
-      // Each pair of consecutive windows shares a counter. No weighting or per-request rows.
-      for (let i = 0; i < (r.coverAdjacent ? 2 : 1); i++) {
-        const slot = start.getTime() + i * r.windowSeconds * 1000;
-        statements.push(
-          db
-            .prepare(
-              `INSERT INTO rate_limit_counters (bucket, window_start, dimension, count, cap, expires_at)
-               VALUES (?, ?, ?, 1, ?, ?)
-               ON CONFLICT (bucket, window_start) DO UPDATE SET count = rate_limit_counters.count + 1, cap = excluded.cap`,
-            )
-            .bind(bucket, iso(slot), r.dimension, r.cap, iso(slot + r.windowSeconds * 1000)),
-        );
-      }
+}
+
+/** Assemble the same reservations inside an issuance transaction when required. */
+export async function reservationStatements(
+  db: D1Database, key: CryptoKey,
+  input: { environment: string; action: string; reservations: Reservation[] }, now: Date,
+): Promise<D1PreparedStatement[]> {
+  validateScope(input);
+  const { environment, action, reservations } = input;
+  const statements: D1PreparedStatement[] = [];
+  for (const r of reservations) {
+    const start = windowStart(now, r.windowSeconds);
+    const bucket = await hmacHex(key, [
+      r.coverAdjacent ? 'rl-pair' : 'rl', environment, r.dimension === 'global_cost' ? '*' : action,
+      r.dimension, r.windowSeconds, r.subject,
+    ].join('|'));
+    // Each pair of consecutive windows shares a counter. No weighting or per-request rows.
+    for (let i = 0; i < (r.coverAdjacent ? 2 : 1); i++) {
+      const slot = start.getTime() + i * r.windowSeconds * 1000;
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO rate_limit_counters (bucket, window_start, dimension, count, cap, expires_at)
+             VALUES (?, ?, ?, 1, ?, ?)
+             ON CONFLICT (bucket, window_start) DO UPDATE SET count = rate_limit_counters.count + 1, cap = excluded.cap`,
+          )
+          .bind(bucket, iso(slot), r.dimension, r.cap, iso(slot + r.windowSeconds * 1000)),
+      );
     }
+  }
+  return statements;
+}
+
+export async function reserve(
+  db: D1Database,
+  key: CryptoKey,
+  input: { environment: string; action: string; reservations: Reservation[] },
+  now: Date,
+): Promise<ReserveResult> {
+  validateScope(input);
+  try {
+    const statements = await reservationStatements(db, key, input, now);
     const results = await db.batch(statements);
     if (results.length !== statements.length || results.some(r => !r.success || r.meta.changes !== 1))
       return { admitted: false, reason: 'unavailable' };

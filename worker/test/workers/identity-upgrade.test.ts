@@ -9,21 +9,31 @@ const snapshot = async () => (await db.batch(
 )).map(r => r.results);
 
 it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained identity data', async () => {
-  expect(migrations.map(m => m.name)).toEqual(['0001_platform.sql', '0002_platform_integrity.sql',
+  // 0001-0005 unchanged; 4D adds 0006 after them (sequential numbering per the 4C review).
+  expect(migrations.slice(0, 5).map(m => m.name)).toEqual(['0001_platform.sql', '0002_platform_integrity.sql',
     '0003_catalogue.sql', '0004_identity_core.sql', '0005_identity_guards.sql']);
+  expect(migrations.map(m => m.name).slice(5)).toEqual(['0006_identity_consent_login.sql', '0007_activation_guards.sql']);
   await applyD1Migrations(db, migrations.slice(0, 3));
   for (const f of testEnv.TEST_FIXTURES) await db.batch(f.queries.map(q => db.prepare(q)));
   const before = await snapshot();
   await applyD1Migrations(db, migrations.slice(0, 4));
   const id = crypto.randomUUID();
   await db.prepare("INSERT INTO users (id,status,onboarding_expires_at) VALUES (?, 'onboarding','zzz')").bind(id).run();
-  await expect(applyD1Migrations(db, migrations)).rejects.toThrow(/CHECK/);
+  await expect(applyD1Migrations(db, migrations.slice(0, 5))).rejects.toThrow(/CHECK/);
   expect(await count('d1_migrations')).toBe(4);
   expect(await count('sqlite_master', "name = 'identity_preflight'")).toBe(0);
   await db.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
-  await applyD1Migrations(db, migrations);
-  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations.slice(0, 5));
+  await applyD1Migrations(db, migrations.slice(0, 5));
   expect(await count('d1_migrations')).toBe(5);
+  expect(await snapshot()).toEqual(before);
+  await applyD1Migrations(db, migrations.slice(0, 6));
+  await applyD1Migrations(db, migrations.slice(0, 6));
+  expect(await count('d1_migrations')).toBe(6);
+  expect(await snapshot()).toEqual(before);
+  await applyD1Migrations(db, migrations);
+  await applyD1Migrations(db, migrations);
+  expect(await count('d1_migrations')).toBe(7);
   expect(await snapshot()).toEqual(before);
   expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 });

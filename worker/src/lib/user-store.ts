@@ -71,3 +71,18 @@ export function bumpSecurityVersionStatement(db: D1Database, userId: string, now
     .prepare('UPDATE users SET security_version = security_version + 1, updated_at = ? WHERE id = ?')
     .bind(iso(now), userId);
 }
+
+/**
+ * Account for the signup proof this operation is consuming. The address comes from the claimed
+ * proof row itself, so a request can never name a different mailbox (R1).
+ */
+export function createUserFromClaimedSignupStatement(db: D1Database, op: Operation, userId: string, now: Date) {
+  const at = iso(now);
+  return db
+    .prepare(
+      `INSERT INTO users (id, email, email_verified_at, status, onboarding_expires_at, last_op, created_at, updated_at)
+       SELECT ?, t.target_email, ?, 'onboarding', ?, ?, ?, ? FROM auth_tokens t
+       WHERE t.consumed_op = ? AND t.purpose = 'signup' AND t.user_id IS NULL`,
+    )
+    .bind(userId, at, iso(now.getTime() + ONBOARDING_TTL_MS), op.id, at, at, op.id);
+}

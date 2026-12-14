@@ -1,6 +1,10 @@
 # Phase 4 security correction plan | 14 December 2026
 
-Owner approved R1-R11 as requirements. **All eleven OPEN. None resolved.** Phase 4C (local, 14 December 2026) implemented partial foundations for R1, R2, R4, R6, R7, R8, R9, R10 and R11 with passing local tests; R3 and R5 are pending (4H, 4E). Per-finding status: [4C security foundation](PHASE4C_SECURITY_FOUNDATION.md#security-findings-r1r11). R1-R2 critical and R3-R8 high block dependent implementation from passing. Build the guard and its negative tests before enabling any dependent flow. The [independent review](PHASE4_INDEPENDENT_REVIEW.md) supplies the detailed table and transaction review. These corrections override contradictory drafts.
+All eleven requirements remain open for hosted resolution. The [independent 4D matrix](PHASE4D_SECURITY_AUDIT.md) supersedes older status tables. R1-R2 are critical and R3-R8 high. Require dependent safeguards and negative tests before enabling any flow. The [original review](PHASE4_INDEPENDENT_REVIEW.md) preserves the rationale.
+
+## Independent 4D amendment
+
+Keep 0004-0006 unchanged and apply through 0007 before identity use. Require owner-bound activation and both consent records, atomic delivery reservations, explicit revocation success and current proof deadlines. Preserve live browser bindings through expiry. See [review](PHASE4D_INDEPENDENT_REVIEW.md), [test record](PHASE4D_FINAL_TEST_REPORT.md) and [mandatory recovery and budget gates](PHASE4D_OD15_RECOMMENDATIONS.md). Keep hosted signup and login disabled. 4E requires separate approval.
 
 ## Independent 4C amendment
 

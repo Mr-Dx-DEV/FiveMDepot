@@ -1,6 +1,6 @@
 # Phase 4 readiness and owner runbook
 
-14 December 2026 | **Architecture approved. Local 4B verified. Local 4C reviewed (309/309 including 283 baseline).** Hosted setup, paid services, 4D and production remain unauthorized.
+14 December 2026 | **Architecture approved. Local 4B verified. Local 4C reviewed (309/309 including 283 baseline).** Local 4D reviewed (388/388). Hosted setup, paid services, 4E and production remain unauthorized.
 
 ## Evidence in hand
 
@@ -42,9 +42,9 @@ Use regular Chrome Guest through [existing Owner Access](https://fivemdepot-prev
 - [x] Met the [4C prerequisites](PHASE4B_LOCAL_SETUP_REPORT.md#before-local-4c): OD-6 approved, OD-11 approved, OD-14 provisional, schema reconciled, explicit local 4C authorization.
 - [x] Local 4C: [migration 0004](PHASE4C_MIGRATION_VALIDATION.md), [session, guard, CSRF and rate-limit foundation](PHASE4C_SECURITY_FOUNDATION.md), [45 new tests](PHASE4C_TEST_REPORT.md). Nothing exposed.
 - [x] [Independent 4C review](PHASE4C_INDEPENDENT_REVIEW.md) with 0005 forward guards, [security matrix](PHASE4C_SECURITY_AUDIT.md) and [final tests](PHASE4C_FINAL_TEST_REPORT.md). Restricted 15 min / 1 h and onboarding 24 h confirmed. OD-13 technical design approved and OD-15 approved in principle.
-- [ ] [4D HOLD](PHASE4D_READINESS_REPORT.md). Owner review and explicit local scope authorization required. Keep signup disabled pending verified controls and reviewed thresholds. All AUTH parity IDs remain open.
+- [x] [Independent local 4D review](PHASE4D_INDEPENDENT_REVIEW.md) including 0006, 0007 and test-only isolation. All AUTH parity IDs remain open.
 
-- [ ] OD-6 and OD-11 approved, OD-14 provisional. Verify OD-13 implementation and approve OD-15 configuration before signup, OD-12/14/16/17 before affected profile or lifecycle work, OD-8/9 before staff workflows and OD-18 before independent testing. OD-7 remains conditional. Require explicit approval for 4D and each ensuing milestone. No claim that provider registration or hosted password testing is required for local mocked development.
+- [ ] OD-6 and OD-11 approved, OD-14 provisional. Confirm OD-13 final text and legal review and approve OD-15 configuration before signup, OD-12/14/16/17 before affected profile or lifecycle work, OD-8/9 before staff workflows and OD-18 before independent testing. OD-7 remains conditional. Require explicit approval for 4E and each ensuing milestone. No claim that provider registration or hosted password testing is required for local mocked development.
 
 See [deadlines](PHASE4_APPROVED_DECISIONS.md#owner-gates-still-open).
 
@@ -68,6 +68,9 @@ See [deadlines](PHASE4_APPROVED_DECISIONS.md#owner-gates-still-open).
 Follow the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md). Preserve the protected rollback target. Staff enrollment and bootstrap require OD-8, 4H controls, usable enrollment UI and separate operator authorization.
 
 ## Verification gates still open
+
+- [x] [4D baseline](PHASE4D_TEST_REPORT.md) reproduced and [final checks](PHASE4D_FINAL_TEST_REPORT.md) passed locally. Owner authorized develop-only synchronization after verification.
+- [ ] [4E HOLD](PHASE4E_READINESS_REPORT.md). Require phase and dependency authorization. Keep public authentication off pending [OD-15](PHASE4D_OD15_RECOMMENDATIONS.md), recovery, hosted D1, CPU, headers and real browser evidence.
 
 - [ ] Before any hosted identity exposure, pass local negative, race, audit, privacy, asset and accessibility gates, independently review the candidate, prove preview-only routing and rollback, and obtain explicit deployment approval. No real customer data or legacy import. No remote migration under this review.
 - [ ] Record protected browser evidence for both providers, contact verification, email login and recovery, duplicate prevention, session revocation, privileged denial, staff enrollment, Access interruption, CSP and safe logs. Measure per-route CPU, memory errors, D1 query cost and daily peaks. No hosted password experiment without a separate decision.

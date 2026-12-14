@@ -18,6 +18,12 @@ export type ErrorType =
   | 'service_unavailable'
   | 'catalogue_unavailable'
   | 'csrf_failed'
+  | 'unauthenticated'
+  | 'forbidden'
+  | 'invalid_or_expired_token'
+  | 'turnstile_failed'
+  | 'rate_limited'
+  | 'consent_outdated'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

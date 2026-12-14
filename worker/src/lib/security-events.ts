@@ -6,11 +6,12 @@ import { iso, type PrimaryMethod } from '../domain/identity-policy';
 export const SECURITY_EVENTS = [
   'session.issued', 'session.rotated', 'session.revoked', 'auth_token.issued', 'auth_token.consumed',
   'auth_token.rejected', 'user.activated', 'user.status_changed', 'rate_limit.blocked', 'csrf.rejected',
+  'consent.recorded',
 ] as const;
 export type SecurityEventName = (typeof SECURITY_EVENTS)[number];
 
 const VALUES: Readonly<Record<string, readonly string[]>> = {
-  reason: ['expired', 'revoked', 'limited', 'invalid', 'unavailable', 'logout', 'rotated'],
+  reason: ['expired', 'revoked', 'limited', 'invalid', 'unavailable', 'logout', 'rotated', 'logout_all'],
   purpose: ['signup', 'login', 'reauth', 'email_change', 'email_verify'],
   state: ['onboarding', 'active', 'enrollment', 'mfa_pending', 'recovery'],
   kind: ['customer', 'staff'],

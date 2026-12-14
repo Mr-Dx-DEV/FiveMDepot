@@ -16,12 +16,13 @@
 | OD-6 | **Approved 14 December 2026.** Customer idle 24 h / absolute 7 d. Staff idle 30 min / absolute 8 h. Persistent remember-me disabled initially | Enforced in `domain/identity-policy.ts` and D1 triggers. Owner confirmed restricted sessions at 15 min idle / 1 h absolute and a 24 h onboarding deadline |
 | OD-11 | **Approved 14 December 2026.** Display names initially, no mandatory unique public username | No `username` column in 0004 |
 | OD-14 | **Provisionally approved for development 14 December 2026.** Security events 180 days, administrator audit 2 years, ended sessions 30 days, spent authentication token metadata 7 days. Never persist raw authentication tokens. Minimise personal data | Final legal and privacy review required before production activation. Purge exists as a local function only, not scheduled. Seven days proposed for operations only when unreferenced. Retain live guards and audit dependencies pending reconciliation and hold policy |
+| 4D | **Authorized 14 December 2026: Phase 4D local implementation only** | Registration, login, logout, logout-all, session inspection, passwordless mailbox proof, onboarding completion with versioned consent, mock providers, capture mail, mock Turnstile and atomic limits. Signup off by default and not mounted in the deployed Worker. No real providers, mail, Turnstile, passwords, import, bootstrap, live MFA, frontend, remote D1, deployment, commit or spend. **Implemented locally** ([report](PHASE4D_IMPLEMENTATION_REPORT.md)). Subsequent owner authorization covers [independent review](PHASE4D_INDEPENDENT_REVIEW.md), local corrections and develop-only synchronization after isolation checks. 4E remains HOLD |
 | 4C | **Authorized 14 December 2026: Phase 4C local implementation only** | No endpoints, OAuth, mail, passwords, bootstrap, live MFA, dashboard, frontend, remote D1, deployment or spend. Password authentication remains deferred. Administrator MFA remains mandatory |
 
 ## Additional development decisions on 14 December 2026
 
 - OD-13 approved for technical design. Use immutable Terms versions, explicit acceptance, separate Privacy Policy acknowledgement and versioned records for both. No final wording or legal approval.
-- OD-15 approved in principle. Managed Turnstile and atomic application limits are mandatory. Review the exact thresholds, placement, retry and spending limits before activation. Keep signup off until verified. Budget remains $0.
+- OD-15 approved in principle. Managed Turnstile and atomic application limits are mandatory. Review the exact thresholds, placement, retry and spending limits before activation. Keep signup off until verified. Budget remains $0. The [OD-15 table](PHASE4D_OD15_RECOMMENDATIONS.md) is a proposal only. No 10 or 5 minute cross-browser replacement approved.
 
 ## Owner gates still open
 
@@ -49,7 +50,7 @@
 | 4A | Architecture and decisions. Browser gate moved under OD-0 |
 | 4B | Local configuration preparation first. Hosted prerequisites separately authorized |
 | 4C | Local D1 foundation and common guards. **Implemented locally 14 December 2026** ([database](PHASE4C_DATABASE_REPORT.md), [security](PHASE4C_SECURITY_FOUNDATION.md), [tests](PHASE4C_TEST_REPORT.md), [migration](PHASE4C_MIGRATION_VALIDATION.md)) |
-| 4D | Registration, login, logout and abuse controls. Bring forward mailbox proof primitives before activation |
+| 4D | Registration, login, logout and abuse controls. Bring forward mailbox proof primitives before activation. **Implemented locally 14 December 2026** ([implementation](PHASE4D_IMPLEMENTATION_REPORT.md), [security](PHASE4D_AUTH_SECURITY_REPORT.md), [tests](PHASE4D_TEST_REPORT.md)); 4E on hold ([readiness](PHASE4E_READINESS_REPORT.md)) |
 | 4E | Google and Discord (recommendation 4D OAuth portion) |
 | 4F | Email, magic links, verification and recovery (recommendation 4D email and 4E recovery) |
 | 4G | Sessions, profile and email change (recommendation 4F and part of 4E). Recommendation 4G optional passwords is deferred across 4D/F/G |

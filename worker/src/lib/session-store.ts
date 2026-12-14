@@ -178,3 +178,70 @@ export async function revokeAllSessions(db: D1Database, userId: string, reason: 
     .run();
   return res.meta.changes;
 }
+
+/**
+ * Logout (R2, R7): revoke the presented session only when the bearer token still matches the live
+ * row. `extra` statements (for example the audit record) commit or roll back with the revocation.
+ */
+export async function revokeCurrentSession(
+  db: D1Database,
+  current: { sessionId: string; userId: string; token: unknown },
+  now: Date,
+  extra: (opId: string) => D1PreparedStatement[] = () => [],
+): Promise<{ ok: true; operationId: string } | { ok: false; reason: GuardFailure; code: string | null }> {
+  const digest = await tokenDigest(current.token);
+  if (!digest) return { ok: false, reason: 'lost', code: 'guard_lost' };
+  const op = newOperation('session.revoke', 'session', current.userId);
+  const at = iso(now);
+  const result = await runGuarded(db, [
+    db
+      .prepare(
+        `UPDATE sessions SET revoked_at = ?, revoke_reason = 'logout', revoked_op = ?
+         WHERE id = ? AND user_id = ? AND token_hash = ? AND revoked_at IS NULL
+           AND created_at <= ? AND idle_expires_at > ? AND absolute_expires_at > ?
+           AND EXISTS (SELECT 1 FROM users u WHERE u.id = sessions.user_id AND u.security_version = sessions.security_version
+             AND (u.status = 'active' OR (u.status = 'onboarding' AND u.onboarding_expires_at > ?)))`,
+      )
+      .bind(at, op.id, current.sessionId, current.userId, digest, at, at, at, at),
+    ...extra(op.id),
+    guardStatement(db, op, at),
+  ]);
+  return result.ok ? { ok: true, operationId: op.id } : result;
+}
+
+/**
+ * Logout everywhere for the account behind the presented, live, full customer session. The
+ * account comes from the bearer's own row, never from input. One batch revokes the presented
+ * session and raises the security version, whose trigger ends every other session and every
+ * outstanding proof of that account. Nothing outside the account changes.
+ */
+export async function revokeAllSessionsForBearer(
+  db: D1Database,
+  current: { sessionId: string; userId: string; token: unknown; securityVersion: number },
+  now: Date,
+  extra: (opId: string) => D1PreparedStatement[] = () => [],
+): Promise<{ ok: true; operationId: string } | { ok: false; reason: GuardFailure; code: string | null }> {
+  const digest = await tokenDigest(current.token);
+  if (!digest) return { ok: false, reason: 'lost', code: 'guard_lost' };
+  const op = newOperation('session.revoke', 'session', current.userId);
+  const at = iso(now);
+  const result = await runGuarded(db, [
+    db
+      .prepare(
+        `UPDATE sessions SET revoked_at = ?, revoke_reason = 'logout_all', revoked_op = ?
+         WHERE id = ? AND user_id = ? AND token_hash = ? AND revoked_at IS NULL
+           AND kind = 'customer' AND state = 'active' AND security_version = ? AND created_at <= ?
+           AND idle_expires_at > ? AND absolute_expires_at > ?`,
+      )
+      .bind(at, op.id, current.sessionId, current.userId, digest, current.securityVersion, at, at, at),
+    db
+      .prepare(
+        `UPDATE users SET security_version = security_version + 1, updated_at = max(updated_at, ?)
+         WHERE id = ? AND status = 'active' AND security_version = ?`,
+      )
+      .bind(at, current.userId, current.securityVersion),
+    ...extra(op.id),
+    guardStatement(db, op, at),
+  ]);
+  return result.ok ? { ok: true, operationId: op.id } : result;
+}

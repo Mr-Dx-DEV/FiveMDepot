@@ -7,7 +7,7 @@ import { base64urlDecode, base64urlEncode, hmac, hmacVerify } from './identity-c
 
 export const CSRF_HEADER = 'X-CSRF-Token';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const CSRF_MESSAGE = 'Your session security check failed. Refresh the page and try again.';
+export const CSRF_MESSAGE = 'Your session security check failed. Refresh the page and try again.';
 
 export type OriginFailure = 'bad_config' | 'host_mismatch' | 'origin_missing' | 'origin_mismatch' | 'cross_site_fetch';
 

@@ -2,7 +2,17 @@
 
 > **14 December 2026 update.** The [owner decisions](PHASE4_APPROVED_DECISIONS.md) and [security corrections](PHASE4_SECURITY_CORRECTION_PLAN.md) govern this original proposal wherever they differ. Preserve original milestone IDs. Passwords and import are out of scope, staff MFA is mandatory. Local 4B awaits the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record). No live setup. Use the [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) for future instructions.
 
-**Design for owner review · 14 December 2026.** None of these endpoints exist yet. They replace
+> **Phase 4D local implementation (14 December 2026).** The 4D subset below exists only behind a test-only runtime factory. The deployed and preview Worker answers 404 for every `/api/v2/auth` path. Signup and magic links are disabled by default. Contracts as implemented: [PHASE4D_IMPLEMENTATION_REPORT](PHASE4D_IMPLEMENTATION_REPORT.md#endpoints-apiv2auth-test-runtime-only). Changes from this proposal:
+> - `register` takes only `{ email, turnstileToken }`. The display name and consent are collected after mailbox proof by the new `POST /api/v2/auth/onboarding/complete` with `{ displayName, acceptTerms: true, termsVersion, acknowledgePrivacy: true, privacyVersion }` (R1).
+> - Before sign-in, a `__Host-fd_bind` binding cookie and binding-bound CSRF protect anonymous POSTs. Proof links carry the token in the URL fragment and must be consumed by the initiating browser.
+> - `magic-link` has no `remember` field, because remember-me is disabled.
+> - `magic-link/consume` takes `{ token, returnTo? }` and returns a safe internal `next`.
+> - `/session` returns `state`, `allowedActions`, `onboarding` and `methods` with `password`, `google`, `discord` and `passkey` set to false.
+> - [Independent 4D corrections](PHASE4D_INDEPENDENT_REVIEW.md) keep live proofs bound through expiry. Logout takes no body or an empty object. Logout-all also tolerates an ignored UUID userId. Only the authenticated bearer determines revocation. Storage failure returns 503.
+> - New error type `409 consent_outdated`, plus `413` for oversized bodies.
+> - `login`, `verify-email/resend`, `mfa/verify` and the OAuth routes do not exist (password excluded; 4F, 4H, 4E).
+
+**Design for owner review · 14 December 2026.** Apart from the 4D subset above, none of these endpoints exist yet. They replace
 the legacy `api/v1/auth.php` routes and `api/*-login.php` scripts listed in
 [API_INVENTORY](API_INVENTORY.md#2-auth-apiv1authphp).
 
@@ -122,6 +132,8 @@ Every staff write adds an `activity_log` row in the same `db.batch()`.
 | 403 | `email_verification_required` | Verified-only action |
 | 403 | `turnstile_failed` | Siteverify failed |
 | 409 | `last_sign_in_method`, `identity_in_use` | Unlink or link conflicts |
+| 409 | `consent_outdated` | Submitted Terms or Privacy version is not the current one (4D) |
+| 413 | `payload_too_large` | Identity body over 4 KiB (4D) |
 | 415 | `unsupported_media_type` | Non-JSON body |
 | 419 | `csrf_failed` | Origin or CSRF header check failed |
 | 422 | `validation_failed` | Zod or password policy, with `fields` |

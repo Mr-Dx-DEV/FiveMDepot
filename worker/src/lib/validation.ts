@@ -15,7 +15,8 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   const fields: FieldErrors = {};
   for (const issue of error.issues) {
     const key = issue.path.length ? issue.path.map(String).join('.') : '_';
-    fields[key] ??= issue.message;
+    // Strict-object errors can echo caller-supplied key names, including credentials.
+    fields[key] ??= issue.code === 'unrecognized_keys' ? 'Unexpected field' : issue.message;
   }
   return fields;
 }
