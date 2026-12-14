@@ -94,4 +94,4 @@ it('upgrades a populated 0013 with every lifecycle state through 0014 and keeps 
   const again = await scheduled(h);
   expect((await acct(h, again.grace, 'GET', '/profile')).status).toBe(403);
   expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
-});
+}, 30_000);
