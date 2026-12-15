@@ -1,15 +1,26 @@
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { userId } from './support/account-owner-fixtures';
 import { count, db, MIN } from './support/identity-fixtures';
 import { staffHarness } from './support/staff-harness';
 import { staffAuthenticator } from './support/staff-authenticator';
 
-it('serializes distinct-owner factor loss and preserves the losing ceremony through cancellation and expiry', async () => {
+// Prepare both real grants once on this file's isolated D1. Keep every recovery
+// transition in a single test so cancellation, expiry and transfer share history.
+async function enrolledOwners() {
   const t = await staffHarness();
   const a = await t.owner();
   const admin = await t.active(a);
   const b = await t.enroll(async uid => (await admin.ok(await admin.signed('invite', a.first, uid))).ok);
   await admin.ok(await admin.signed('grant', a.first, b.uid));
+  await t.h.flush();
+  return { t, a, b };
+}
+
+let owners: Awaited<ReturnType<typeof enrolledOwners>>;
+beforeAll(async () => { owners = await enrolledOwners(); });
+
+it('serializes distinct-owner factor loss and preserves the losing ceremony through cancellation and expiry', async () => {
+  const { t, a, b } = owners;
   expect(await count('staff_owners')).toBe(2);
   const outsider = await userId((await t.h.customer()).email);
   expect(await t.operator('prepare-transfer', outsider, a.uid, crypto.randomUUID())).toBe(false);
@@ -24,8 +35,12 @@ it('serializes distinct-owner factor loss and preserves the losing ceremony thro
   const one = await pending(a), two = await pending(b);
   const version = (id: string) => db.prepare('SELECT security_version FROM users WHERE id=?').bind(id).first('security_version');
   const before = new Map([[a.uid, await version(a.uid)], [b.uid, await version(b.uid)]]);
-  const snapshot = async () => Promise.all(['staff_roles', 'staff_owners', 'staff_codes', 'staff_proofs',
-    'staff_alerts', 'staff_challenges', 'sessions', 'staff_receipts'].map(table => count(table)));
+  // Compare all eight counts at a single database instant.
+  const snapshot = () => db.prepare(`SELECT
+    (SELECT count(*) FROM staff_roles) AS roles, (SELECT count(*) FROM staff_owners) AS owners,
+    (SELECT count(*) FROM staff_codes) AS codes, (SELECT count(*) FROM staff_proofs) AS proofs,
+    (SELECT count(*) FROM staff_alerts) AS alerts, (SELECT count(*) FROM staff_challenges) AS challenges,
+    (SELECT count(*) FROM sessions) AS sessions, (SELECT count(*) FROM staff_receipts) AS receipts`).first();
   const initial = await snapshot();
   await db.prepare("CREATE TRIGGER fail_recovery BEFORE INSERT ON staff_alerts BEGIN SELECT RAISE(ABORT,'late'); END").run();
   expect((await one.recover()).status).toBe(403);
@@ -82,4 +97,6 @@ it('serializes distinct-owner factor loss and preserves the losing ceremony thro
   expect(await count('staff_roles', 'user_id=?', loser.person.uid)).toBe(1);
   expect(await count('staff_roles', 'user_id=?', winner.person.uid)).toBe(0);
   expect(await count('staff_bootstrap')).toBe(1);
+  await t.h.flush();
+  expect(t.h.pending()).toBe(0);
 });
