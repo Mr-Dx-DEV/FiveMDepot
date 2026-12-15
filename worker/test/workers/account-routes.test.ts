@@ -59,7 +59,7 @@ describe('boundaries on every account route', () => {
     ['GET', '/profile'], ['PATCH', '/profile', { displayName: 'X' }], ['GET', '/identities'], ['GET', '/security-events'],
     ['GET', '/sessions'], ['DELETE', '/sessions/' + crypto.randomUUID()], ['POST', '/sessions/revoke-others'],
     ['GET', '/notifications'], ['PATCH', '/notifications', { loginAlerts: false }], ['POST', '/reauth', { action: 'export' }],
-    ['POST', '/reauth/confirm', { token: 'x'.repeat(43) }], ['POST', '/export'], ['GET', '/deletion'], ['POST', '/deletion'],
+    ['POST', '/reauth/inspect', { token: 'x'.repeat(43) }], ['POST', '/reauth/confirm', { token: 'x'.repeat(43) }], ['POST', '/export'], ['GET', '/deletion'], ['POST', '/deletion'],
     ['POST', '/deletion/cancel'],
   ];
 
@@ -342,6 +342,24 @@ describe('action-specific reauthentication (spec §2)', () => {
     expect((await acct(h, otherBrowser(a), 'POST', '/export')).status).toBe(403); // same session cookie, other browser
     expect((await acct(h, a, 'POST', '/export')).status).toBe(200);
     expect((await acct(h, a, 'POST', '/export')).status).toBe(403); // replay of the used grant
+  });
+
+  it('previews only the masked target and bound action without consumption, disclosure or replay', async () => {
+    const h = await authHarness();
+    const { browser, email } = await h.customer();
+    const second = await secondBrowser(h, email);
+    expect((await acct(h, browser, 'POST', '/reauth', { body: { action: 'delete' } })).status).toBe(202);
+    await h.flush();
+    const body = { token: h.tokenOf(h.inbox(email)[0]!) };
+    const inspect = async (b: Browser) => (await json(await acct(h,b,'POST','/reauth/inspect',{ body }))).data;
+    expect(await inspect(second)).toEqual({ usableHere: false });
+    expect(await inspect(otherBrowser(browser))).toEqual({ usableHere: false });
+    const expected = { usableHere: true, maskedEmail: email[0] + '***@example.invalid', action: 'delete' };
+    expect(await inspect(browser)).toEqual(expected);
+    expect(await inspect(browser)).toEqual(expected);
+    expect((await acct(h, browser, 'POST', '/deletion')).status).toBe(403);
+    expect((await acct(h, browser, 'POST', '/reauth/confirm', { body })).status).toBe(200);
+    expect(await inspect(browser)).toEqual({ usableHere: false });
   });
 
   it('confirms only in the requesting session and browser, once, before expiry', async () => {

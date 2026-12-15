@@ -103,7 +103,13 @@ describe('Worker routes take precedence on /api/*', () => {
       expect(res.status).toBe(302);
       expect(res.headers.get('location')).toMatch(/\/dashboard\/buyer\?tab=orders$/);
     }
-    for (const path of ['/dashboard/buyer', '/admin', '/admin/', '/auth', '/checkout']) {
+    for (const path of ['/auth','/auth.html','/staff','/account','/auth/verify','/staff/unknown']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(404);
+      expect(res.headers.get('x-robots-tag'), path).toContain('noindex');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    }
+    for (const path of ['/dashboard/buyer', '/admin', '/admin/', '/checkout']) {
       const res = await get(path);
       expect(res.status, path).toBe(200);
       expect(res.headers.get('x-robots-tag'), path).toContain('noindex');

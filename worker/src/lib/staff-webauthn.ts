@@ -9,8 +9,13 @@ import { z } from 'zod';
 import { base64urlDecode, base64urlEncode, decodeToken } from './identity-crypto';
 
 // Synthetic ceremonies only. Never infer these from Host, Origin or a caller-supplied RP.
-const rpID = 'staff.example.invalid';
-const expected = { expectedRPID: rpID, expectedOrigin: 'https://' + rpID, requireUserVerification: true };
+export function relyingParty(loopback = false) {
+  return {
+    expectedRPID: loopback ? 'localhost' : 'staff.example.invalid',
+    expectedOrigin: loopback ? 'http://localhost:8787' : 'https://staff.example.invalid',
+    requireUserVerification: true,
+  };
+}
 const supportedAlgorithmIDs = [COSEALG.ES256];
 
 export interface StaffCredential {
@@ -50,10 +55,10 @@ async function registrationChallenge(handle: Uint8Array, nonce: Uint8Array) {
   return challenge;
 }
 
-export async function registrationOptions(userId: string, ids: string[]) {
+export async function registrationOptions(userId: string, ids: string[], loopback = false) {
   const userID = await userHandle(userId);
   return generateRegistrationOptions({
-    rpID, rpName: 'FiveMDepot Local', userID, userName: base64urlEncode(userID), userDisplayName: 'FiveMDepot staff',
+    rpID: relyingParty(loopback).expectedRPID, rpName: 'FiveMDepot Local', userID, userName: base64urlEncode(userID), userDisplayName: 'FiveMDepot staff',
     challenge: await registrationChallenge(userID, crypto.getRandomValues(new Uint8Array(16))),
     attestationType: 'direct', supportedAlgorithmIDs,
     authenticatorSelection: { userVerification: 'required', residentKey: 'required' },
@@ -61,9 +66,9 @@ export async function registrationOptions(userId: string, ids: string[]) {
   });
 }
 
-export async function authenticationOptions(ids: string[]) {
+export async function authenticationOptions(ids: string[], loopback = false) {
   if (!ids.length) throw new Error('Missing staff credentials');
-  return generateAuthenticationOptions({ rpID, userVerification: 'required', allowCredentials: ids.map((id) => ({ id })) });
+  return generateAuthenticationOptions({ rpID: relyingParty(loopback).expectedRPID, userVerification: 'required', allowCredentials: ids.map((id) => ({ id })) });
 }
 
 function sameOrigin(data: string) {
@@ -85,7 +90,7 @@ function canonicalKey(bytes: Uint8Array<ArrayBuffer>) {
 }
 
 export async function verifyRegistration(
-  userId: string, challenge: string, input: unknown,
+  userId: string, challenge: string, input: unknown, loopback = false,
 ): Promise<StaffCredential | null> {
   try {
     const response = registration.parse(input);
@@ -101,7 +106,7 @@ export async function verifyRegistration(
     if (attestation.get('fmt') !== 'packed' || statement.size !== 2 ||
       statement.get('alg') !== COSEALG.ES256 || !(statement.get('sig') instanceof Uint8Array)) return null;
     const result = await verifyRegistrationResponse({
-      ...expected, response, expectedChallenge: challenge, requireUserPresence: true, supportedAlgorithmIDs,
+      ...relyingParty(loopback), response, expectedChallenge: challenge, requireUserPresence: true, supportedAlgorithmIDs,
     });
     if (!result.verified) return null;
     const { credential, credentialDeviceType } = result.registrationInfo;
@@ -119,7 +124,7 @@ export async function verifyRegistration(
 // The caller loads a current credential belonging to this user and persists the new counter
 // by compare-and-set in the same transaction that consumes the challenge.
 export async function verifyAuthentication(
-  userId: string, challenge: string, credential: StaffCredential, input: unknown,
+  userId: string, challenge: string, credential: StaffCredential, input: unknown, loopback = false,
 ): Promise<StaffCredential | null> {
   try {
     const response = assertion.parse(input);
@@ -128,7 +133,7 @@ export async function verifyAuthentication(
     const publicKey = base64urlDecode(credential.publicKey);
     if (!publicKey || !Number.isSafeInteger(credential.counter) || credential.counter < 0) return null;
     const { verified, authenticationInfo } = await verifyAuthenticationResponse({
-      ...expected, response, expectedChallenge: challenge,
+      ...relyingParty(loopback), response, expectedChallenge: challenge,
       credential: { id: credential.id, publicKey: new Uint8Array(publicKey), counter: credential.counter },
     });
     if (!verified || (authenticationInfo.credentialDeviceType === 'multiDevice') !== credential.synced) return null;

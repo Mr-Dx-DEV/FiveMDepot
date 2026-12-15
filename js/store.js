@@ -158,40 +158,10 @@
     });
   }
 
-  // API v1 (auth/account/checkout). Non-GET calls carry the CSRF token; a 419 refreshes it once.
-  var csrf = null, mePromise = null;
-  // Public catalogue pages have no identity or checkout backend yet.
+  // Legacy account and checkout services are unavailable on the Worker.
   var catalogueOnly = !!document.querySelector('body[data-catalogue-only]');
-  function me(force) {
-    if (catalogueOnly) return Promise.resolve(null);
-    if (!mePromise || force) {
-      mePromise = fetch('api/v1.php?r=auth/me', { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { csrf = j.data.csrf; return j.data.user; })
-        .catch(function () { return null; });
-    }
-    return mePromise;
-  }
-  function v1(method, path, data, retried) {
-    var ready = method === 'GET' || csrf ? Promise.resolve() : me();
-    return ready.then(function () {
-      var opts = { method: method, credentials: 'same-origin', headers: {} };
-      if (method !== 'GET') opts.headers['X-CSRF-Token'] = csrf || '';
-      if (data instanceof FormData) opts.body = data;
-      else if (data !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(data); }
-      return fetch('api/v1.php?r=' + path, opts);
-    }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (body) {
-        if (res.status === 419 && !retried) return me(true).then(function () { return v1(method, path, data, true); });
-        if (!res.ok || body.error || body.data === undefined) {
-          var e = new Error((body.error && body.error.message) || 'Something went wrong (' + res.status + ')');
-          e.status = res.status; e.fields = (body.error && body.error.fields) || {};
-          throw e;
-        }
-        return body.data;
-      });
-    });
-  }
+  function me() { return Promise.resolve(null); }
+  function v1() { return Promise.reject(new Error('This service is unavailable.')); }
   // Site root = folder that contains js/store.js (works from sub-folders and sub-directory installs)
   var ROOT = (document.currentScript && document.currentScript.src || location.href).replace(/js\/store\.js.*$/, '');
   function loginUrl(next) {
@@ -519,71 +489,6 @@
     return match ? match[1] : location.pathname === '/server-packs' ? 'server-packs' : null;
   }
 
-  // Sign-in uses the same session and CSRF-backed endpoint as auth.html.
-  var authModal = null;
-  function initAuthModal() {
-    document.addEventListener('click', function (e) {
-      var trigger = e.target.closest('[data-auth-open]');
-      if (!trigger) return;
-      e.preventDefault();
-      openAuthModal();
-    });
-  }
-  function openAuthModal() {
-    if (authModal) return;
-    var previous = document.activeElement;
-    authModal = document.createElement('div');
-    authModal.className = 'fd-auth-wrap';
-    authModal.innerHTML = '<div class="fd-auth-scrim" data-auth-close></div>' +
-      '<section class="fd-auth" role="dialog" aria-modal="true" aria-labelledby="fdAuthTitle">' +
-      '<button class="fd-auth-close icon-btn" type="button" data-auth-close aria-label="Close sign in">' + I.close + '</button>' +
-      '<div class="fd-auth-mark">F<span>D</span></div><span class="eyebrow">Your depot awaits</span>' +
-      '<h2 id="fdAuthTitle">Welcome back.</h2><p>Sign in to manage your library, wishlist and orders.</p>' +
-      '<form id="fdAuthForm"><label>Email address<input class="input" type="email" name="email" autocomplete="email" required></label>' +
-      '<label>Password<input class="input" type="password" name="password" autocomplete="current-password" required></label>' +
-      '<p class="fd-auth-error" role="alert" hidden></p><button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button></form>' +
-      '<div class="fd-auth-social" hidden></div><p class="fd-auth-bottom">New here? <a href="' + ROOT + 'auth.html?mode=register">Create an account</a></p>' +
-      '<p class="fd-auth-help"><a href="' + ROOT + 'auth.html">More sign-in options</a></p></section>';
-    document.body.appendChild(authModal);
-    document.body.classList.add('fd-modal-lock');
-    var close = function () {
-      authModal.remove(); authModal = null; document.body.classList.remove('fd-modal-lock');
-      if (previous && previous.focus) previous.focus();
-    };
-    authModal.addEventListener('click', function (e) { if (e.target.closest('[data-auth-close]')) close(); });
-    authModal.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
-      if (e.key === 'Tab') {
-        var focusable = Array.from(authModal.querySelectorAll('button, input, a')).filter(function (x) { return !x.closest('[hidden]'); });
-        var first = focusable[0], last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    });
-    authModal.querySelector('[name=email]').focus();
-    fetch(ROOT + 'api/v1.php?r=auth/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
-      if (!authModal || !r.data) return;
-      var methods = [];
-      var next = encodeURIComponent(location.href.slice(ROOT.length));
-      if (r.data.discord) methods.push('<a class="discord-signin" href="' + ROOT + 'api/discord-login.php?next=' + next + '">' + I.discord + 'Continue with Discord<span class="go" aria-hidden="true">→</span></a>');
-      if (r.data.google) methods.push('<a href="' + ROOT + 'api/google-login.php?next=' + next + '">Continue with Google</a>');
-      if (methods.length) {
-        var social = authModal.querySelector('.fd-auth-social');
-        social.innerHTML = '<span>or continue with</span>' + methods.join(''); social.hidden = false;
-      }
-    }).catch(function () {});
-    authModal.querySelector('form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var form = e.currentTarget, button = form.querySelector('button[type=submit]'), error = form.querySelector('.fd-auth-error');
-      button.disabled = true; button.textContent = 'Signing in...'; error.hidden = true;
-      v1('POST', 'auth/login', { email: form.elements.email.value.trim(), password: form.elements.password.value }).then(function () {
-        location.reload();
-      }).catch(function (err) {
-        error.textContent = err.message; error.hidden = false; button.disabled = false; button.textContent = 'Sign in';
-      });
-    });
-  }
-
   // ---------- Promo bar ----------
   function promoModel(data) {
     var p = Object.assign({}, PROMO), live = data.promo;
@@ -759,7 +664,6 @@
     initCompactHeader(el);
     Cart.renderCount();
     checkAuth();
-    initAuthModal();
   }
 
   function initSearch() {
@@ -844,10 +748,7 @@
   }
 
   function logout() {
-    v1('POST', 'auth/logout', {}).catch(function () {}).then(function () {
-      try { sessionStorage.removeItem(CLAIM_KEY); } catch (e) {}
-      location.href = ROOT + 'index.html';
-    });
+    location.assign(ROOT + 'account');
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-logout]')) { e.preventDefault(); logout(); }

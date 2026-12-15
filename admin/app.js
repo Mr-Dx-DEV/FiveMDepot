@@ -6,7 +6,7 @@
   'use strict';
 
   var Admin = window.Admin = {};
-  var csrf = null;
+
   var routes = [];
   var counts = {};
 
@@ -43,31 +43,9 @@
   Admin.badge = function (s) { s = String(s || '').toUpperCase(); return '<span class="st st-' + (STATUS[s] || 'muted') + '">' + h(s.toLowerCase()) + '</span>'; };
 
   // ---------- API ----------
-  function loadMe() {
-    return fetch('../api/v1.php?r=auth/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-      csrf = j.data.csrf;
-      return j.data.user;
-    });
-  }
-
-  Admin.api = function (method, path, data, _retried) {
-    var opts = { method: method, credentials: 'same-origin', headers: {} };
-    if (method !== 'GET') opts.headers['X-CSRF-Token'] = csrf || '';
-    if (data instanceof FormData) opts.body = data;
-    else if (data !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(data); }
-    return fetch('../api/v1.php?r=' + path, opts).then(function (res) {
-      return res.json().catch(function () { return { error: { message: 'Server error (' + res.status + ')' } }; }).then(function (body) {
-        if (res.status === 401) { location.href = '../auth.html?next=' + encodeURIComponent('admin/' + location.hash); throw new Error('Please log in'); }
-        if (res.status === 419 && !_retried) return loadMe().then(function () { return Admin.api(method, path, data, true); });
-        if (!res.ok || body.error) {
-          var err = new Error((body.error && body.error.message) || 'Request failed');
-          err.fields = (body.error && body.error.fields) || {};
-          err.status = res.status;
-          throw err;
-        }
-        return body;
-      });
-    });
+  // Legacy admin authentication and writes stay disabled until the admin migration.
+  Admin.api = function () {
+    return Promise.reject(new Error('Administration is unavailable.'));
   };
   Admin.get = function (path) { return Admin.api('GET', path).then(function (b) { return b; }); };
   Admin.post = function (path, data) { return Admin.api('POST', path, data || {}); };
@@ -485,28 +463,7 @@
 
   // ---------- Start ----------
   Admin.start = function () {
-    loadMe().then(function (user) {
-      if (!user) { location.href = '../auth.html?next=' + encodeURIComponent('admin/' + location.hash); return; }
-      if (user.role !== 'ADMIN') {
-        document.getElementById('boot').innerHTML = '<div class="empty" style="max-width:420px"><b>Admins only</b>You are logged in as ' + h(user.email) + '. <a class="link-more" href="../' + h(user.dashboard) + '">Go to your dashboard →</a></div>';
-        return;
-      }
-      Admin.user = user;
-      document.getElementById('userBox').innerHTML =
-        '<button class="adm-avatar" id="userBtn" aria-haspopup="true">' + h((user.name || '?').charAt(0).toUpperCase()) + '</button>' +
-        '<div class="adm-usermenu" id="userMenu" hidden><b>' + h(user.name) + '</b><small>' + h(user.email) + '</small>' +
-        '<a href="../dashboard/buyer.html">My purchases</a><button type="button" id="logoutBtn">Log out</button></div>';
-      document.getElementById('userBtn').addEventListener('click', function (e) { e.stopPropagation(); var m = document.getElementById('userMenu'); m.hidden = !m.hidden; });
-      document.addEventListener('click', function () { var m = document.getElementById('userMenu'); if (m) m.hidden = true; });
-      document.getElementById('logoutBtn').addEventListener('click', function () {
-        Admin.post('auth/logout').finally(function () { location.href = '../index.html'; });
-      });
-      document.getElementById('boot').remove();
-      Admin.refreshCounts();
-      route();
-    }).catch(function () {
-      document.getElementById('boot').innerHTML = '<div class="empty" style="max-width:460px"><b>Can’t reach the server</b>Check that the database migrations (migrations/001 and 002) have been run, then reload.</div>';
-    });
+    document.getElementById('boot').textContent = 'Administration is unavailable.';
 
     document.getElementById('menuBtn').addEventListener('click', function () { document.body.classList.add('side-open'); });
     document.getElementById('scrim').addEventListener('click', function () { document.body.classList.remove('side-open'); });

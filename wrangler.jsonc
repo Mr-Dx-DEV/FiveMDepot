@@ -45,7 +45,9 @@
       "/documentation", "/documentation.html", "/blog", "/blog/*", "/tutorials", "/tutorials/*",
       "/tools", "/tools/*", "/docs", "/docs/*",
       "/sitemap.xml", "/robots.txt",
-      "/product", "/product.html", "/category", "/category.html", "/shop", "/shop.html"
+      "/product", "/product.html", "/category", "/category.html", "/shop", "/shop.html",
+      "/auth", "/auth.html", "/auth/*", "/account", "/account.html", "/account/*",
+      "/staff", "/staff.html", "/staff/*", "/dashboard", "/dashboard/", "/dashboard/buyer", "/dashboard/buyer.html"
     ]
   },
 

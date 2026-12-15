@@ -320,7 +320,7 @@ async function resumableAccount(db: D1Database, proofHash: string, now: Date): P
 }
 
 /** OQ5: enough for the claimant to recognise their own address, not to learn someone's. */
-function maskEmail(email: string): string {
+export function maskEmail(email: string): string {
   return email.slice(0, 1) + '***' + email.slice(email.indexOf('@'));
 }
 

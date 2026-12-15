@@ -38,8 +38,9 @@ const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');
 /** Identity and account responses (success, error, disabled or not found alike). */
 const isAuthPath = (path: string) => path === '/api/v2/auth' || path.startsWith('/api/v2/auth/')
   || path === '/api/v2/account' || path.startsWith('/api/v2/account/');
-/** Phase 4E OAuth redirect endpoints (registered only by tests; 404 pages in the shipping Worker). */
-const isOAuthCallbackPath = (path: string) => /^\/auth\/(?:google|discord)\/callback\/?$/.test(path);
+/** Protect private paths including aliases, callbacks and unmatched routes. */
+const isPrivatePage = (path: string) => /^\/(auth|account|staff)(?:\.html|\/.*)?$/.test(path) ||
+  /^\/dashboard(?:\/?|\/buyer(?:\.html)?)$/.test(path);
 
 /** R7: never cached or framed, no referrer, no active content. Set last so nothing overrides. */
 function applyAuthHardening(h: Headers): void {
@@ -58,7 +59,7 @@ function applyApiHeaders(res: Response, path = ''): void {
   h.set('X-Frame-Options', 'DENY');
   h.set('X-Robots-Tag', 'noindex');
   if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
-  if (isAuthPath(path)) applyAuthHardening(h);
+  if (isAuthPath(path) || path.startsWith('/api/v2/admin/')) applyAuthHardening(h);
 }
 
 /**
@@ -100,6 +101,7 @@ export function createApp(options: CreateAppOptions = {}): App {
       log.error('config.invalid', { issues: err instanceof ConfigError ? err.issues : [{ key: '(unknown)', problem: 'unreadable' }] });
       const res = c.json(errorBody(503, 'service_unavailable', MESSAGES.unavailable, undefined, requestId), 503);
       applyApiHeaders(res, c.req.path);
+      if (isPrivatePage(c.req.path)) applyAuthHardening(res.headers);
       res.headers.set('X-Request-Id', requestId);
       return res;
     }
@@ -113,7 +115,13 @@ export function createApp(options: CreateAppOptions = {}): App {
     if (isApiPath(c.req.path)) applyApiHeaders(c.res, c.req.path);
     else {
       applyPageHeaders(c.res, config.environment === 'production');
-      if (isOAuthCallbackPath(c.req.path)) applyAuthHardening(c.res.headers);
+      if (isPrivatePage(c.req.path)) {
+        const policy = c.res.headers.get('Content-Security-Policy');
+        applyAuthHardening(c.res.headers);
+        c.res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+        if (policy?.includes("script-src 'nonce-") && config.environment === 'development' && c.res.status === 200)
+          c.res.headers.set('Content-Security-Policy', policy);
+      }
     }
     c.res.headers.set('X-Request-Id', requestId);
     const status = c.res.status;

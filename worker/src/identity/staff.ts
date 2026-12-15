@@ -1,4 +1,5 @@
 import { securityEventStatement } from '../lib/security-events';
+import { relyingParty } from '../lib/staff-webauthn';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { intentSchema } from '../domain/staff-policy';
@@ -29,7 +30,7 @@ export function staffRouter(service: StaffService & { access: StaffAccessPolicy;
     let target: string | null = null;
     try {
       const url = new URL(req.url);
-      if (service.environment !== 'development' || url.origin !== 'https://staff.example.invalid' || url.search
+      if (service.environment !== 'development' || url.origin !== relyingParty(service.loopback).expectedOrigin || url.search
         || (req.headers.has('origin') && req.headers.get('origin') !== url.origin)
         || (req.headers.has('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin')
         || !await verifyStaffAccess(req, service.access, service.clock().getTime())) throw new Error();
@@ -39,7 +40,8 @@ export function staffRouter(service: StaffService & { access: StaffAccessPolicy;
       if (req.method === 'GET') {
         await session.refresh();
         const { kind, state, idleExpiresAt, absoluteExpiresAt } = session.actor;
-        return c.json({ data: { state: kind === 'customer' ? 'primary' : state, idleExpiresAt, absoluteExpiresAt, csrf: session.csrf } });
+        const factors = service.loopback && kind === 'staff' && state === 'active' ? await session.factors() : undefined;
+        return c.json({ data: { factors, state: kind === 'customer' ? 'primary' : state, idleExpiresAt, absoluteExpiresAt, csrf: session.csrf } });
       }
       const supplied = req.headers.get('x-csrf-token') ?? '';
       if (req.method !== 'POST' || req.headers.get('origin') !== url.origin || !/^application\/json(?:;|$)/i.test(req.headers.get('content-type') ?? '')

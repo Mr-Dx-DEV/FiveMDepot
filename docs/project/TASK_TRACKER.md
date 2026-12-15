@@ -5,7 +5,7 @@ Single source of truth for progress. Agents update it in the same PR as the work
 Owner-only tasks are marked **(owner)** and detailed in [MANUAL_SETUP](MANUAL_SETUP.md).
 Parity IDs (PLT/CAT/AUTH/COM/DEL/SUP/ADM/SEC) refer to [MIGRATION_PLAN §7](MIGRATION_PLAN.md#7-feature-parity-checklist).
 
-Last updated 2026-12-15. Phase 4G accepted for isolated local engineering. 4H entry pending.
+Last updated 2026-12-16. Phase 4I remains on HOLD for independent review. The accepted 4H base is `a11c3d1`.
 
 ## Hosted transition · 13 December 2026
 
@@ -136,6 +136,7 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] 4E [correctness review](PHASE4E_CORRECTNESS_REVIEW.md) and [local corrections](PHASE4E_REMEDIATION_REPORT.md) for AUTH-1/4/6/7/11. [472/472 across 33 files](PHASE4E_FINAL_TEST_REPORT.md), migration replay and local bundle isolation passed. Work remains uncommitted.
 - [x] Recorded [controlled-development decisions](PHASE4_APPROVED_DECISIONS.md#consolidated-checkpoint-decisions) and reconciled milestones. 4E OAuth, 4F email and recovery, 4G profiles and sessions, 4I frontend integration.
 - [~] [Consolidated local verification](PHASE4E_CHECKPOINT.md#verification-evidence) passed 472/472 including all 43 Node tests. Both builds verified 74 assets each. Ten [AGY views](../design/auth-prototypes/README.md) checked offline and kept outside shipping assets. No hosted acceptance or AUTH-1–11 closure.
+- [x] Captured the [local review inventory and backup](NEXT_PHASE_HANDOFF.md#local-review-inventory) separately from commerce. The 33-file digest matches the prior checkpoint. Recheck the two shared documents before any Git checkpoint.
 - [x] Prepared the local [4E review package](PHASE4E_CHECKPOINT.md#review-package-14-december-2026) (2026-12-14). It holds the manifest, the reconciled `6eee5af` digest, the full 52-path fingerprint, read-only backup verification, the [proposed decision matrix](PHASE4E_CHECKPOINT.md#proposed-owner-decisions) and the [migration numbering proposal](PHASE4E_CHECKPOINT.md#migration-numbering). No source, test or dependency changes. Tests not rerun.
 - [x] Owner [approved](PHASE4_APPROVED_DECISIONS.md#review-package-approvals) review-package decisions 1–8 (2026-12-14). AUTH_DATABASE_DESIGN is aligned to next-free migration numbering. The subsequent approval is recorded below.
 - [x] [Initial security pass](PHASE4E_CHECKPOINT.md#independent-review-and-corrections) of `8540e0fd…` found F1 (Medium). The owner authorized C1–C3 and approved the recovery boundary. C1–C3 and migration 0009 were implemented locally. 477/477 tests, fresh and populated migrations, and shipping isolation verified. C4 moved to 4I acceptance. Uncommitted. (2026-12-14)
@@ -150,13 +151,25 @@ Hosted parity items stay `[~]` until restricted application checks pass.
 - [x] Claude corrected all three findings and the two reviewer recommendations locally. [Corrections](PHASE4G_IMPLEMENTATION_REPORT.md#independent-disposition) cover migration 0014 (lifecycle seals and hold ordering), fail-closed reads, the public event allowlist, grace `logout-all` and claim-time notice eligibility. `npm run check` passed 595/595 in 44 files. Local D1 was backed up and upgraded to 14; replay, integrity and isolated restore verified. Shipping isolation verified. Uncommitted, nothing hosted.
 - [x] Independent 4G round 1 review returned HOLD. The subsequent unfrozen 0015 snapshot passed 593/598 tests across 46 files. Local restore through 0015, replay, integrity and preview dry run passed. [Owner checklist](MANUAL_SETUP.md#authentication-and-test-store-owner-checklist) consolidated. No hosted or parity closure.
 - [x] Corrected the 0015 migration tests (reachability, isolated databases, bounded upgrade steps). `npm run check` 601/601 in 49 files. Round 2 candidate frozen for review.
-- [x] Fixed [Windows CI run 49357354476](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49357354476) timing out at the 5-second default during the populated 0013 lifecycle test by giving that test a 30-second limit. Local `npm run check` passed 601/601; hosted rerun pending.
+- [x] Historical workaround at 580c786, superseded by ed279a3. Fixed [Windows CI run 49357354476](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49357354476) timing out at the 5-second default during the populated 0013 lifecycle test by giving that test a 30-second limit. Local `npm run check` passed 601/601; hosted rerun pending.
 - [x] [Independent local GO](PHASE4G_IMPLEMENTATION_REPORT.md) for round 2. All hosted gates and AUTH parity remain open.
-- [ ] 4H entry requires develop publication, green push CI and exact dependency verification. [OQ13 to OQ17 approved, OQ12 conditional](PHASE4_APPROVED_DECISIONS.md#phase-4h-owner-decisions).
+- [x] Published `2409bb716d2aee34ae5bc7765ec12bd7aaf309ac` only to develop. Main and both Worker deployments unchanged.
+- [x] [Windows CI closure](PHASE4G_WINDOWS_CI_FIX.md#closure-review--15-december-2026). Independent engineering GO, 51/51 focused and 610/610 local, published ed279a3 on develop. Both Windows runs passed 15/15 steps on Node 22.23.5 with 610/610 tests, migrations through 0015, empty replay and preview dry run.
+- [x] 4H entry cleared for isolated local implementation at ed279a3. [OQ12 evidence and OQ13 to OQ17](PHASE4_APPROVED_DECISIONS.md#phase-4h-owner-decisions). No installation or implementation during review.
+- [x] [4H isolated engineering](PHASE4H_IMPLEMENTATION_REPORT.md) accepted after independent GO and owner acceptance. All five findings resolved on 0018 with E3 and 0017 preserved. Focused 77/77 and reviewer check 652/652 across 74 files, Windows Node 22, unchanged timeouts. Fresh installation, populated upgrade, rollback, backup restores, replay, dependency integrity and isolation verified. Published 58 paths to develop at `84c2c4a7e062dcc75999facb09d7a7f8e922335b` with separate authorization. Windows Node 22.23.5 on [push](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49470346455) and [PR #1](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49470353031) produced different results on the same revision. Push failed 651/652 when `staff-recovery-quorum.test.ts` took 5,103 ms against the 5,000 ms limit. PR passed 652/652 in 74 files and 15/15 steps, with that case at 4,294 ms. No retry. Main and both Cloudflare deployments stayed unchanged.
+- [x] [4H Windows correction](PHASE4H_IMPLEMENTATION_REPORT.md#four-timeout-candidate). After `fac0afe` failed push 648/652 but passed PR #1, independent GO and separate owner approvals covered five test paths only. 109/109 focused and 652/652 isolated. Published `a11c3d180a98b75268e9b2c80046e5d9e1b0c3dd`. Windows Node 22.23.5 passed 652/652 and 15/15 steps on both [push](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49517390884) and [PR #1](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49517404931). Main and both Worker versions unchanged. [Closure](PHASE4H_IMPLEMENTATION_REPORT.md#final-closure).
+- [~] **4I local engineering pass 11A** (16 December 2026). See [contract coverage and limitations](PHASE4I_IMPLEMENTATION_REPORT.md). Local synthetic integration and permanent Chrome tests accompany the 4H base. Native certificate-bearing registration is refused. Review signed fixture enrollment separately from native assertions. AUTH-1 through AUTH-11 remain open pending applicable parity and independent review. Hosted identity, E4, payments, checkpoint, publication and 4J remain blocked.
 - [ ] 4C-G sessions, immediate revocation, CSRF, verified signup, OAuth, magic links, abuse controls and profile. Password portions of AUTH-1/5/10 deferred. AUTH-9 excluded pending parity disposition.
 - [ ] 4H-J mandatory staff MFA, UI and independent audit. Verify H1/H4/H5 before closure.
 
 ## Phase 5: Commerce (Tebex)
+Design only (2026-12-14). The [architecture proposal](../design/commerce/PHASE5_COMMERCE_ARCHITECTURE.md)
+and [synthetic prototype](../design/commerce/prototypes/README.md#verification-14-december-2026)
+are ready for owner review. Independent offline checks passed after prototype corrections. Both local
+builds verified 74 assets and excluded all ten design files. COM-1–11 and DEL remain open.
+
+- [ ] COM-9 integration decision. Confirm coupon sequencing in the approved spike and decide when the buyer reviews refreshed basket totals. The mock previews discounts before authorization.
+
 - [ ] **(owner)** Tebex tokens, webhook secret, package list (MANUAL_SETUP D16–D19)
 - [ ] Spike: verify FiveM basket authorization and delivery behaviour against n3x.tebex.io
 - [ ] Listings sync/cache; product ↔ package mapping (COM-2)

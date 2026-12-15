@@ -7,7 +7,7 @@ import {
   grantInsertStatement, loginAlertsEnabled, ownSecurityEvents, setLoginAlertsStatement, type GrantAction,
 } from '../lib/account-store';
 import { guardStatement, newOperation, runGuarded, type GuardFailure } from '../lib/atomic-guard';
-import { consumeAuthToken, issueAuthToken } from '../lib/auth-token-store';
+import { authTokenDigest, consumeAuthToken, issueAuthToken } from '../lib/auth-token-store';
 import { checkRequestOrigin } from '../lib/csrf';
 import { ApiError, MESSAGES } from '../lib/errors';
 import { deliveryStatement, settleStaleDeliveries } from '../lib/mail-delivery';
@@ -18,7 +18,7 @@ import { revokeOtherSessions, revokeOwnSession } from '../lib/session-store';
 import { validJson } from '../lib/validation';
 import { routineReservations, sendNotice } from './notices';
 import {
-  boundRequestBody, csrf, csrfFailed, defer, limit, loadRequestAuth, notFound, reauthRequired, requireAction, rule, runtimeGate,
+  maskEmail, boundRequestBody, csrf, csrfFailed, defer, limit, loadRequestAuth, notFound, reauthRequired, requireAction, rule, runtimeGate,
   sendProof, unavailable, withCookies, type AuthContext, type AuthEnv,
 } from './routes';
 import type { IdentityRuntimeFactory } from './runtime';
@@ -271,6 +271,22 @@ export function accountRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
   });
 
   // Confirmation in the requesting session and browser. Consumes the proof, marks the grant. No new session.
+  // Read-only proof preview, including restricted deletion grace. No grant is issued here.
+  r.post('/reauth/inspect', csrf('session'), requireAction('account.reauth'), validJson(confirmRequest), async c => {
+    const { rt, auth } = c.var;
+    const s = auth.session!;
+    await limit(c, 'account.reauth_confirm', [rule('account', s.userId, rt.limits.account)]);
+    const digest = await authTokenDigest(rt.keys.authToken, 'reauth', c.req.valid('json').token);
+    const at = iso(rt.clock());
+    const row = digest && await rt.db.prepare(`SELECT u.email, g.action FROM reauth_grants g
+      JOIN auth_tokens t ON t.id=g.token_id JOIN users u ON u.id=g.user_id
+      WHERE t.token_hash=? AND t.purpose='reauth' AND t.consumed_at IS NULL AND t.superseded_at IS NULL
+      AND g.user_id=? AND g.session_id=? AND g.binding_hash=? AND g.security_version=u.security_version
+      AND g.created_at<=? AND g.expires_at>? AND g.confirmed_at IS NULL AND g.used_at IS NULL`)
+      .bind(digest, s.userId, s.sessionId, bindingOf(c), at, at).first<{email:string; action:GrantAction}>();
+    return c.json({ data: row ? { usableHere: true, maskedEmail: maskEmail(row.email), action: row.action } : { usableHere: false } });
+  });
+
   r.post('/reauth/confirm', csrf('session'), requireAction('account.reauth'), validJson(confirmRequest), async (c) => {
     const { rt, auth, log } = c.var;
     const s = auth.session!;
