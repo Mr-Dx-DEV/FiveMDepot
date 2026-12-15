@@ -11,9 +11,9 @@ export const acct = (h: H, b: Browser | null, method: string, path: string, o: P
   h.request(b, method, path, { ...o, base: '/api/v2/account' });
 export const userId = async (email: string) => (await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<string>('id'))!;
 export const schema = async () => (await db.prepare('SELECT name, sql FROM sqlite_master ORDER BY name').all()).results;
-export const rows = async () => Promise.all(['users', 'sessions', 'auth_tokens', 'reauth_grants', 'notification_preferences',
-  'account_exports', 'mail_deliveries', 'auth_operations', 'deletion_requests'].map(async (t) =>
-  (await db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()).results));
+export const rows = async () => (await db.batch(['users', 'sessions', 'auth_tokens', 'reauth_grants', 'notification_preferences',
+  'account_exports', 'mail_deliveries', 'auth_operations', 'deletion_requests'].map(t =>
+  db.prepare(`SELECT * FROM ${t} ORDER BY 1`)))).map(result => result.results);
 
 export async function grant(h: H, b: Browser, email: string, action: 'export' | 'delete' | 'deletion_cancel') {
   await h.flush();

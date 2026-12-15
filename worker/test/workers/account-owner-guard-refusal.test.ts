@@ -1,5 +1,5 @@
 import { applyD1Migrations } from 'cloudflare:test';
-import { expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { authHarness, publishSyntheticConsent } from './support/auth-harness';
 import { CLEANUP, purgeBatch, rows, schema, scheduled } from './support/account-owner-fixtures';
 import { count, db, testEnv } from './support/identity-fixtures';
@@ -7,12 +7,22 @@ import { count, db, testEnv } from './support/identity-fixtures';
 // Exercise the 0012 purge guard on an isolated 0013 database before lifecycle seals.
 const migrations = testEnv.TEST_MIGRATIONS.slice(0, 13);
 
-it('0012 refuses a purge that keeps a session, a proof, or a preference, and rolls the batch back', async () => {
+// One real fixture on this file's isolated D1. Keep dependent operations together.
+async function prepareFixture() {
   await applyD1Migrations(db, migrations);
   expect(await count('d1_migrations')).toBe(13);
   const originalSchema = await schema();
   await publishSyntheticConsent();
   const h = await authHarness();
+  await h.flush();
+  return { h, originalSchema };
+}
+
+let fixture: Awaited<ReturnType<typeof prepareFixture>>;
+beforeAll(async () => { fixture = await prepareFixture(); });
+
+it('0012 refuses a purge that keeps a session, a proof, or a preference, and rolls the batch back', async () => {
+  const { h, originalSchema } = fixture;
   for (const [name, keep, setup] of [
     ['session', CLEANUP.sessions, {}],
     ['proof', CLEANUP.proofs, {}],
@@ -27,4 +37,6 @@ it('0012 refuses a purge that keeps a session, a proof, or a preference, and rol
   }
   expect(await schema()).toEqual(originalSchema);
   expect(await count('d1_migrations')).toBe(13);
+  await h.flush();
+  expect(h.pending()).toBe(0);
 });
