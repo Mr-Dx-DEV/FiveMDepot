@@ -21,7 +21,7 @@ describe('isolated staff passkeys', () => {
     expect(credential).toMatchObject({ id: key.id, synced: false, counter: 0 });
     const creation = await registrationOptions(user, [key.id]);
     expect(creation).toMatchObject({
-      rp: { id: 'staff.example.invalid' }, attestation: 'direct',
+      rp: { id: 'staff.example.invalid' }, attestation: 'none',
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       authenticatorSelection: { userVerification: 'required', residentKey: 'required' },
       excludeCredentials: [{ id: key.id }],
@@ -55,6 +55,49 @@ describe('isolated staff passkeys', () => {
     expect(await verify({ ...response, id: options.challenge, rawId: options.challenge })).toBeNull();
     expect(await verifyRegistration('other', options.challenge, response)).toBeNull();
     expect(await verifyRegistration(user, (await registrationOptions(user, [])).challenge, response)).toBeNull();
+  });
+
+  // Owner policy 16 December 2026: none conveyance, and the statement formats real authenticators
+  // return are verified but never trusted. Every other safeguard must still hold per format.
+  it('enrolls with none attestation and keeps every ceremony safeguard', async () => {
+    const key = await staffAuthenticator();
+    const creation = await registrationOptions(user, []);
+    const response = await key.register(creation, { format: 'none' });
+    const credential = await verifyRegistration(user, creation.challenge, response);
+    expect(credential).toMatchObject({ id: key.id, synced: false, counter: 0 });
+    for (const bad of [{ flags: 0x01 }, { flags: 0x04 }, { origin: 'https://other.example.invalid' }, { rpID: 'workers.dev' },
+      { crossOrigin: true }, { type: 'wrong' }, { algorithm: -257 }] as const) {
+      expect(await verifyRegistration(user, creation.challenge, await key.register(creation, { ...bad, format: 'none' })), JSON.stringify(bad)).toBeNull();
+    }
+    expect(await verifyRegistration('other', creation.challenge, response)).toBeNull();
+    expect(await verifyRegistration(user, (await registrationOptions(user, [])).challenge, response)).toBeNull();
+    const synced = await staffAuthenticator({ synced: true });
+    expect((await verifyRegistration(user, creation.challenge, await synced.register(creation, { format: 'none' })))?.synced).toBe(true);
+  });
+
+  it('refuses unsupported or malformed attestation statements', async () => {
+    const key = await staffAuthenticator();
+    const creation = await registrationOptions(user, []);
+    for (const format of ['none-with-statement', 'packed-x5c', 'fido-u2f', 'android-safetynet'] as const) {
+      expect(await verifyRegistration(user, creation.challenge, await key.register(creation, { format })), format).toBeNull();
+    }
+    expect(await verifyRegistration(user, creation.challenge, await key.register(creation))).not.toBeNull();
+  });
+
+  it('accepts a configured hosted relying party and no other', async () => {
+    const rp = { rpId: 'auth-preview.fivemdepot.com', origin: 'https://auth-preview.fivemdepot.com' };
+    const creation = await registrationOptions(user, [], rp);
+    expect(creation).toMatchObject({ rp: { id: rp.rpId, name: 'FiveMDepot' }, attestation: 'none' });
+    const key = await staffAuthenticator({ rp: rp.rpId });
+    const credential = await verifyRegistration(user, creation.challenge, await key.register(creation, { format: 'none' }), rp);
+    expect(credential).not.toBeNull();
+    // The same ceremony fails against another RP selection (default synthetic host and loopback).
+    expect(await verifyRegistration(user, creation.challenge, await key.register(creation, { format: 'none' }))).toBeNull();
+    expect(await verifyRegistration(user, creation.challenge, await key.register(creation, { format: 'none' }), { ...rp, rpId: 'fivemdepot.com' })).toBeNull();
+    const options = await authenticationOptions([credential!.id], rp);
+    expect(options).toMatchObject({ rpId: rp.rpId, userVerification: 'required' });
+    expect(await verifyAuthentication(user, options.challenge, credential!, await key.authenticate(options), rp)).not.toBeNull();
+    expect(await verifyAuthentication(user, options.challenge, credential!, await key.authenticate(options, { origin: 'https://fivemdepot.com' }), rp)).toBeNull();
   });
 
   it('checks signed challenges, credential identity, owner handle, signature key and backup eligibility', async () => {

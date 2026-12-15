@@ -16,7 +16,8 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
     '0008_oauth_transactions.sql', '0009_rebind_provenance.sql', '0010_mail_deliveries.sql',
     '0011_delivery_times_and_restart.sql', '0012_account_lifecycle.sql', '0013_proof_request_times.sql',
     '0014_lifecycle_seals.sql', '0015_purged_owner_invariants.sql',
-    '0016_oauth_identity_provenance.sql', '0017_staff_security.sql', '0018_staff_authority.sql']);
+    '0016_oauth_identity_provenance.sql', '0017_staff_security.sql', '0018_staff_authority.sql',
+    '0019_scheduler_audit.sql']);
   await applyD1Migrations(db, migrations.slice(0, 3));
   for (const f of testEnv.TEST_FIXTURES) await db.batch(f.queries.map(q => db.prepare(q)));
   const before = await snapshot();
@@ -76,7 +77,7 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
   await applyD1Migrations(db, migrations.slice(0, 15));
   expect(await count('d1_migrations')).toBe(15);
   expect(await snapshot()).toEqual(before);
-  for (const boundary of [16, 17, 18]) {
+  for (const boundary of [16, 17, 18, 19]) {
     await applyD1Migrations(db, migrations.slice(0, boundary));
     await applyD1Migrations(db, migrations.slice(0, boundary));
     expect(await count('d1_migrations')).toBe(boundary);

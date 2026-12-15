@@ -61,8 +61,8 @@ export interface OAuthRuntime {
 }
 
 export interface IdentityRuntime {
-  /** Only the local development environment may host Phase 4D identity. */
-  environment: 'development';
+  /** Local development or reviewed preview environment. Production is never permitted. */
+  environment: 'development' | 'preview';
   /** Exact configured origin; must equal the app's SITE_ORIGIN. */
   origin: string;
   db: D1Database;
@@ -82,6 +82,7 @@ export interface IdentityRuntime {
    */
   proofs: { signupTtlMs: number; loginTtlMs: number; resendMinMs?: number };
   clock: () => Date;
+  recipients?: (email: string) => boolean;
   /**
    * Schedules mail-issuing work that the neutral response never waits for (equal response timing,
    * no existence leak). A Worker would call ctx.waitUntil(task()); tests queue and run it later.
@@ -89,4 +90,12 @@ export interface IdentityRuntime {
   defer: (task: () => Promise<void>) => void;
 }
 
-export type IdentityRuntimeFactory = (env: unknown) => IdentityRuntime | null;
+/**
+ * Recipient policy. Absent (local development): only synthetic example.invalid addresses are
+ * eligible, so no real address can ever be mailed from a test. Hosted construction supplies a
+ * policy that refuses example.invalid and accepts only normalised addresses (hosted-runtime.ts).
+ */
+export const recipientAllowed = (rt: Pick<IdentityRuntime, 'recipients'>, email: string): boolean =>
+  rt.recipients ? rt.recipients(email) : email.endsWith('@example.invalid');
+
+export type IdentityRuntimeFactory = (env: unknown) => IdentityRuntime | null | Promise<IdentityRuntime | null>;

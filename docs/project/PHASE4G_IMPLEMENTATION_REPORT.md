@@ -1,6 +1,10 @@
 # Phase 4G implementation report | 15 December 2026
 
+[4H implementation and recovery evidence](PHASE4H_IMPLEMENTATION_REPORT.md) supersedes the planning-only handoff below. The 4G disposition applies only to 4G.
+
 ## Independent disposition
+
+**Windows CI follow-up, 15 December 2026.** [Independent 4G engineering GO](PHASE4G_WINDOWS_CI_FIX.md#closure-review--15-december-2026) and develop publication at ed279a3. Both Windows runs passed 15/15 steps on Node 22.23.5 with 610/610 tests, migrations through 0015, empty replay and preview dry run. No AUTH parity closure.
 
 **GO for isolated local development only.** Codex independently reassessed the round-two freeze on develop base `4cf14ab1110ece69c0af493835865b7cc7752488`. SHA-256 over sorted paths, NUL and binary file hashes follows.
 

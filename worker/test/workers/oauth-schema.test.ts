@@ -198,7 +198,7 @@ describe('authorization code exchange (oauth4webapi)', () => {
     expect(await exchangeAuthorizationCode({ ...base, transport: as.transport, callback: params(cb1.url), state: started.state, codeVerifier: 'B'.repeat(43) }))
       .toEqual({ ok: false, reason: 'exchange_failed' });
     const cb2 = await as.approve(started.authorizationUrl.toString(), { subject: 'pkce' });
-    expect(await exchangeAuthorizationCode({ ...base, transport: { ...as.transport, kind: 'live' as never }, callback: params(cb2.url), state: started.state, codeVerifier: started.codeVerifier }))
+    expect(await exchangeAuthorizationCode({ ...base, transport: { ...as.transport, kind: 'unknown' as never }, callback: params(cb2.url), state: started.state, codeVerifier: started.codeVerifier }))
       .toEqual({ ok: false, reason: 'exchange_failed' });
     expect(await exchangeAuthorizationCode({ ...base, transport: as.transport, callback: params(cb2.url), state: 'C'.repeat(43), codeVerifier: started.codeVerifier }))
       .toEqual({ ok: false, reason: 'invalid_response' });

@@ -19,9 +19,9 @@ import { validJson } from '../lib/validation';
 import { routineReservations, sendNotice } from './notices';
 import {
   maskEmail, boundRequestBody, csrf, csrfFailed, defer, limit, loadRequestAuth, notFound, reauthRequired, requireAction, rule, runtimeGate,
-  sendProof, unavailable, withCookies, type AuthContext, type AuthEnv,
+  sendProof, unavailable, withCookies, type AuthContext, type AuthEnv, type RuntimeResolver,
 } from './routes';
-import type { IdentityRuntimeFactory } from './runtime';
+import { recipientAllowed, type IdentityRuntimeFactory } from './runtime';
 
 // Phase 4G customer account API (local, synthetic, disabled by default): AUTH_API_DESIGN §6 as
 // corrected by PHASE4G_SPEC and owner decisions OQ4 and OQ8-OQ11. Mounted only by the test harness
@@ -68,10 +68,10 @@ function guardFailure(reason: GuardFailure, code: string | null): never {
   throw unavailable();
 }
 
-export function accountRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
+export function accountRoutes(factory: IdentityRuntimeFactory, resolve?: RuntimeResolver): Hono<AuthEnv> {
   const r = new Hono<AuthEnv>();
 
-  r.use('*', runtimeGate(factory));
+  r.use('*', runtimeGate(factory, resolve));
 
   // Exact Origin on writes; the strict same-origin check on reads. No query strings. Bounded bodies.
   r.use('*', async (c, next) => {
@@ -243,7 +243,7 @@ export function accountRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     await limit(c, 'account.reauth', [rule('account', s.userId, rt.limits.account)]);
     const email = await rt.db.prepare("SELECT email FROM users WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL")
       .bind(s.userId).first<string>('email');
-    if (!email || !email.endsWith('@example.invalid')) throw unavailable();
+    if (!email || !recipientAllowed(rt, email)) throw unavailable();
     const now = rt.clock();
     await settleStaleDeliveries(rt.db, now);
     const issued = await issueAuthToken(rt.db, rt.keys.authToken, {

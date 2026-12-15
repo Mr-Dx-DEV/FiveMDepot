@@ -4,11 +4,13 @@ import { mayPerform, type Intent } from '../domain/staff-policy';
 import { hmacHex, randomToken, tokenDigest, type IdentityKeys } from './identity-crypto';
 import { newSessionStatement } from './session-store';
 import {
-  authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration, type StaffCredential,
+  authenticationOptions, registrationOptions, verifyAuthentication, verifyRegistration, type RelyingParty, type StaffCredential,
 } from './staff-webauthn';
 
 export interface StaffService {
   loopback?: boolean;
+  /** Validated hosted relying party (lib/hosted-config.ts). Takes precedence over `loopback`. */
+  rp?: RelyingParty;
   db: D1Database;
   keys: IdentityKeys;
   clock: () => Date;
@@ -111,8 +113,8 @@ export async function staffSession(service: StaffService, token: string, browser
     const ids = intent.action === 'register' ? (await stmt(`SELECT k.id FROM staff_credentials k
       LEFT JOIN staff_staging s ON s.id=k.id WHERE k.user_id=? AND (s.id IS NULL OR s.deadline>?)`,
       uid, clock().toISOString()).all<{ id: string }>()).results.map(k => k.id) : [];
-    const registration = intent.action === 'register' ? await registrationOptions(uid, ids, service.loopback) : undefined;
-    const assertion = !registration || state === 'active' ? await authenticationOptions((await credentials()).map(k => k.id), service.loopback) : undefined;
+    const registration = intent.action === 'register' ? await registrationOptions(uid, ids, service.rp ?? service.loopback) : undefined;
+    const assertion = !registration || state === 'active' ? await authenticationOptions((await credentials()).map(k => k.id), service.rp ?? service.loopback) : undefined;
     const now = clock();
     const nonce = JSON.stringify({ create: registration?.challenge, get: assertion?.challenge });
     batch.push(stmt('DELETE FROM staff_challenges WHERE session_id=?', id),
@@ -134,7 +136,7 @@ export async function staffSession(service: StaffService, token: string, browser
       requireStaff(challenge.get && phase === 'ready');
       const key = (await credentials()).find(k => k.id === (proof as { id?: unknown })?.id);
       requireStaff(key);
-      const verified = await verifyAuthentication(uid, challenge.get, key, proof, service.loopback);
+      const verified = await verifyAuthentication(uid, challenge.get, key, proof, service.rp ?? service.loopback);
       requireStaff(verified);
       check('EXISTS(SELECT 1 FROM staff_credentials WHERE user_id=? AND generation=? AND id=? AND counter=? AND public_key=?)',
         uid, generation, key.id, key.counter, key.publicKey);
@@ -144,7 +146,7 @@ export async function staffSession(service: StaffService, token: string, browser
     const now = clock();
     if (action === 'register') {
       requireStaff(challenge.create);
-      const key = await verifyRegistration(uid, challenge.create, response, service.loopback);
+      const key = await verifyRegistration(uid, challenge.create, response, service.rp ?? service.loopback);
       requireStaff(key);
       // Restricted enrollment stages both keys under this session; abandoned ceremonies cannot mix.
       const group = state === 'active' ? generation : id;

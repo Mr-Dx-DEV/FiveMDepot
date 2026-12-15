@@ -6,7 +6,22 @@
 
 15 December 2026. OQ13 to OQ17 approved for isolated development after 4G publication and green CI. Launch with the owner role only, mandatory MFA, two independent passkeys (at most one synced), ten single-use codes, restricted enrollment, offline first-owner bootstrap and audited offline recovery. Protect the last eligible owner. Require Access across all administrative paths and aliases at cutover alongside application MFA and authorization.
 
-OQ12 conditionally approves only `@simplewebauthn/server@14.2.0` and `@simplewebauthn/browser@14.2.0`. Verify compatibility, MIT terms, integrity, provenance and advisories before installation in the implementation session. No review-time install or hosted authority.
+OQ12 conditionally approves only `@simplewebauthn/server@14.2.0` and `@simplewebauthn/browser@14.2.0`. Verify compatibility, MIT terms, integrity, provenance and advisories before installation in the implementation session. No review-time install or hosted authority. The earlier failure on `2409bb7` is superseded by [green push and PR checks](PHASE4G_WINDOWS_CI_FIX.md#closure-review--15-december-2026) on `ed279a3`. **OQ12 cleared for these exact versions in the isolated implementation session.** No 4H implementation or installation during review.
+
+**Implementation record, 15 December 2026.** Both exact 14.2.0 pins installed locally under the subsequent implementation authorization. The [4H candidate](PHASE4H_IMPLEMENTATION_REPORT.md) records verification and the synthetic-only scope. No changes to owner decisions. Physical authenticator verification, operator approval, real Access policy and hosted use remain separate gates.
+
+### OQ12 evidence | 15 December 2026
+
+Both npm archives include MIT licences. npm signature and Sigstore publish and SLSA provenance verification passed using npm's bundled pacote and TUF keys. Both upstream workflows identify [the same source revision](https://github.com/MasterKale/SimpleWebAuthn/commit/b1aa6ebe43917a012887de021b3488cf5af8fdf4). Registry integrity values matched downloaded bytes.
+
+| Exact package | SHA-512 SRI |
+| --- | --- |
+| [server 14.2.0](https://registry.npmjs.org/@simplewebauthn%2fserver/14.2.0) | `sha512-PxdSgEtVECr8UVuPMuH5h8dfbywrd8uw+daU/q8mx/Aoxr2dLmd/PIIuXmf9t4gKBKlDn6hX4DfsBTsVF03AjQ==` |
+| [browser 14.2.0](https://registry.npmjs.org/@simplewebauthn%2fbrowser/14.2.0) | `sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==` |
+
+In-memory npm resolution against the project lock proposed 25 additional paths, zero removals and no new install scripts. Browser adds no dependencies. Server has ten direct dependencies. The 23 added transitive records include ASN.1, X.509, CBOR, base64, reflection and helper libraries. Retain MIT, Apache-2.0, BSD-3-Clause and 0BSD notices. SHA-512 checks passed for the additions and the shared locked tslib 2.9.1. npm bulk advisories returned HTTP 200 with no matches for the reviewed versions. Recheck at installation as ranges and advisories can change. Local evidence in the ignored review directory includes probe.log with the resolved versions.
+
+Server requires Node >=22, satisfied by the project floor 22.19.0. Node 22.24.0 in-memory TypeScript 6.0.3 import checks and esbuild bundles passed for Hono 5.0.2 plus server under Worker settings and browser under DOM types. Local workerd with compatibility date 2026-12-08 and no nodejs_compat returned 200 for synthetic generation of both option sets. Verification exports loaded. This smoke test used virtual module resolution and no installation. Require actual locked Wrangler bundling, signed virtual-authenticator ceremonies, algorithm coverage, cancellation and recovery tests in 4H. Frontend shipping remains gated.
 
 ## Decisions in force
 

@@ -133,7 +133,8 @@ export function createMockProvider(
 
 /** Fetch used by oauth4webapi. Phase 4E can only construct the local mock authorization server. */
 export interface ProviderTransport {
-  readonly kind: 'mock';
+  /** 'mock' is the local authorization server. 'live' only exists via createLiveTransport (hosted). */
+  readonly kind: 'mock' | 'live';
   fetch(url: string, init: oauth.CustomFetchOptions<string, unknown>): Promise<Response>;
 }
 
@@ -167,7 +168,7 @@ export async function exchangeAuthorizationCode(input: {
   nonce: string | null;
   now: number;
 }): Promise<ExchangeResult> {
-  if (input.transport.kind !== 'mock') return { ok: false, reason: 'exchange_failed' };
+  if (input.transport.kind !== 'mock' && input.transport.kind !== 'live') return { ok: false, reason: 'exchange_failed' };
   // A fresh metadata object per exchange: the library caches JWKS per object, so keys are always
   // the provider's current set and nothing is shared across runtimes.
   const as: oauth.AuthorizationServer = { ...PROVIDER_METADATA[input.provider] };
@@ -232,4 +233,27 @@ export async function exchangeAuthorizationCode(input: {
   }
   const checked = validateDiscordUser(user);
   return checked.ok ? checked : { ok: false, reason: 'claims' };
+}
+
+const LIVE_ALLOWED: ReadonlySet<string> = new Set([
+  PROVIDER_METADATA.google.token_endpoint!, PROVIDER_METADATA.google.jwks_uri!,
+  PROVIDER_METADATA.discord.token_endpoint!, DISCORD_ME,
+]);
+
+/**
+ * Hosted transport: exactly the four pinned provider URLs, no redirects, bounded response. Any
+ * other URL (including a provider metadata or JWKS URI changed by a hostile response) is refused
+ * before a network call. Provider tokens are never logged by this layer.
+ */
+export function createLiveTransport(fetchImpl: typeof fetch): ProviderTransport {
+  return {
+    kind: 'live',
+    async fetch(url, init) {
+      if (!LIVE_ALLOWED.has(url.split('?')[0]!)) throw new Error('provider url refused');
+      const response = await fetchImpl(url, { ...init, redirect: 'error' } as RequestInit);
+      const length = Number(response.headers.get('content-length') ?? 0);
+      if (length > 65_536) throw new Error('provider response too large');
+      return response;
+    },
+  };
 }

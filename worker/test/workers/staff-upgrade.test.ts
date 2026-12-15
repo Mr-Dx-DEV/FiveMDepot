@@ -55,7 +55,7 @@ it('upgrades a proved historical adoption, refuses inconsistent staff state and 
   expect(await snapshot()).toEqual(before);
   await applyD1Migrations(db, m);
   await applyD1Migrations(db, m);
-  expect(await count('d1_migrations')).toBe(18);
+  expect(await count('d1_migrations')).toBe(19);
   expect(await snapshot()).toEqual(before);
   expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
   expect(await db.prepare('PRAGMA quick_check').first('quick_check')).toBe('ok');

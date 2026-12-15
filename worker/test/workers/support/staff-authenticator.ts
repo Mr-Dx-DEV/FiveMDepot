@@ -3,7 +3,6 @@ import { base64urlEncode } from '../../../src/lib/identity-crypto';
 
 const encoder = new TextEncoder();
 const digest = async (data: Uint8Array) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-const rp = 'staff.example.invalid';
 
 // Web Crypto emits P1363 r || s. WebAuthn ES256 carries two positive ASN.1 INTEGERs.
 function derSignature(raw: Uint8Array) {
@@ -27,10 +26,12 @@ interface Overrides {
   counter?: number;
   algorithm?: number;
   tamper?: boolean;
+  /** Attestation statement shape. Default is signed packed self-attestation. */
+  format?: 'none' | 'none-with-statement' | 'packed-x5c' | 'fido-u2f' | 'android-safetynet';
 }
 
 /** Ephemeral virtual authenticator for synthetic signed ceremonies in workerd. */
-export async function staffAuthenticator({ synced = false } = {}) {
+export async function staffAuthenticator({ synced = false, rp = 'staff.example.invalid' } = {}) {
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
   if (!('privateKey' in pair)) throw new Error('Expected ECDSA pair');
   const { privateKey, publicKey } = pair;
@@ -69,9 +70,14 @@ export async function staffAuthenticator({ synced = false } = {}) {
     async register(options: { challenge: string; user: { id: string } }, opts: Overrides = {}) {
       userHandle = options.user.id;
       const { clientDataJSON, authData, signature } = await sign(options.challenge, true, opts);
-      const attStmt = new Map<string, number | Uint8Array>([['alg', opts.algorithm ?? -7], ['sig', signature]]);
+      const format = opts.format;
+      const attStmt = format === 'none' ? new Map()
+        : format === 'packed-x5c' ? new Map<string, number | Uint8Array | Uint8Array[]>([['alg', -7], ['sig', signature], ['x5c', [crypto.getRandomValues(new Uint8Array(64))]]])
+          : new Map<string, number | Uint8Array>([['alg', opts.algorithm ?? -7], ['sig', signature]]);
+      const fmt = format === 'none' || format === undefined || format === 'packed-x5c' ? (format === 'none' ? 'none' : 'packed')
+        : format === 'none-with-statement' ? 'none' : format;
       const object = isoCBOR.encode(new Map<string, string | Uint8Array | typeof attStmt>([
-        ['fmt', 'packed'], ['attStmt', attStmt], ['authData', authData],
+        ['fmt', fmt], ['attStmt', attStmt], ['authData', authData],
       ]));
       return { ...envelope, response: { clientDataJSON, attestationObject: base64urlEncode(object) } };
     },

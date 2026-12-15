@@ -67,8 +67,8 @@ export async function deliver(sender: MailSender, message: MailMessage): Promise
 }
 
 export interface MailSender {
-  /** Type-level guard: only local capture can be constructed in Phase 4D. */
-  readonly transport: 'capture';
+  /** Type-level guard. Only 'capture' passes the local resolveRuntime gate; 'resend' needs hosted config. */
+  readonly transport: 'capture' | 'resend';
   send(message: MailMessage): Promise<MailOutcome>;
 }
 
@@ -89,7 +89,7 @@ export function proofLink(origin: string, template: ProofTemplate, token: string
   return `${origin}${LINK_PATH[template]}#token=${token}`;
 }
 
-function validContent(m: MailMessage, origin: string): boolean {
+export function validContent(m: MailMessage, origin: string): boolean {
   if (NOTICES.includes(m.template)) {
     return m.link === undefined && m.notice !== undefined && INSTANT.test(m.notice.at)
       && (m.notice.purgeAfter === undefined || INSTANT.test(m.notice.purgeAfter));

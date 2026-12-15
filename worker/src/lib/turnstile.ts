@@ -26,8 +26,8 @@ const verdict = z.object({
 export type TurnstileVerdict = z.input<typeof verdict>;
 
 export interface TurnstileVerifier {
-  /** Type-level guard: only the mock transport can be constructed in Phase 4D. */
-  readonly transport: 'mock';
+  /** Type-level guard. Only 'mock' passes the local resolveRuntime gate; 'siteverify' needs hosted config. */
+  readonly transport: 'mock' | 'siteverify';
   verify(request: TurnstileRequest): Promise<unknown>;
 }
 
@@ -72,4 +72,32 @@ export async function verifyTurnstile(verifier: TurnstileVerifier, request: Turn
 /** Deterministic local transport for tests. The resolver decides each answer; no network. */
 export function createMockTurnstile(resolve: (request: TurnstileRequest) => unknown | Promise<unknown>): TurnstileVerifier {
   return { transport: 'mock', verify: async (request) => resolve(request) };
+}
+
+const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+/**
+ * Real Siteverify transport (Phase 14, default off, never constructed without hosted config). Any
+ * non-200, redirect, oversized, non-JSON or thrown outcome throws, which verifyTurnstile turns
+ * into 'fail'. The secret and token never appear in an error. The Siteverify answer is still
+ * evaluated for hostname, action and freshness by evaluateTurnstile.
+ */
+export function createSiteverifyTurnstile(options: { secret: string; fetchImpl: typeof fetch }): TurnstileVerifier {
+  if (options.secret.length < 32) throw new Error('invalid turnstile secret');
+  return {
+    transport: 'siteverify',
+    async verify(request) {
+      const form = new URLSearchParams({ secret: options.secret, response: request.token, idempotency_key: request.idempotencyKey });
+      if (request.remoteIp) form.set('remoteip', request.remoteIp);
+      const response = await options.fetchImpl(SITEVERIFY, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form,
+      });
+      const text = await response.text();
+      if (response.status !== 200 || text.length > 4096 || !/^application\/json\b/i.test(response.headers.get('content-type') ?? '')) {
+        throw new Error('siteverify unavailable');
+      }
+      return JSON.parse(text) as unknown;
+    },
+  };
 }

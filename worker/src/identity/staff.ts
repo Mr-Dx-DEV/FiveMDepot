@@ -15,8 +15,8 @@ const body = z.discriminatedUnion('command', [
   z.strictObject({ command: z.literal('recover'), code: z.string().min(1).max(128) }),
 ]);
 
-// Test mount only. Origin and environment are fixed independently of the incoming Host.
-export function staffRouter(service: StaffService & { access: StaffAccessPolicy; environment: 'development' }) {
+// Test mount (development) or hosted preview mount. Origin and environment are fixed independently of Host.
+export function staffRouter(service: StaffService & { access: StaffAccessPolicy; environment: 'development' | 'preview' }) {
   const app = new Hono();
   app.all('/api/v2/admin/session', async c => {
     c.header('Cache-Control', 'no-store');
@@ -30,7 +30,7 @@ export function staffRouter(service: StaffService & { access: StaffAccessPolicy;
     let target: string | null = null;
     try {
       const url = new URL(req.url);
-      if (service.environment !== 'development' || url.origin !== relyingParty(service.loopback).expectedOrigin || url.search
+      if ((service.environment !== 'development' && service.environment !== 'preview') || url.origin !== relyingParty(service.rp ?? service.loopback).expectedOrigin || url.search
         || (req.headers.has('origin') && req.headers.get('origin') !== url.origin)
         || (req.headers.has('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin')
         || !await verifyStaffAccess(req, service.access, service.clock().getTime())) throw new Error();

@@ -31,7 +31,7 @@ import {
 } from '../lib/user-store';
 import { validJson } from '../lib/validation';
 import { recoveryReservations, routineReservations, sendNotice } from './notices';
-import type { IdentityRuntime, IdentityRuntimeFactory, LimitRule, OAuthLimits } from './runtime';
+import { recipientAllowed, type IdentityRuntime, type IdentityRuntimeFactory, type LimitRule, type OAuthLimits } from './runtime';
 
 // Phase 4D authentication API (local, synthetic, disabled by default). AUTH_API_DESIGN §2-4 as
 // amended by the R1-R11 corrections: passwordless only, signup intent carries no profile or
@@ -102,9 +102,11 @@ export function oauthProviderEnabled(rt: IdentityRuntime, provider: OAuthProvide
     && rt.oauth.transport.kind === 'mock' && !!rt.limits.oauth;
 }
 
+export type RuntimeResolver = (factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }) => IdentityRuntime | null | Promise<IdentityRuntime | null>;
+
 /** Shared isolation gate for every identity entry point (JSON API and OAuth callback). */
-export function resolveRuntime(factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }): IdentityRuntime | null {
-  const rt = factory(env);
+export async function resolveRuntime(factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }): Promise<IdentityRuntime | null> {
+  const rt = await factory(env);
   if (!rt || rt.environment !== 'development' || config.environment !== 'development' || !isExactOrigin(rt.origin) || rt.origin !== config.siteOrigin) return null;
   if (rt.origin !== 'http://localhost:8787' || rt.mailer.transport !== 'capture' || rt.turnstile.transport !== 'mock') return null;
   if (rt.oauth && rt.oauth.transport.kind !== 'mock') return null;
@@ -230,7 +232,7 @@ export function defer(rt: IdentityRuntime, log: Logger, task: string, work: () =
 
 async function signupIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
   // Eligibility only. Abandoned rows are released on final verification, never on request or reissue.
-  if (!email.endsWith('@example.invalid') || rt.clock().getTime() >= now.getTime() + rt.proofs.signupTtlMs) return;
+  if (!recipientAllowed(rt, email) || rt.clock().getTime() >= now.getTime() + rt.proofs.signupTtlMs) return;
   await recordRequest(rt, log, 'signup', email, bindingHash, now);
   const at = now.toISOString();
   // E1/OQ1: an onboarding row may get a new proof unless a live session still holds it. That
@@ -249,7 +251,7 @@ async function signupIntent(rt: IdentityRuntime, log: Logger, email: string, bin
 }
 
 async function loginIntent(rt: IdentityRuntime, log: Logger, email: string, bindingHash: string, now: Date) {
-  if (!email.endsWith('@example.invalid') || rt.clock().getTime() >= now.getTime() + rt.proofs.loginTtlMs) return;
+  if (!recipientAllowed(rt, email) || rt.clock().getTime() >= now.getTime() + rt.proofs.loginTtlMs) return;
   await recordRequest(rt, log, 'login', email, bindingHash, now);
   const user = await rt.db
     .prepare("SELECT id, security_version AS securityVersion FROM users WHERE email = ? AND status = 'active' AND email_verified_at IS NOT NULL AND updated_at < ?")
@@ -280,7 +282,7 @@ async function rebindIntent(rt: IdentityRuntime, log: Logger, purpose: 'signup' 
     .bind(digest, purpose)
     .first<{ userId: string | null; targetEmail: string | null; userEmail: string | null }>();
   const email = purpose === 'signup' ? row?.targetEmail : row?.userEmail;
-  if (!row || !email || !email.endsWith('@example.invalid') || email !== claimed) return;
+  if (!row || !email || !recipientAllowed(rt, email) || email !== claimed) return;
   const now = rt.clock();
   const reservations = recoveryReservations(rt.limits, email);
   const template: ProofTemplate = purpose === 'signup' ? 'signup-verify' : 'magic-link';
@@ -331,10 +333,10 @@ interface UserRow {
 }
 
 /** Minimal server state: no account existence, ids, addresses or tokens. */
-async function sessionView(rt: IdentityRuntime, session: SessionContext | null, csrf: string, now: Date, pending: OpenDeletion | null = null) {
+async function sessionView(rt: IdentityRuntime, session: SessionContext | null, csrf: string, now: Date, pending: OpenDeletion | null = null, providerEnabled: (rt: IdentityRuntime, provider: OAuthProvider) => boolean = oauthProviderEnabled) {
   const methods = {
-    signup: rt.features.signup, magicLink: rt.features.magicLink, google: oauthProviderEnabled(rt, 'google'),
-    discord: oauthProviderEnabled(rt, 'discord'), password: false, passkey: false,
+    signup: rt.features.signup, magicLink: rt.features.magicLink, google: providerEnabled(rt, 'google'),
+    discord: providerEnabled(rt, 'discord'), password: false, passkey: false,
   };
   if (!session) return { state: 'anonymous', user: null, session: null, onboarding: null, allowedActions: ['session.read'], methods, csrf };
   const user = await rt.db
@@ -357,14 +359,14 @@ async function sessionView(rt: IdentityRuntime, session: SessionContext | null, 
 }
 
 /** After a committed grant only: answer with the new state, CSRF and the host-only cookie. */
-async function granted(c: AuthContext, token: string, extra: Record<string, unknown> = {}) {
+async function granted(c: AuthContext, token: string, extra: Record<string, unknown> = {}, providerEnabled: (rt: IdentityRuntime, provider: OAuthProvider) => boolean = oauthProviderEnabled) {
   const { rt } = c.var;
   const now = rt.clock();
   const session = await lookupSession(rt.db, token, now);
   if (!session) throw unavailable();
   const csrf = await createCsrfToken(rt.keys.csrf, 'session:' + session.sessionId);
   const pending = session.state === 'active' ? await openDeletionRequest(rt.db, session.userId) : null;
-  const view = await sessionView(rt, session, csrf, now, pending);
+  const view = await sessionView(rt, session, csrf, now, pending, providerEnabled);
   return withCookies(c.json({ data: { ...view, ...extra } }, 200), [serializeIdentityCookie(SESSION_COOKIE, token)]);
 }
 
@@ -416,8 +418,8 @@ export const requireAction = (action: AuthAction): MiddlewareHandler<AuthEnv> =>
 };
 
 /** Shared isolation gate (development runtime only, else 404). */
-export const runtimeGate = (factory: IdentityRuntimeFactory): MiddlewareHandler<AuthEnv> => async (c, next) => {
-  const rt = resolveRuntime(factory, c.env, c.var.config);
+export const runtimeGate = (factory: IdentityRuntimeFactory, resolve: RuntimeResolver = resolveRuntime): MiddlewareHandler<AuthEnv> => async (c, next) => {
+  const rt = await resolve(factory, c.env, c.var.config);
   if (!rt) throw notFound();
   c.set('rt', rt);
   await next();
@@ -473,11 +475,11 @@ export async function loadRequestAuth(c: AuthContext, readPath: boolean): Promis
   });
 }
 
-export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
+export function identityRoutes(factory: IdentityRuntimeFactory, resolve?: RuntimeResolver, providerEnabled: (rt: IdentityRuntime, provider: OAuthProvider) => boolean = oauthProviderEnabled): Hono<AuthEnv> {
   const r = new Hono<AuthEnv>();
 
   // Environment isolation: only a development runtime whose origin equals SITE_ORIGIN, else 404.
-  r.use('*', runtimeGate(factory));
+  r.use('*', runtimeGate(factory, resolve));
 
   // Bound actual bytes even when the declared size is missing or inconsistent.
   r.use('*', async (c, next) => {
@@ -507,7 +509,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     }
     if (auth.staleSession) cookies.push(clearIdentityCookie(SESSION_COOKIE));
     const csrfToken = await createCsrfToken(rt.keys.csrf, auth.session ? 'session:' + auth.session.sessionId : 'bind:' + bindingHash);
-    return withCookies(c.json({ data: await sessionView(rt, auth.session, csrfToken, auth.now, auth.pendingDeletion) }, 200), cookies);
+    return withCookies(c.json({ data: await sessionView(rt, auth.session, csrfToken, auth.now, auth.pendingDeletion, providerEnabled) }, 200), cookies);
   });
 
   // Registration initiation: address and challenge only. Always 202, mail after the response.
@@ -535,7 +537,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     // in this request (C3). Otherwise verification continues email-only (adoptedProvider: null).
     const proofHash = rt.oauth && adoptProvider && !resumeId ? signupHash : null;
     const identity = auth.bindingHash && proofHash ? await findPendingSignup(rt.db, auth.bindingHash, proofHash, now) : null;
-    const adopt = identity && identity.provider === adoptProvider && oauthProviderEnabled(rt, identity.provider) ? identity : null;
+    const adopt = identity && identity.provider === adoptProvider && providerEnabled(rt, identity.provider) ? identity : null;
     const pending = await newSessionStatement(rt.db, { userId, kind: 'customer', state: 'onboarding', method: 'email_link', securityVersion: 1, proofAt: now }, now);
     const result = await consumeAuthToken(rt.db, rt.keys.authToken, {
       purpose: 'signup', token, bindingHash: auth.bindingHash,
@@ -555,7 +557,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
       ],
     }, now);
     if (!result.ok) tokenFailure(c, 'signup', result.reason);
-    return granted(c, pending.token, { adoptedProvider: adopt?.provider ?? null });
+    return granted(c, pending.token, { adoptedProvider: adopt?.provider ?? null }, providerEnabled);
   });
 
   // Login initiation (passwordless email link). Always 202, mail after the response.
@@ -593,7 +595,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     }, now);
     if (!result.ok) tokenFailure(c, 'login', result.reason);
     defer(rt, c.var.log, 'notice', () => sendNotice(rt, c.var.log, { template: 'new-sign-in', userId, method: 'email_link' }));
-    return granted(c, grant.token, { next: safeReturnTo(body.returnTo) });
+    return granted(c, grant.token, { next: safeReturnTo(body.returnTo) }, providerEnabled);
   });
 
   // Verified onboarding completion: fresh profile + current consent, activation and rotation.
@@ -629,7 +631,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
       if (rotated.reason === 'unavailable') throw unavailable();
       throw unauthenticated();
     }
-    return granted(c, rotated.token);
+    return granted(c, rotated.token, {}, providerEnabled);
   });
 
   // Phase 4E: start an OAuth round trip. Exact Origin + binding CSRF POST, JSON answer with the
@@ -637,7 +639,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
   const oauthStart = async (c: AuthContext, intent: 'login' | 'link') => {
     const { rt, auth } = c.var;
     const provider = c.req.param('provider') as OAuthProvider | undefined;
-    if (!provider || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !oauthProviderEnabled(rt, provider)) throw notFound();
+    if (!provider || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !providerEnabled(rt, provider)) throw notFound();
     if (intent === 'link' && !rt.features.oauthLink) throw notFound();
     const body = (c.req as unknown as { valid(target: 'json'): z.infer<typeof oauthStartRequest> }).valid('json');
     await limit(c, 'auth.oauth_start', oauthReservations(sourceOf(c), rt.limits.oauth!.start));
@@ -703,7 +705,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory): Hono<AuthEnv> {
     const pending = purpose === 'signup' && rt.oauth && !(await resumableAccount(rt.db, digest!, now))
       ? await findPendingSignup(rt.db, auth.bindingHash!, digest!, now)
       : null;
-    const providerOffered = pending && oauthProviderEnabled(rt, pending.provider) ? pending.provider : null;
+    const providerOffered = pending && providerEnabled(rt, pending.provider) ? pending.provider : null;
     return c.json({ data: { usableHere: true, maskedEmail: maskEmail(email), providerOffered } }, 200);
   });
 

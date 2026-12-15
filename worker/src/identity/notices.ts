@@ -4,7 +4,7 @@ import type { Logger } from '../lib/logger';
 import { deliveryStatement, recordDelivery, settleStaleDeliveries, stateOfOutcome, type MailClass } from '../lib/mail-delivery';
 import { deliver, type MailMessage, type NoticeTemplate } from '../lib/mailer';
 import { reservationStatements, type Reservation } from '../lib/rate-limit';
-import type { AuthLimits, IdentityRuntime } from './runtime';
+import { recipientAllowed, type AuthLimits, type IdentityRuntime } from './runtime';
 
 // Phase 4F notification policy (capture only). Notices carry no link and share the mail budget:
 // combined plus routine aggregate, never the recovery reserve. Ordinary and critical mail each
@@ -107,10 +107,10 @@ function linkStatement(db: D1Database, deliveryId: string, requestId: string, te
     .bind(deliveryId, requestId, template === 'deletion-scheduled' ? 'scheduled' : 'cancelled');
 }
 
-async function recipient(db: D1Database, userId: string): Promise<string | null> {
-  const email = await db.prepare("SELECT email FROM users WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL")
+async function recipient(rt: Pick<IdentityRuntime, 'db' | 'recipients'>, userId: string): Promise<string | null> {
+  const email = await rt.db.prepare("SELECT email FROM users WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL")
     .bind(userId).first<string>('email');
-  return email?.endsWith('@example.invalid') ? email : null;
+  return email && recipientAllowed(rt, email) ? email : null;
 }
 
 /** Commit the budget with its claim statements, or report that a cap refused it. */
@@ -154,7 +154,7 @@ export async function flushHeldNotices(rt: IdentityRuntime, log: Logger, limit =
       log.info('auth.notice_skipped', { template: row.template, reason: 'unlinked' });
       continue;
     }
-    const to = await recipient(rt.db, row.userId);
+    const to = await recipient(rt, row.userId);
     const dates: NoticeDates | null = row.requestId ? await deletionNoticeDates(rt.db, row.requestId, row.userId, row.template) : { at: row.createdAt };
     if (!to || !dates) {
       await recordDelivery(rt.db, row.id, 'rejected', rt.clock());
@@ -184,7 +184,7 @@ export async function sendNotice(rt: IdentityRuntime, log: Logger, notice: Notic
   if (!rt.limits.mail.length) return;
   await settleStaleDeliveries(rt.db, rt.clock());
   await flushHeldNotices(rt, log);
-  const to = await recipient(rt.db, notice.userId);
+  const to = await recipient(rt, notice.userId);
   if (!to) return;
   if (notice.template === 'new-sign-in' && !(await loginAlertsEnabled(rt.db, notice.userId))) {
     log.info('auth.notice_skipped', { template: notice.template, reason: 'opted_out' });

@@ -196,11 +196,18 @@ describe('environment isolation', () => {
     expect(Object.values(identityConfig({ ENVIRONMENT: 'development', SITE_ORIGIN: ORIGIN, IDENTITY_MODE: 'mock' }).enabled).every((v) => v === false)).toBe(true);
   });
 
-  it('wires no identity store, cookie or CSRF module into the app or its routes', () => {
-    const wiring = import.meta.glob(['../../src/app.ts', '../../src/index.ts', '../../src/routes/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-    expect(Object.keys(wiring).length).toBeGreaterThanOrEqual(5);
-    for (const [file, text] of Object.entries(wiring)) {
+  it('wires no identity store, cookie or CSRF module into app middleware or catalogue routes', () => {
+    // After 15B wiring, index.ts imports hosted identity modules. app.ts and catalogue routes
+    // remain free of identity internals. index.ts itself only imports the hosted factory and routes.
+    const appAndRoutes = import.meta.glob(['../../src/app.ts', '../../src/routes/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(appAndRoutes).length).toBeGreaterThanOrEqual(4);
+    for (const [file, text] of Object.entries(appAndRoutes)) {
       expect(text, file).not.toMatch(/session-store|auth-token-store|session-cookie|lib\/csrf|rate-limit|user-store|atomic-guard|identity-retention|oauth-store|oauth-provider|oauth4webapi|identity\//);
+    }
+    const entryPoint = import.meta.glob(['../../src/index.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    for (const [file, text] of Object.entries(entryPoint)) {
+      // The entry point must not directly import low-level identity internals (store, crypto, cookie).
+      expect(text, file).not.toMatch(/session-store|auth-token-store|session-cookie|lib\/csrf|user-store|atomic-guard|identity-retention|oauth-store|oauth4webapi/);
     }
   });
 });

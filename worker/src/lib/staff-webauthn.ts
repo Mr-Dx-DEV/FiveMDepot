@@ -8,14 +8,31 @@ import {
 import { z } from 'zod';
 import { base64urlDecode, base64urlEncode, decodeToken } from './identity-crypto';
 
-// Synthetic ceremonies only. Never infer these from Host, Origin or a caller-supplied RP.
-export function relyingParty(loopback = false) {
-  return {
-    expectedRPID: loopback ? 'localhost' : 'staff.example.invalid',
-    expectedOrigin: loopback ? 'http://localhost:8787' : 'https://staff.example.invalid',
-    requireUserVerification: true,
-  };
+/**
+ * Relying party for a ceremony. Never infer it from Host, Origin or a caller-supplied value: a
+ * hosted caller passes the validated HostedConfig values (lib/hosted-config.ts). `true` is the
+ * loopback fixture and `false` the synthetic example host used by unit tests.
+ */
+export interface RelyingParty { rpId: string; origin: string; rpName?: string }
+export type RpSelector = boolean | RelyingParty;
+
+export function relyingParty(rp: RpSelector = false) {
+  const r = typeof rp === 'object' ? rp
+    : rp ? { rpId: 'localhost', origin: 'http://localhost:8787' } : { rpId: 'staff.example.invalid', origin: 'https://staff.example.invalid' };
+  return { expectedRPID: r.rpId, expectedOrigin: r.origin, requireUserVerification: true };
 }
+const rpName = (rp: RpSelector) => (typeof rp === 'object' ? rp.rpName ?? 'FiveMDepot' : 'FiveMDepot Local');
+
+/**
+ * Attestation policy (owner decision, 16 December 2026). Registration requests `none`
+ * conveyance. The verifier still accepts, and cryptographically checks, the statement formats
+ * real authenticators return. Trust is NOT established from a statement: no root store is
+ * configured, so a certificate chain, an AAGUID or a format name proves neither a device model
+ * nor physical independence. Independence rests on two separately enrolled credentials, at most
+ * one synced, and a witnessed physical-device rehearsal. Formats outside this list (fido-u2f
+ * cannot assert user verification, android-safetynet is retired) are refused.
+ */
+export const ACCEPTED_ATTESTATION_FORMATS = ['none', 'packed', 'apple', 'tpm', 'android-key'] as const;
 const supportedAlgorithmIDs = [COSEALG.ES256];
 
 export interface StaffCredential {
@@ -55,18 +72,18 @@ async function registrationChallenge(handle: Uint8Array, nonce: Uint8Array) {
   return challenge;
 }
 
-export async function registrationOptions(userId: string, ids: string[], loopback = false) {
+export async function registrationOptions(userId: string, ids: string[], loopback: RpSelector = false) {
   const userID = await userHandle(userId);
   return generateRegistrationOptions({
-    rpID: relyingParty(loopback).expectedRPID, rpName: 'FiveMDepot Local', userID, userName: base64urlEncode(userID), userDisplayName: 'FiveMDepot staff',
+    rpID: relyingParty(loopback).expectedRPID, rpName: rpName(loopback), userID, userName: base64urlEncode(userID), userDisplayName: 'FiveMDepot staff',
     challenge: await registrationChallenge(userID, crypto.getRandomValues(new Uint8Array(16))),
-    attestationType: 'direct', supportedAlgorithmIDs,
+    attestationType: 'none', supportedAlgorithmIDs,
     authenticatorSelection: { userVerification: 'required', residentKey: 'required' },
     excludeCredentials: ids.map((id) => ({ id })),
   });
 }
 
-export async function authenticationOptions(ids: string[], loopback = false) {
+export async function authenticationOptions(ids: string[], loopback: RpSelector = false) {
   if (!ids.length) throw new Error('Missing staff credentials');
   return generateAuthenticationOptions({ rpID: relyingParty(loopback).expectedRPID, userVerification: 'required', allowCredentials: ids.map((id) => ({ id })) });
 }
@@ -90,7 +107,7 @@ function canonicalKey(bytes: Uint8Array<ArrayBuffer>) {
 }
 
 export async function verifyRegistration(
-  userId: string, challenge: string, input: unknown, loopback = false,
+  userId: string, challenge: string, input: unknown, loopback: RpSelector = false,
 ): Promise<StaffCredential | null> {
   try {
     const response = registration.parse(input);
@@ -99,12 +116,14 @@ export async function verifyRegistration(
     const bound = await registrationChallenge(await userHandle(userId), bytes.subarray(0, 16));
     if (base64urlEncode(bound) !== challenge) return null;
 
-    // Only signed packed self-attestation is in scope for the isolated virtual authenticator.
-    // Reject certificate-bearing formats before the library can attempt certificate checks.
+    // Format allowlist and statement shape. The library then verifies the statement signature
+    // (and, for certificate formats, the leaf certificate requirements). No trust is inferred.
     const attestation = decodeAttestationObject(new Uint8Array(base64urlDecode(response.response.attestationObject)!));
     const statement = attestation.get('attStmt');
-    if (attestation.get('fmt') !== 'packed' || statement.size !== 2 ||
-      statement.get('alg') !== COSEALG.ES256 || !(statement.get('sig') instanceof Uint8Array)) return null;
+    const format = attestation.get('fmt');
+    if (!(ACCEPTED_ATTESTATION_FORMATS as readonly string[]).includes(format)) return null;
+    if (format === 'none' && statement.size !== 0) return null;
+    if (format === 'packed' && (statement.get('alg') !== COSEALG.ES256 || !(statement.get('sig') instanceof Uint8Array))) return null;
     const result = await verifyRegistrationResponse({
       ...relyingParty(loopback), response, expectedChallenge: challenge, requireUserPresence: true, supportedAlgorithmIDs,
     });
@@ -124,7 +143,7 @@ export async function verifyRegistration(
 // The caller loads a current credential belonging to this user and persists the new counter
 // by compare-and-set in the same transaction that consumes the challenge.
 export async function verifyAuthentication(
-  userId: string, challenge: string, credential: StaffCredential, input: unknown, loopback = false,
+  userId: string, challenge: string, credential: StaffCredential, input: unknown, loopback: RpSelector = false,
 ): Promise<StaffCredential | null> {
   try {
     const response = assertion.parse(input);

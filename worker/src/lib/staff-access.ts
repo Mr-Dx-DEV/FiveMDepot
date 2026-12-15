@@ -29,6 +29,10 @@ export function requiresStaffAccess(pathname: string): boolean {
     '/staff', '/api/v2/staff', '/api/v2/auth/staff', '/auth/staff'].some((prefix) => path.startsWith(prefix));
 }
 
+/** Hosted: the team's cloudflareaccess.com issuer. `.test` is the synthetic fixture issuer only. */
+export const validAccessIssuer = (issuer: string) =>
+  /^https:\/\/[a-z0-9][a-z0-9-]{0,62}\.cloudflareaccess\.com$/.test(issuer) || /^https:\/\/[a-z0-9.-]+\.test$/.test(issuer);
+
 const headerSchema = z.strictObject({ alg: z.literal('RS256'), typ: z.literal('JWT'), kid: z.string().min(1).max(128) });
 const timestamp = z.int().nonnegative();
 const claimsSchema = z.object({
@@ -47,7 +51,7 @@ function decodeJson(segment: string): unknown {
 /** Ingress only. Success conveys no application identity, role, MFA or step-up proof. */
 export async function verifyStaffAccess(request: Request, policy: StaffAccessPolicy | undefined, nowMs: number): Promise<boolean> {
   try {
-    if (!policy || !/^https:\/\/[a-z0-9.-]+\.test$/.test(policy.issuer)
+    if (!policy || !validAccessIssuer(policy.issuer)
       || !policy.audience.trim() || !policy.ownerSubject.trim() || !Number.isSafeInteger(nowMs)) return false;
     const assertion = request.headers.get('Cf-Access-Jwt-Assertion');
     if (!assertion || assertion.length > 8192) return false;

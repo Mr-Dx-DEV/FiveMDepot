@@ -12,7 +12,7 @@ import { reserve, sourceSubject } from '../lib/rate-limit';
 import { securityEventStatement } from '../lib/security-events';
 import { BINDING_COOKIE, readIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
 import { lookupSession, newSessionStatement, type SessionContext } from '../lib/session-store';
-import { hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime } from './routes';
+import { hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime, type RuntimeResolver } from './routes';
 import type { IdentityRuntime, IdentityRuntimeFactory } from './runtime';
 import { sendNotice } from './notices';
 
@@ -49,13 +49,13 @@ function securityEvent(rt: IdentityRuntime, event: 'oauth.rejected' | 'oauth.fai
     .run().then(() => undefined, () => undefined);
 }
 
-export function oauthCallbackRoutes(factory: IdentityRuntimeFactory): Hono<CallbackEnv> {
+export function oauthCallbackRoutes(factory: IdentityRuntimeFactory, resolve: RuntimeResolver = resolveRuntime, providerEnabled = oauthProviderEnabled): Hono<CallbackEnv> {
   const r = new Hono<CallbackEnv>();
 
   r.get('/:provider/callback', async (c) => {
-    const rt = resolveRuntime(factory, c.env, c.var.config);
+    const rt = await resolve(factory, c.env, c.var.config);
     const provider = c.req.param('provider') as OAuthProvider;
-    if (!rt || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !oauthProviderEnabled(rt, provider)) return c.notFound();
+    if (!rt || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !providerEnabled(rt, provider)) return c.notFound();
     c.set('rt', rt);
     try {
       return await handleCallback(c, rt, provider);

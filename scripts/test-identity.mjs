@@ -8,7 +8,6 @@ const operatorModule = '../worker/src/lib/staff-operator.ts';
 /** @type {{offlineAttempt:(input:{environment:'development',action:string,target:string},now:Date)=>{list:[string,string[]][]|null}}} */
 const { offlineAttempt } = await import(operatorModule);
 import { lab, origin } from './identity-lab.mjs';
-import { enroll } from './packed-authenticator.mjs';
 import { chrome } from './identity-chrome.mjs';
 
 const { worker, dir, persist, control } = await lab();
@@ -24,11 +23,11 @@ try {
   db.exec('PRAGMA foreign_keys=ON');
   function integrity() {
     const ledger = db.prepare('SELECT name FROM d1_migrations ORDER BY id').all();
-    assert.equal(ledger.length,18);
-    assert.match(String(ledger.at(-1)?.name),/^0018/);
+    assert.equal(ledger.length,19);
+    assert.match(String(ledger.at(-1)?.name),/^0019/);
     assert.equal(db.prepare('PRAGMA integrity_check').get()?.integrity_check,'ok');
     assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
-    console.log('D1 0001–0018, empty replay, integrity ok, no FK violations');
+    console.log('D1 0001–0019, empty replay, integrity ok, no FK violations');
   }
   integrity();
   for (const [path,status] of /** @type {[string, number][]} */ ([['/auth',200],['/auth.html',307],['/staff.html',307],['/account.html',307],
@@ -365,18 +364,13 @@ try {
   await p.wait("document.querySelector('#error').textContent.includes('denied') || document.querySelector('#status').textContent.includes('different authenticator')");
   assert.equal(browser.attestations.size,1);
   console.log('Chrome attestation formats', [...browser.attestations]);
-  const nativeEnrollment = browser.attestations.has('packed/no certificate');
-  if (!nativeEnrollment) {
-    assert(await p.evaluate("document.querySelector('#error').textContent.includes('denied')"));
-    console.log('Native virtual attestation refused. Testing signed packed self-attestation with separate virtual fixture.');
-    await p.cdp('WebAuthn.clearCredentials',{authenticatorId:first});
-    await enroll(p,first);
-  }
+  // Owner policy 16 December 2026: none conveyance. Native enrollment must succeed with no shim.
+  assert(browser.attestations.has('none/no certificate'), 'native enrollment must use none attestation, saw ' + [...browser.attestations]);
+  assert(!await p.evaluate("document.querySelector('#error').textContent.includes('denied')"));
   await p.wait("document.querySelector('#status').textContent.includes('different authenticator')");
   await p.cdp('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:first,enabled:false});
   const second = await key();
-  if (nativeEnrollment) await p.click('#register');
-  else await enroll(p,second);
+  await p.click('#register');
   await p.title('Save your recovery codes');
   assert.equal(await p.evaluate('document.querySelectorAll("li").length'),10);
   operator('bootstrap');
@@ -423,9 +417,14 @@ try {
   await matrix(p,'recovery');
   assert(!await p.evaluate(p.has('#codes')));
   assert.equal(db.prepare('SELECT count(*) n FROM staff_owners').get()?.n,0);
-  await enroll(p,await key());
+  // Recovery replaces lost devices: remove the old virtual authenticators so exactly one answers each ceremony.
+  for (const old of [first, second]) await p.cdp('WebAuthn.removeVirtualAuthenticator',{authenticatorId:old});
+  const replacement = await key();
+  await p.click('#register');
   await p.wait("document.querySelector('#status').textContent.includes('different authenticator')");
-  await enroll(p,await key());
+  await p.cdp('WebAuthn.setAutomaticPresenceSimulation',{authenticatorId:replacement,enabled:false});
+  await key();
+  await p.click('#register');
   await p.title('Save your recovery codes');
   assert.equal(db.prepare('SELECT count(*) n FROM staff_owners').get()?.n,1);
   assert.equal(db.prepare('SELECT count(*) n FROM staff_credentials').get()?.n,2);

@@ -41,7 +41,7 @@ it('preserves a live 0017 enrollment and open deletion across late 0018 failure,
   await applyD1Migrations(db, migrations);
   const upgraded = await schema();
   await applyD1Migrations(db, migrations);
-  expect(await count('d1_migrations')).toBe(18);
+  expect(await count('d1_migrations')).toBe(19);
   expect(await schema()).toEqual(upgraded);
   expect(await snapshot()).toEqual(before);
   expect(await count('staff_members', 'transfer_approval IS NULL')).toBe(1);
