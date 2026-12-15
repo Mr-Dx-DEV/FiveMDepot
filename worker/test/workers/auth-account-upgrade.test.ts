@@ -7,7 +7,7 @@ import { activeUser, at, count, db, MIN, onboardedUser, T0, testEnv, testKeys } 
 // checks) upgrade a populated 0011 without changing existing rows, replay as no-ops, and 0013
 // refuses to apply over a non-canonical proof request. Local D1 only.
 
-const migrations = testEnv.TEST_MIGRATIONS;
+const migrations = testEnv.TEST_MIGRATIONS.slice(0, 15);
 const TABLES = ['users', 'sessions', 'auth_tokens', 'consent_records', 'signup_activations', 'mail_deliveries', 'proof_requests', 'auth_operations', 'security_events'];
 const snapshot = async () => Promise.all(TABLES.map(async (t) => (await db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()).results));
 const schema = async () => (await db.prepare('SELECT name, sql FROM sqlite_master ORDER BY name').all()).results;

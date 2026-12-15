@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { syntheticIdentity } from './support/oauth-identity-fixtures';
 import { iso } from '../../src/domain/identity-policy';
 import { classifyDbError, runGuarded } from '../../src/lib/atomic-guard';
 import { openSecret, sealSecret, sha256Hex } from '../../src/lib/identity-crypto';
@@ -110,9 +111,7 @@ describe('migration 0008 guards', () => {
     const lone = await newSessionStatement(db, { userId: u.userId, kind: 'customer', state: 'active', method: 'google', securityVersion: 1, proofAt: now }, now);
     await expect(lone.statement.run()).rejects.toThrow(/session_user_ineligible/);
 
-    const identityId = crypto.randomUUID();
-    await db.prepare("INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, 'google', ?, ?)")
-      .bind(identityId, u.userId, 'schema-' + crypto.randomUUID(), iso(T0)).run();
+    const identityId = await syntheticIdentity(u.userId, 'google', 'schema-' + crypto.randomUUID(), T0);
     const t = await newTx();
     await db.batch(t.statements);
     const row = (await findTransaction(db, t.started.transaction.stateHash))!;

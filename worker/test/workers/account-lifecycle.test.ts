@@ -1,7 +1,9 @@
+import { staffHoldFixture } from './support/staff-harness';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { syntheticIdentity } from './support/oauth-identity-fixtures';
 import { ACCOUNT_POLICY } from '../../src/domain/identity-policy';
 import { flushHeldNotices, sendNotice } from '../../src/identity/notices';
-import { purgeDeletionRequest, purgeDueDeletions, purgeExpiredAccountRecords, setDeletionHold } from '../../src/lib/account-store';
+import { purgeDeletionRequest, purgeDueDeletions, purgeExpiredAccountRecords } from '../../src/lib/account-store';
 import { createLogger } from '../../src/lib/logger';
 import { deliveryStatement } from '../../src/lib/mail-delivery';
 import { lookupSession } from '../../src/lib/session-store';
@@ -41,13 +43,14 @@ async function grant(h: H, b: Browser, email: string, action: 'export' | 'delete
 }
 
 /** Customer with a scheduled deletion, plus a fresh restricted session in the grace period. */
-async function scheduled(h: H) {
+async function scheduled(h: H, withIdentity = false) {
   const { browser, email } = await h.customer();
+  const uid = await userId(email);
+  if (withIdentity) await syntheticIdentity(uid, 'google', 'purge-sub-' + uid.slice(0, 8), h.now());
   await grant(h, browser, email, 'delete');
   const res = await acct(h, browser, 'POST', '/deletion');
   expect(res.status).toBe(202);
   await h.flush();
-  const uid = await userId(email);
   const request = (await openRequest(uid))!;
   const grace = await signInFresh(h, email);
   return { email, uid, request, first: browser, grace, response: res };
@@ -210,10 +213,8 @@ describe('cancellation', () => {
 describe('final deletion (local, unscheduled)', () => {
   it('is not due one millisecond before the grace ends and purges at the boundary', async () => {
     const h = await authHarness();
-    const s = await scheduled(h);
+    const s = await scheduled(h, true);
     const due = Date.parse(s.request.purgeAfter);
-    await db.prepare("INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, 'google', ?, ?)")
-      .bind(crypto.randomUUID(), s.uid, 'purge-sub-' + s.uid.slice(0, 8), s.request.requestedAt).run();
     expect(await purgeDeletionRequest(db, s.request.id, new Date(due - 1))).toEqual({ ok: false, reason: 'not_due', code: null });
     const consentBefore = await count('consent_records', 'user_id = ?', s.uid);
     const eventsBefore = await count('security_events', 'user_id = ?', s.uid);
@@ -241,17 +242,18 @@ describe('final deletion (local, unscheduled)', () => {
 
   it('skips held requests until the hold is lifted and purges only due, open ones', async () => {
     const h = await authHarness();
+    const holds = await staffHoldFixture();
     const held = await scheduled(h);
     const other = await scheduled(h);
     const due = new Date(Date.parse(other.request.purgeAfter) + MIN);
-    expect(await setDeletionHold(db, held.request.id, true, h.now())).toBe(true);
-    expect(await setDeletionHold(db, held.request.id, true, h.now())).toBe(false);
+    expect(await holds.change(held.request.id, true, h.now())).toBe(true);
+    expect(await holds.change(held.request.id, true, h.now())).toBe(false);
     expect((await purgeDeletionRequest(db, held.request.id, due)).ok).toBe(false);
     const first = await purgeDueDeletions(db, due);
     expect(first.failed).toBe(0);
     expect(await db.prepare('SELECT status FROM users WHERE id = ?').bind(held.uid).first('status')).toBe('active');
     expect(await db.prepare('SELECT status FROM users WHERE id = ?').bind(other.uid).first('status')).toBe('deleted');
-    expect(await setDeletionHold(db, held.request.id, false, new Date(due.getTime() + 1))).toBe(true);
+    expect(await holds.change(held.request.id, false, new Date(due.getTime() + 1))).toBe(true);
     await purgeDueDeletions(db, new Date(due.getTime() + 2));
     expect(await db.prepare('SELECT status FROM users WHERE id = ?').bind(held.uid).first('status')).toBe('deleted');
     await expect(purgeDueDeletions(db, due, 0)).rejects.toThrow(/purge limit/);

@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { syntheticIdentity } from './support/oauth-identity-fixtures';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
 import { ACCOUNT_POLICY } from '../../src/domain/identity-policy';
@@ -148,11 +149,11 @@ describe('profile, identities and security events', () => {
     const h = await authHarness();
     const { browser: b, email } = await h.customer();
     const id = await userId(email);
-    await db.prepare("INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, 'google', 'synthetic-sub', '2026-12-14T09:00:00.000Z')")
-      .bind(crypto.randomUUID(), id).run();
+    const linkedAt = h.now();
+    await syntheticIdentity(id, 'google', 'synthetic-sub', linkedAt);
     const body = (await json(await acct(h, b, 'GET', '/identities'))).data;
     expect(body).toEqual({
-      identities: [{ provider: 'google', linkedAt: '2026-12-14T09:00:00.000Z', canUnlink: false, reason: 'unlinking_disabled' }],
+      identities: [{ provider: 'google', linkedAt: linkedAt.toISOString(), canUnlink: false, reason: 'unlinking_disabled' }],
       linking: { available: false, reason: 'linking_disabled' },
     });
     expect(JSON.stringify(body)).not.toContain('synthetic-sub');
@@ -455,8 +456,8 @@ describe('account export (spec §7)', () => {
     const h = await authHarness();
     const { browser: a, email } = await h.customer();
     const id = await userId(email);
-    await db.prepare("INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, 'discord', '12345678901234567', '2026-12-14T09:30:00.000Z')")
-      .bind(crypto.randomUUID(), id).run();
+    const linkedAt = h.now();
+    await syntheticIdentity(id, 'discord', '12345678901234567', linkedAt);
     const other = await h.customer();
     await acct(h, a, 'PATCH', '/notifications', { body: { loginAlerts: false } });
     await grant(h, a, email, 'export');
@@ -469,7 +470,7 @@ describe('account export (spec §7)', () => {
     const data = JSON.parse(text);
     expect(Object.keys(data).sort()).toEqual(['consent', 'deletionRequests', 'format', 'generatedAt', 'identities', 'preferences', 'profile', 'securityEvents', 'sessions', 'version']);
     expect(Object.keys(data.profile).sort()).toEqual(['createdAt', 'displayName', 'email', 'emailVerifiedAt']);
-    expect(data.identities).toEqual([{ provider: 'discord', linkedAt: '2026-12-14T09:30:00.000Z', lastUsedAt: null }]);
+    expect(data.identities).toEqual([{ provider: 'discord', linkedAt: linkedAt.toISOString(), lastUsedAt: null }]);
     expect(Object.keys(data.sessions[0]).sort()).toEqual(['absoluteExpiresAt', 'createdAt', 'current', 'idleExpiresAt', 'lastSeenAt', 'method', 'revokeReason', 'revokedAt']);
     expect(data.sessions.filter((s: any) => s.current)).toHaveLength(1);
     expect(data.consent.map((c: any) => Object.keys(c).sort().join())).toEqual(['action,document,recordedAt,version', 'action,document,recordedAt,version']);

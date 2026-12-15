@@ -18,7 +18,7 @@ import { count, db, testEnv } from './support/identity-fixtures';
 //  - linked scheduled and cancelled notices still reach the account with login alerts off;
 //  - after 0015 no delivery can be recorded for a deleted account. Local D1 only.
 
-const migrations = testEnv.TEST_MIGRATIONS;
+const migrations = testEnv.TEST_MIGRATIONS.slice(0, 15);
 const log = createLogger({ level: 'error' });
 const TABLES = ['deletion_requests', 'deletion_notices', 'reauth_grants', 'account_exports', 'notification_preferences', 'users', 'sessions',
   'auth_tokens', 'auth_operations', 'security_events', 'mail_deliveries', 'consent_records', 'rate_limit_counters'];

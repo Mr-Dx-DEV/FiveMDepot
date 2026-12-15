@@ -8,7 +8,7 @@ import { count, db, testEnv } from './support/identity-fixtures';
 // reachable, 0014 does not check it, so 0015 must refuse it alone, change nothing, and apply once
 // the operator removes the row.
 
-const migrations = testEnv.TEST_MIGRATIONS;
+const migrations = testEnv.TEST_MIGRATIONS.slice(0, 15);
 
 it('refuses 0015 over a 0013 purge that kept a mail delivery, until an operator removes it', async () => {
   await applyD1Migrations(db, migrations.slice(0, 13));

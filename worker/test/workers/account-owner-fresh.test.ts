@@ -10,7 +10,7 @@ import { count, db, testEnv } from './support/identity-fixtures';
 // recorded for a tombstoned account (the one owner-linked table that lacked a live-owner check).
 
 it('rejects a mail delivery for a tombstoned account on a clean 0015 database', async () => {
-  await applyD1Migrations(db, testEnv.TEST_MIGRATIONS);
+  await applyD1Migrations(db, testEnv.TEST_MIGRATIONS.slice(0, 15));
   expect(await count('d1_migrations')).toBe(15);
   await publishSyntheticConsent();
   const h = await authHarness();

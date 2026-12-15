@@ -160,22 +160,6 @@ export function deletionCancelStatements(db: D1Database, op: Operation, actor: D
   };
 }
 
-/**
- * Local function only (legal holds need legal review and, later, an audited staff workflow). A change
- * applies only if it is strictly newer than the previous change and not before the request (4G review
- * finding 2); a stale or equal instant changes nothing. Migration 0014 enforces the same order.
- */
-export async function setDeletionHold(db: D1Database, requestId: string, hold: boolean, now: Date): Promise<boolean> {
-  const at = iso(now);
-  const res = await db
-    .prepare(`UPDATE deletion_requests SET hold = ?, hold_changed_at = ?
-      WHERE id = ? AND cancelled_at IS NULL AND purged_at IS NULL AND hold <> ?
-        AND requested_at <= ? AND (hold_changed_at IS NULL OR hold_changed_at < ?)`)
-    .bind(hold ? 1 : 0, at, requestId, hold ? 1 : 0, at, at)
-    .run();
-  return res.meta.changes === 1;
-}
-
 export type PurgeResult = { ok: true; userId: string; operationId: string } | { ok: false; reason: 'not_due' | GuardFailure; code: string | null };
 
 /**

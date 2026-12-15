@@ -73,7 +73,8 @@ export async function purgeExpiredIdentityRecords(db: D1Database, now: Date, lim
     db
       .prepare(
         `DELETE FROM oauth_operations WHERE id IN (SELECT o.id FROM oauth_operations o WHERE o.created_at < ?
-           AND NOT EXISTS (SELECT 1 FROM oauth_transactions WHERE completed_op = o.id OR adopted_op = o.id) LIMIT ?)`,
+           AND NOT EXISTS (SELECT 1 FROM oauth_transactions WHERE completed_op = o.id OR adopted_op = o.id)
+           AND NOT EXISTS (SELECT 1 FROM oauth_identities WHERE creation_op = o.id) LIMIT ?)`,
       )
       .bind(oauthDone, limit),
     // Phase 4E review C2: request digests are useless after their proof window ends.

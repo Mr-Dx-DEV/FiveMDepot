@@ -142,11 +142,23 @@ export function completeTransactionStatement(
   return db
     .prepare(
       `UPDATE oauth_transactions SET completed_at = ?, completed_op = ?, outcome = ?, identity_id = ?, provider_subject = ?,
-         pending_expires_at = ?
+         pending_expires_at = ?, linked_subject = ?
        WHERE id = ? AND claim_op = ? AND completed_at IS NULL`,
     )
-    .bind(at, input.opId, input.outcome, input.identityId ?? null, input.providerSubject ?? null,
-      input.pendingExpiresAt ? iso(input.pendingExpiresAt) : null, input.id, input.claimOp);
+    .bind(at, input.opId, input.outcome, input.identityId ?? null, input.outcome === 'linked' ? null : input.providerSubject ?? null,
+      input.pendingExpiresAt ? iso(input.pendingExpiresAt) : null, input.outcome === 'linked' ? input.providerSubject ?? null : null,
+      input.id, input.claimOp);
+}
+
+/** E3: used only between a winning adoption/link and its seal in the same batch. */
+export function createIdentityStatement(
+  db: D1Database,
+  input: { identityId: string; opId: string; userId: string; provider: OAuthProvider; subject: string },
+  now: Date,
+) {
+  return db.prepare(`INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at, creation_op)
+    VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(input.identityId, input.userId, input.provider, input.subject, iso(now), input.opId);
 }
 
 /** Seal: last statement of the batch. NULL transaction (lost claim) aborts everything. */
@@ -206,9 +218,7 @@ export function adoptPendingStatements(
          WHERE id = ? AND outcome = 'pending_signup' AND adopted_at IS NULL AND pending_expires_at > ?`,
       )
       .bind(at, opId, input.userId, input.transactionId, at),
-    db
-      .prepare('INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(crypto.randomUUID(), input.userId, input.provider, input.subject, at),
+    createIdentityStatement(db, { ...input, identityId: crypto.randomUUID(), opId }, now),
     oauthSealStatement(db, { opId, kind: 'adopt', actorUserId: input.userId }, now),
   ];
 }

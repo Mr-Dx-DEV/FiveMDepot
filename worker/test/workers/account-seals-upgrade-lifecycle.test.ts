@@ -1,8 +1,8 @@
 import { applyD1Migrations } from 'cloudflare:test';
 import { expect, it } from 'vitest';
-import { purgeDeletionRequest, setDeletionHold } from '../../src/lib/account-store';
+import { purgeDeletionRequest } from '../../src/lib/account-store';
 import { authHarness, publishSyntheticConsent } from './support/auth-harness';
-import { acct, grant, scheduled } from './support/account-owner-fixtures';
+import { acct, grant, setDeletionHold, scheduled } from './support/account-owner-fixtures';
 import { count, db, scheduledDeletionUser, testEnv, testKeys, T0 } from './support/identity-fixtures';
 
 // Carry real grace sessions and a hold across the upgrade in a separate local database.

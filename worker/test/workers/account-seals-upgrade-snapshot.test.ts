@@ -1,7 +1,7 @@
 import { applyD1Migrations } from 'cloudflare:test';
 import { expect, it } from 'vitest';
-import { purgeDeletionRequest, setDeletionHold } from '../../src/lib/account-store';
-import { acct, grant, scheduled, schema, userId } from './support/account-owner-fixtures';
+import { purgeDeletionRequest } from '../../src/lib/account-store';
+import { acct, grant, setDeletionHold, scheduled, schema, userId } from './support/account-owner-fixtures';
 import { authHarness, publishSyntheticConsent } from './support/auth-harness';
 import { count, DAY, db, scheduledDeletionUser, testEnv, testKeys } from './support/identity-fixtures';
 

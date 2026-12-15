@@ -1,4 +1,5 @@
 import { applyD1Migrations } from 'cloudflare:test';
+import { syntheticIdentity } from './support/oauth-identity-fixtures';
 import { beforeAll, expect, it } from 'vitest';
 import { normalizeEmail } from '../../src/domain/email-address';
 import { iso } from '../../src/domain/identity-policy';
@@ -47,7 +48,7 @@ it('prevents implicit REPLACE transfers of both account and provider identity', 
   const b = await activeUser(keys);
   const link = (user: string) => db.prepare("INSERT OR REPLACE INTO oauth_identities (id,user_id,provider,provider_subject) VALUES (?,?,'google','subject')")
     .bind(crypto.randomUUID(), user).run();
-  await link(a.userId);
+  await syntheticIdentity(a.userId, 'google', 'subject', T0);
   await expect(link(b.userId)).rejects.toThrow();
   await expect(db.prepare("INSERT OR REPLACE INTO users(id,status,onboarding_expires_at) VALUES (?,'onboarding',?)")
     .bind(a.userId, iso(at(DAY))).run()).rejects.toThrow();

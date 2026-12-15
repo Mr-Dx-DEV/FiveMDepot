@@ -28,13 +28,6 @@ export function createOnboardingUserStatement(db: D1Database, userId: string, no
     .bind(userId, iso(now.getTime() + ONBOARDING_TTL_MS), at, at);
 }
 
-/** Binds provider + immutable subject to one user. A duplicate fails; it never transfers. */
-export function linkIdentityStatement(db: D1Database, input: { userId: string; provider: 'google' | 'discord'; subject: string }, now: Date) {
-  return db
-    .prepare('INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(crypto.randomUUID(), input.userId, input.provider, input.subject, iso(now));
-}
-
 /** Effect of a consumed email_verify or email_change proof (same operation id). */
 export function verifyEmailStatement(db: D1Database, op: Operation, input: { userId: string; email: string }, now: Date) {
   const at = iso(now);

@@ -1,8 +1,9 @@
+import { staffHoldFixture } from './support/staff-harness';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { iso } from '../../src/domain/identity-policy';
 import { eligibilityGuard, flushHeldNotices } from '../../src/identity/notices';
 import {
-  deletionCancelStatements, deletionRequestStatements, purgeDeletionRequest, purgeStatements, setDeletionHold,
+  deletionCancelStatements, deletionRequestStatements, purgeDeletionRequest, purgeStatements,
 } from '../../src/lib/account-store';
 import { guardStatement, newOperation, runGuarded } from '../../src/lib/atomic-guard';
 import { tokenDigest } from '../../src/lib/identity-crypto';
@@ -245,6 +246,8 @@ describe('finding 1: lifecycle transitions commit only when complete', () => {
 });
 
 describe('finding 2: hold ordering', () => {
+  let holds: Awaited<ReturnType<typeof staffHoldFixture>>;
+  beforeAll(async () => { holds = await staffHoldFixture(); });
   it('applies only strictly newer hold changes and never purges at or before the last change', async () => {
     const h = await authHarness();
     const s = await scheduled(h);
@@ -253,10 +256,10 @@ describe('finding 2: hold ordering', () => {
     const due = Date.parse(s.request.purgeAfter);
     const hold = async () => (({ hold, hold_changed_at }) => ({ hold, at: hold_changed_at }))((await request(id))! as { hold: number; hold_changed_at: string | null });
 
-    expect(await setDeletionHold(db, id, true, new Date(t - 1))).toBe(false); // before the request
-    expect(await setDeletionHold(db, id, true, new Date(t + 2000))).toBe(true);
-    expect(await setDeletionHold(db, id, false, new Date(t + 1000))).toBe(false); // stale release (reviewer assertion)
-    expect(await setDeletionHold(db, id, false, new Date(t + 2000))).toBe(false); // equal instant
+    expect(await holds.change(id, true, new Date(t - 1))).toBe(false); // before the request
+    expect(await holds.change(id, true, new Date(t + 2000))).toBe(true);
+    expect(await holds.change(id, false, new Date(t + 1000))).toBe(false); // stale release (reviewer assertion)
+    expect(await holds.change(id, false, new Date(t + 2000))).toBe(false); // equal instant
     expect(await hold()).toEqual({ hold: 1, at: new Date(t + 2000).toISOString() });
     for (const stale of [t + 1000, t + 2000]) {
       await expect(db.prepare('UPDATE deletion_requests SET hold = 0, hold_changed_at = ? WHERE id = ?').bind(new Date(stale).toISOString(), id).run())
@@ -266,7 +269,7 @@ describe('finding 2: hold ordering', () => {
     expect(await hold()).toEqual({ hold: 1, at: new Date(t + 2000).toISOString() });
 
     // Released after the grace ended: a purge at or before the release instant is refused.
-    expect(await setDeletionHold(db, id, false, new Date(due + 5000))).toBe(true);
+    expect(await holds.change(id, false, new Date(due + 5000))).toBe(true);
     expect(await purgeDeletionRequest(db, id, new Date(due + 1000))).toEqual({ ok: false, reason: 'not_due', code: null });
     expect(await purgeDeletionRequest(db, id, new Date(due + 5000))).toEqual({ ok: false, reason: 'not_due', code: null });
     for (const early of [due + 1000, due + 5000]) {
@@ -282,9 +285,10 @@ describe('finding 2: hold ordering', () => {
     for (let round = 0; round < 4; round++) {
       const s = await scheduled(h);
       const due = Date.parse(s.request.purgeAfter);
-      if (round % 2) expect(await setDeletionHold(db, s.request.id, true, new Date(due - MIN))).toBe(true);
+      if (round % 2) expect(await holds.change(s.request.id, true, new Date(due - MIN))).toBe(true);
       const at = new Date(due + round);
-      const [changed, purge] = await Promise.all([setDeletionHold(db, s.request.id, round % 2 === 0, at), purgeDeletionRequest(db, s.request.id, at)]);
+      const change = await holds.prepare(s.request.id, round % 2 === 0, at);
+      const [changed, purge] = await Promise.all([change(), purgeDeletionRequest(db, s.request.id, at)]);
       const row = (await request(s.request.id))! as { hold: number; hold_changed_at: string | null; purged_at: string | null };
       // At most one of the two applied, and a purge never coexists with a hold or predates a change.
       expect(changed && purge.ok).toBe(false);

@@ -50,3 +50,19 @@ export function purgeBatch(uid: string, requestId: string, purgeAfter: Date, kee
   const p = purgeStatements(db, newOperation('user.transition', 'user', uid), requestId, uid, purgeAfter);
   return db.batch([p.claim, ...p.cleanup.filter((_, i) => !keep.includes(i)), p.tombstone, p.event, p.seal]);
 }
+
+/**
+ * Historical 4G migration rehearsals only. Refuse on every staff schema, including
+ * 0017. Current holds require an owner ceremony in staff-store and a storage guard.
+ */
+export async function setDeletionHold(db: D1Database, requestId: string, hold: boolean, now: Date): Promise<boolean> {
+  const at = now.toISOString();
+  const res = await db
+    .prepare(`UPDATE deletion_requests SET hold = ?, hold_changed_at = ?
+      WHERE id = ? AND cancelled_at IS NULL AND purged_at IS NULL AND hold <> ?
+        AND NOT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'staff_members')
+        AND requested_at <= ? AND (hold_changed_at IS NULL OR hold_changed_at < ?)`)
+    .bind(hold ? 1 : 0, at, requestId, hold ? 1 : 0, at, at)
+    .run();
+  return res.meta.changes === 1;
+}

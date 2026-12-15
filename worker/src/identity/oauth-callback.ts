@@ -5,7 +5,7 @@ import { runGuarded } from '../lib/atomic-guard';
 import { sha256Hex, tokenDigest } from '../lib/identity-crypto';
 import { exchangeAuthorizationCode } from '../lib/oauth-provider';
 import {
-  claimTransaction, completeTransactionStatement, findTransaction, OAUTH_PENDING_SIGNUP_MAX_MS, oauthSealStatement,
+  claimTransaction, completeTransactionStatement, createIdentityStatement, findTransaction, OAUTH_PENDING_SIGNUP_MAX_MS, oauthSealStatement,
   transactionView, type TransactionOutcome, type TransactionRow,
 } from '../lib/oauth-store';
 import { reserve, sourceSubject } from '../lib/rate-limit';
@@ -14,7 +14,6 @@ import { BINDING_COOKIE, readIdentityCookie, serializeIdentityCookie, SESSION_CO
 import { lookupSession, newSessionStatement, type SessionContext } from '../lib/session-store';
 import { hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime } from './routes';
 import type { IdentityRuntime, IdentityRuntimeFactory } from './runtime';
-import { iso } from '../domain/identity-policy';
 import { sendNotice } from './notices';
 
 // Phase 4E OAuth redirect endpoint: GET /auth/{google|discord}/callback (local, synthetic,
@@ -219,9 +218,8 @@ async function resolveIdentity(
       if (!hasRecentLinkProof(session, now)) return reject('reauthenticate', 'stale_proof');
       const identityId = crypto.randomUUID();
       const result = await runGuarded(rt.db, [
-        rt.db.prepare('INSERT INTO oauth_identities (id, user_id, provider, provider_subject, linked_at) VALUES (?, ?, ?, ?, ?)')
-          .bind(identityId, decision.userId, tx.provider, identity.subject, iso(now)),
-        completed('linked', { identityId }),
+        completed('linked', { identityId, providerSubject: identity.subject }),
+        createIdentityStatement(rt.db, { identityId, opId, userId: decision.userId, provider: tx.provider, subject: identity.subject }, now),
         securityEventStatement(rt.db, { event: 'oauth.linked', outcome: 'success', userId: decision.userId, method: tx.provider, operationId: opId, details: { provider: tx.provider } }, now),
         oauthSealStatement(rt.db, { opId, kind: 'complete', actorUserId: decision.userId }, now),
       ]);

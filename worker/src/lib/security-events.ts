@@ -10,7 +10,7 @@ export const SECURITY_EVENTS = [
   'oauth.failed', 'oauth.identity_adopted', 'auth_token.rebound', 'onboarding.resumed',
   // Phase 4G account management (customer-visible through the sanitized account views).
   'reauth.requested', 'reauth.confirmed', 'profile.updated', 'preferences.updated', 'account.exported',
-  'deletion.requested', 'deletion.cancelled', 'account.purged',
+  'deletion.requested', 'deletion.cancelled', 'account.purged', 'staff.denied',
 ] as const;
 export type SecurityEventName = (typeof SECURITY_EVENTS)[number];
 

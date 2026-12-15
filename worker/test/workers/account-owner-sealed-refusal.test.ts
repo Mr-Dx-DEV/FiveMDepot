@@ -10,7 +10,7 @@ import { count, db, testEnv } from './support/identity-fixtures';
 // followed by an owner mail delivery, which 0014 still allows. 0015 must refuse that, change
 // nothing, and apply once the operator removes the row.
 
-const migrations = testEnv.TEST_MIGRATIONS;
+const migrations = testEnv.TEST_MIGRATIONS.slice(0, 15);
 
 it('refuses 0015 over a delivery recorded after a validly sealed 0014 purge', async () => {
   await applyD1Migrations(db, migrations.slice(0, 14));
