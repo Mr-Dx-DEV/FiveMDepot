@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="crimson">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#09090c">
+  <title>FiveMDepot — Authentication UI/UX Prototypes (Non-Shipping)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="auth-prototypes.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to prototype content</a>
+
+  <aside class="proto-bar" aria-label="Prototype review controls">
+    <div class="proto-bar-inner">
+      <div class="proto-brand">
+        <span class="proto-pill">Interactive prototype · Synthetic data only</span>
+        <span class="proto-sub">Static mock data only (<span class="mono">@example.invalid</span>) · Zero live providers, cookies, or shipping code</span>
+      </div>
+
+      <div class="proto-controls">
+        <div class="proto-ctrl">
+          <label for="ctrlTheme">Theme</label>
+          <select class="proto-select" id="ctrlTheme">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+
+        <div class="proto-ctrl">
+          <label for="ctrlAccent">Accent</label>
+          <select class="proto-select" id="ctrlAccent">
+            <option value="crimson">Crimson</option>
+            <option value="orange">Orange</option>
+            <option value="blue">Blue</option>
+            <option value="green">Green</option>
+            <option value="purple">Purple</option>
+          </select>
+        </div>
+
+        <div class="proto-ctrl">
+          <label for="ctrlViewport">Viewport</label>
+          <select class="proto-select" id="ctrlViewport">
+            <option value="responsive">Full width</option>
+            <option value="desktop">Desktop (1280px)</option>
+            <option value="tablet">Tablet (768px)</option>
+            <option value="mobile">Mobile (390px)</option>
+          </select>
+        </div>
+
+        <div class="proto-ctrl">
+          <label for="ctrlProviders">Providers</label>
+          <select class="proto-select" id="ctrlProviders">
+            <option value="all">Google + Discord + Email</option>
+            <option value="discord-off">Discord unavailable</option>
+            <option value="google-only">Google only</option>
+            <option value="magic-only">Magic link only</option>
+            <option value="none">All methods unavailable</option>
+            <option value="session-error">503 Session load error</option>
+          </select>
+        </div>
+
+        <div class="proto-ctrl">
+          <label for="ctrlLifecycle">State</label>
+          <select class="proto-select" id="ctrlLifecycle">
+            <option value="default">Default</option>
+            <option value="loading">Loading</option>
+            <option value="success">Success</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <nav class="proto-tabs-bar" id="protoTabsBar" aria-label="Prototype screens"></nav>
+  </aside>
+
+  <div class="proto-stage" id="protoStage">
+    <div class="proto-viewport" id="protoViewport">
+      <div id="protoApp"></div>
+    </div>
+  </div>
+
+  <div class="sr-only" id="protoLive" role="status" aria-live="polite"></div>
+  <div class="toast-region" id="protoToasts" aria-live="polite"></div>
+
+  <script src="auth-prototypes.js"></script>
+</body>
+</html>

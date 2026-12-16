@@ -1,4 +1,4 @@
-/* FiveMDepot — Complete Server Pack landing page (data: api/store.php?r=packs) */
+/* FiveMDepot — Complete Server Pack landing page (data: /api/v2/catalogue/packs) */
 (function () {
   'use strict';
   var S = window.Store, esc = S.esc;
@@ -29,7 +29,6 @@
       '<ul>' + feats.map(function (f) { return '<li>' + check + '<span>' + esc(f) + '</span></li>'; }).join('') +
         (more ? '<li class="muted">+ ' + more + ' more systems</li>' : '') +
         (p.pack.lifetime_updates ? '<li>' + check + '<span><b>Lifetime updates</b></span></li>' : '') + '</ul>' +
-      '<button class="btn btn-primary btn-lg btn-block" data-buy="' + esc(p.id) + '">Buy now</button>' +
       '<a class="btn btn-ghost btn-block" href="' + S.productUrl(p.slug) + '">See full details</a></div></article>';
   }
 
@@ -50,7 +49,7 @@
     document.getElementById('compareBox').innerHTML = '<div class="section-head center"><div><span class="eyebrow">Compare</span><h2 class="section-title">Side-by-side</h2></div></div>' +
       '<div class="panel tbl-wrap"><table class="cmp"><thead><tr><th></th>' + packs.map(function (p) { return '<th>' + esc(p.title) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (r) { return '<tr><td>' + r[0] + '</td>' + r[1].map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '<tr><td></td>' + packs.map(function (p) { return '<td><button class="btn btn-primary btn-sm" data-buy="' + esc(p.id) + '">Buy</button></td>'; }).join('') + '</tr></tbody></table></div>';
+      '<tr><td></td>' + packs.map(function (p) { return '<td><a class="btn btn-primary btn-sm" href="' + S.productUrl(p.slug) + '">Details</a></td>'; }).join('') + '</tr></tbody></table></div>';
   }
 
   function included(packs) {
@@ -77,7 +76,7 @@
     kpis(d.totals, packs);
     var list = document.getElementById('packList');
     if (!packs.length) {
-      list.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>New server packs are coming soon</b>Join our Discord to be the first to know — or build your own server from our <a class="link-more" href="category.html?c=scripts">scripts</a>.</div>';
+      list.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>New server packs are coming soon</b>Join our Discord to be the first to know — or build your own server from our <a class="link-more" href="c/scripts">scripts</a>.</div>';
       document.getElementById('compare').hidden = true;
       return;
     }

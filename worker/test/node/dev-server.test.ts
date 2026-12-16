@@ -26,10 +26,10 @@ const get = (path: string, init?: RequestInit) =>
   worker.fetch('http://localhost' + path, { redirect: 'manual', ...init } as never) as unknown as Promise<Response>;
 
 describe('static site served from Workers assets', () => {
-  it('serves the home page with security headers from _headers', async () => {
-    const res = await get('/');
+  it('serves a static page with security headers from _headers', async () => {
+    const res = await get('/welcome');
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>FiveMDepot');
+    expect(await res.text()).toContain('<title>Welcome');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   });
@@ -76,7 +76,7 @@ describe('static site served from Workers assets', () => {
 
   it('never serves repository-only or private files', async () => {
     for (const path of [
-      '/config.php', '/config.local.example.php', '/legal.php', '/sitemap.php', '/database.sql', '/.env.example', '/.htaccess',
+      '/config.php', '/config.local.example.php', '/legal.php', '/database.sql', '/.env.example', '/.htaccess',
       '/core/bootstrap.php', '/migrations/001_store_rebuild.sql', '/docs/project/PROJECT_AUDIT.md', '/AGENTS.md',
       '/package.json', '/wrangler.jsonc', '/worker/src/index.ts', '/scripts/build-assets.mjs', '/tools/bump-version.py',
       '/images/products/hotbox-cafe-shop-mlo-1.webp', '/uploads/.htaccess', '/_headers', '/_redirects',
@@ -87,9 +87,55 @@ describe('static site served from Workers assets', () => {
       expect(text, path).not.toMatch(/<\?php|CREATE TABLE|DB_PASS/);
     }
   });
+
+  it('redirects the legacy sitemap script without running or exposing PHP', async () => {
+    const res = await get('/sitemap.php');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toMatch(/\/sitemap\.xml$/);
+    expect(await res.text()).not.toMatch(/<\?php/);
+  });
 });
 
 describe('Worker routes take precedence on /api/*', () => {
+  it('keeps dashboard deep links and denies indexing on private shells', async () => {
+    for (const path of ['/dashboard', '/dashboard/']) {
+      const res = await get(path + '?tab=orders');
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toMatch(/\/dashboard\/buyer\?tab=orders$/);
+    }
+    for (const path of ['/auth','/auth.html','/staff','/account','/auth/verify','/staff/unknown']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(404);
+      expect(res.headers.get('x-robots-tag'), path).toContain('noindex');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    }
+    for (const path of ['/dashboard/buyer', '/admin', '/admin/', '/checkout']) {
+      const res = await get(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('x-robots-tag'), path).toContain('noindex');
+    }
+  });
+
+  it('returns JSON errors for the API root, unknown routes and unavailable identity endpoints', async () => {
+    for (const [path, status] of [['/api', 404], ['/api/v2/admin', 404], ['/api/v1.php?r=auth/me', 503],
+      ['/api/store.php?r=home', 503]] as const) {
+      const res = await get(path, { headers: { 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' } });
+      expect(res.status, path).toBe(status);
+      expect(res.headers.get('content-type')).toContain('application/json');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('set-cookie')).toBeNull();
+      expect(await res.json()).toMatchObject({ error: { code: status } });
+    }
+  });
+
+  it('denies real held-back media, migration files and private paths', async () => {
+    for (const path of ['/images/articles/account-and-security.webp', '/images/products/cayo-perico-bridge-1.webp',
+      '/worker/migrations/0001_platform.sql', '/.dev.vars', '/.env', '/uploads/files/test.zip',
+      '/.git/config', '/config.local.php', '/asset-manifest.json', '/.github/workflows/ci.yml']) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+
   it('serves the health endpoint', async () => {
     const res = await get('/api/health');
     expect(res.status).toBe(200);

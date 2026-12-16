@@ -56,7 +56,7 @@ exclude them (404s observed); this must be verified, not assumed.**
 | `clean_html()` | `lib/sanitize.ts` (allowlist) | 3 | Same allowed tags and URL rules; tests ported from examples |
 | `api/v1/auth.php`, OAuth scripts | `routes/auth.ts`, `routes/oauth/{google,discord}.ts` | 4 | Fixed redirect origin (M1); safe linking (H1) |
 | PHP sessions | `sessions` table + middleware | 4 | Hashed tokens |
-| `password_hash` bcrypt | PBKDF2; bcrypt-verify on first login → rehash | 4 | Needs Paid-plan CPU (D2) |
+| Legacy password hashes | Exclude from migration | 4 | OD-10 |
 | `core/mail.php` | `lib/email.ts` (HTTP API) + templates | 4/8 | Keep the HTML layout |
 | `api/v1/account.php` (orders, library, wishlist, reviews, refunds) | `routes/account.ts` | 5/6 | |
 | `price_cart`, promos | `domain/pricing.ts` | 5 | Tebex handles price and coupons. Site promos map to Tebex coupons or are retired |
@@ -106,6 +106,13 @@ Drop (not migrated): sessions (legacy), seller_profiles, seller_reputation, with
 messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unless D4 keeps plans),
 `users.wallet_balance`, the legacy product columns.
 
+**Phase 4C (14 December 2026, local only):** identity tables landed as `0004_identity_core.sql` under
+the names `users`, `oauth_identities`, `sessions`, `auth_tokens`, `auth_operations`,
+`security_events` and `rate_limit_counters` (replacing the `email_tokens`, `oauth_accounts` and
+`rate_limits` placeholders above). No password column (passwords deferred) and no `cfx_id`.
+Apply 0005_identity_guards.sql, 0006_identity_consent_login.sql and 0007_activation_guards.sql before identity use. OAuth transactions and staff tables require later approved migrations. See the
+[4C database report](PHASE4C_DATABASE_REPORT.md).
+
 ### 4.3 Data migration steps (Phase 3; Phase 4 for users)
 1. Owner exports the production MariaDB (if it exists, D7) as a SQL dump **into a private location
    outside the repo**. Never commit dumps.
@@ -113,8 +120,7 @@ messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unl
    content tables first (categories, tags, products, documentation, faqs, homepage, settings).
 3. Apply it to a **preview** D1 database with `wrangler d1 execute --remote` against the preview
    binding. Verify the counts and spot-check rows.
-4. Users: migrate with their bcrypt hashes (`password_algo='bcrypt'`) and OAuth ids. Mark
-   `email_verified_at` only where OAuth proved it. Everyone else verifies on next login.
+4. Skip customer import under OD-10. Any later mapping requires fresh proof and approval. Never inherit credentials, sessions, roles or ownership by email.
 5. Historical orders, if any are real: import as read-only records and build `entitlements` from
    paid orders. Lemon Squeezy test-mode data is discarded.
 6. Production import happens only at cutover (Phase 10), from a fresh export, after a rehearsal.
@@ -138,6 +144,8 @@ messages, newsletter_subscribers, payment_proofs, download_codes, billing_* (unl
 | `/dashboard`, `/dashboard/buyer.html?tab=x` | `/account/x` | 301 |
 | `/sitemap.php` | `/sitemap.xml` | 301 |
 | `/api/*.php` | `/api/v2/*` | 410 after cutover |
+
+[Interim scope](PHASE3_SIGNOFF_REPORT.md#approved-interim-scope) accepted for synthetic data. Product, category, shop, free-assets and sitemap redirects passed on the earlier preview. Local tests cover the additional index, packs, pricing, welcome and reviewed documentation targets in `286732e`. Unknown article slugs return 404 pending approved mappings. Legal aliases and account, wishlist and admin redirects remain open. Keep the old admin slash handling until its assets support the new destination.
 
 SSR pages carry `<title>`, meta description, canonical, Open Graph and Twitter tags, plus JSON-LD
 (`Product`/`Offer` with Tebex price, `BreadcrumbList`, `Article`, `FAQPage`). `robots.txt` points to
@@ -167,31 +175,35 @@ intentionally not carried over, with the decision ID.
 - [ ] PLT-4 Repo-only files (php, sql, md, migrations, core, tools, env) are never served (automated test)
 - [ ] PLT-5 Cache headers (HTML no-cache; versioned CSS/JS 7 days; images 30 days)
 - [ ] PLT-6 Security headers: nosniff, Referrer-Policy, frame options, **plus new** CSP, HSTS
-- [ ] PLT-7 Legacy redirect stubs replaced by 301s (§5)
-- [ ] PLT-8 robots.txt + sitemap.xml with clean URLs
+- [ ] PLT-7 Legacy redirect stubs replaced by 301s (§5). *Hosted 2026-12-13: catalogue stubs, `shop`, `free-assets`, `sitemap.php`.*
+- [ ] PLT-8 robots.txt + sitemap.xml with clean URLs. *Hosted 2026-12-13: preview disallow-all and 25 public product URLs verified. Remaining content routes pending.*
 
 ### Catalogue and content (Phase 3)
-- [ ] CAT-1 Category tree with tag ownership, descendants, orphan promotion, product counts, auto cover images
-- [ ] CAT-2 Listing: search, tag filters (OR within a group, AND across groups), price range, 5 sorts, paging
-- [ ] CAT-3 Product page: gallery, video embed (YouTube-nocookie/Vimeo), description, install guide, features, compatibility, changelog, pack meta, reviews + distribution, related products, breadcrumb
-- [ ] CAT-4 Home: sections from the builder, featured/new/free/popular rows, packs, best reviews (name masking), popular tags, stats, FAQ
-- [ ] CAT-5 Nav payload: settings, promo bar with live-coupon check, resources highlights
-- [ ] CAT-6 Server packs landing
-- [ ] CAT-7 Docs/blog/tutorials/tools list + article, view counter, business tokens in legal pages
-- [ ] CAT-8 HTML sanitiser parity (allowed tags, URL scheme rules, external link attributes)
-- [ ] CAT-9 SSR + JSON-LD for product, category, article, legal and home pages
+
+[Independent local verification](PHASE3_INDEPENDENT_REVIEW.md) covers CAT-1/2/6/8, parts of CAT-3/4/5/9 and PLT-7/8. [Hosted evidence](PREVIEW_HOSTED_VERIFICATION.md#authenticated-application-results) covers the synthetic listing and pack landing on version `9a9f1b2a`. [Local store regression](PREVIEW_BROWSER_TEST_REPORT.md#local-storefront-regression) covers server-rendered subcategory navigation, layout stability and accessible labels (PLT-1, CAT-1/2/9).
+- [ ] CAT-1 Category tree with tag ownership, descendants, orphan promotion, product counts, auto cover images. *Local 2026-12-13.*
+- [x] CAT-2 Listing: search, tag filters (OR within a group, AND across groups), price range, six sort options, paging. *Hosted 2026-12-13 (rating sort falls back to featured until reviews exist).*
+- [ ] CAT-3 Product page: gallery, video embed (YouTube-nocookie/Vimeo), description, install guide, features, compatibility, changelog, pack meta, reviews + distribution, related products, breadcrumb. *Hosted synthetic details and related products passed. Media rights remain open. Reviews and ratings are deferred to Phase 6.*
+- [ ] CAT-4 Home. Existing dynamic rows and new SSR verified locally. Advanced builder and FAQ management deferred to Phase 8, reviews to Phase 6.
+- [ ] CAT-5 Nav. Read-only resource highlights verified locally. Paid promotions and coupons deferred to Phase 5.
+- [x] CAT-6 Server packs landing. *Hosted 2026-12-13 (API and browser).*
+- [ ] CAT-7 Read-only guides and indexes verified locally. Management deferred to Phase 8. Legacy content, view counts and approved legal details remain open.
+- [ ] CAT-8 HTML sanitiser parity (allowed tags, URL scheme rules, external link attributes). *Local 2026-12-13.*
+- [ ] CAT-9 SSR + JSON-LD for product, category, article, legal and home pages. *Earlier hosted product, category and store passed. Home, pack and guide pages locally verified. Legal content pending.*
 
 ### Identity (Phase 4)
-- [ ] AUTH-1 Register (name, email, password ≥ 8) — **plus email verification (new)**
+
+[Approved scope](PHASE4_APPROVED_DECISIONS.md) supersedes historical password and import assumptions. All parity IDs remain open. Phase 4C (local) added only the [database and security foundation](PHASE4C_SECURITY_FOUNDATION.md) that AUTH-1/2/3/4/6/7/8/11 will use. Phase 4D (local, 14 December 2026, [independently reviewed](PHASE4D_INDEPENDENT_REVIEW.md)) added migrations 0006 and 0007 and test-mounted routes covering parts of AUTH-1 (passwordless signup with mailbox proof), AUTH-2 (magic-link login with atomic throttling), AUTH-3 (logout and logout-all), AUTH-4 (`/session` with CSRF and method discovery), AUTH-8 (suspended users refused immediately) and AUTH-11 (Turnstile mock). See the [4D report](PHASE4D_IMPLEMENTATION_REPORT.md). The deployed Worker does not serve these routes and nothing is hosted-verified, so no ID can be ticked. Phase 4E (local, 14 December 2026, [report](PHASE4E_IMPLEMENTATION_REPORT.md)) added migration 0008, plus additive 0009 for the review corrections ([checkpoint](PHASE4E_CHECKPOINT.md#independent-review-and-corrections)), and test-mounted Google and Discord sign-in, signup adoption and linking. This is local evidence for parts of AUTH-1 (provider signup still requires mailbox proof), AUTH-4 (OAuth availability), AUTH-6 (Google with safe linking), AUTH-7 (Discord sign-in and link; unlink and last-method protection deferred) and AUTH-11 (abuse limits), plus bounded claimant recovery. These IDs also stay open until hosted and live-provider verification. Phase 4F (local, [report](PHASE4F_IMPLEMENTATION_REPORT.md), independently accepted for local use) added migrations 0010 and 0011, delivery records, sign-in notices and interrupted-onboarding recovery for parts of AUTH-1, AUTH-2 and AUTH-11. Phase 4G (accepted locally, [report](PHASE4G_IMPLEMENTATION_REPORT.md)) added migrations 0012 through 0015 and test-mounted `/api/v2/account` routes: local evidence for AUTH-5 (display name), AUTH-3 (single and other-session revocation) and AUTH-8 (status changes refused on the next request), plus export and the deletion lifecycle. No ID is closed.
+- [ ] AUTH-1 Verified passwordless signup (password portion deferred)
 - [ ] AUTH-2 Login with throttling (shared storage) — **no attacker-triggerable lockout (H4)**
 - [ ] AUTH-3 Logout
 - [ ] AUTH-4 `me` endpoint with CSRF token and OAuth availability
-- [ ] AUTH-5 Change password (revokes other sessions) and change name
+- [ ] AUTH-5 Change name (password change deferred)
 - [ ] AUTH-6 Google sign-in (verified email) with safe linking (H1)
 - [ ] AUTH-7 Discord sign-in and link/unlink (keep at least one login method)
 - [ ] AUTH-8 Banned users blocked immediately; role changes immediate
-- [ ] AUTH-9 Legacy bcrypt users can log in and are rehashed
-- [ ] AUTH-10 Password reset (new) · AUTH-11 Turnstile on auth forms (new)
+- [ ] AUTH-9 Legacy bcrypt login excluded by OD-10, final parity disposition pending
+- [ ] AUTH-10 Password reset (deferred) · AUTH-11 Turnstile on auth forms (new)
 
 ### Commerce (Phase 5)
 - [ ] COM-1 Cart (localStorage) with server quote; owned items excluded

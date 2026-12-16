@@ -44,6 +44,12 @@ describe('GET /api/health', () => {
 });
 
 describe('API error handling', () => {
+  it('rejects writes to the read-only health endpoint', async () => {
+    const res = await fetchWorker('/api/health', { method: 'POST' });
+    expect(res.status).toBe(405);
+    expect(res.headers.get('allow')).toBe('GET, HEAD');
+    expect(await res.json()).toMatchObject({ error: { type: 'method_not_allowed' } });
+  });
   it('answers legacy PHP endpoints with a 503 envelope the old frontend can display', async () => {
     for (const path of ['/api/store.php?r=nav', '/api/v1.php?r=auth/me', '/api/google-login.php', '/api/pay/lemonsqueezy-webhook.php']) {
       const res = await fetchWorker(path, path.includes('webhook') ? { method: 'POST', body: '{}' } : undefined);
@@ -111,6 +117,15 @@ describe('structured access log', () => {
     for (const needle of ['someone', 'example.com', 'token=abc', 's3cr3t', 'xyz']) expect(all).not.toContain(needle);
   });
 
+  it('keeps raw path parameters, error details and untrusted request ids out of logs', async () => {
+    const lines = captureConsole();
+    const app = createApp({ register: (a) => a.get('/api/claim/:code', () => { throw new Error('private-diagnostic'); }) });
+    const res = await app.request('/api/claim/private-code', { headers: { 'cf-ray': 'private-id' } }, env);
+    expect(res.headers.get('x-request-id')).not.toContain('private-id');
+    expect(JSON.stringify(lines)).not.toContain('private-');
+    expect(lines.find(l => l.record.msg === 'request')?.record.path).toBe('/api/claim/:code');
+  });
+
   it('keeps the expected legacy 503 at info and unexpected failures at error', async () => {
     const lines = captureConsole();
     await fetchWorker('/api/v1.php?r=auth/me');
@@ -119,7 +134,7 @@ describe('structured access log', () => {
     lines.length = 0;
     const app = createApp({ register: (a) => a.get('/api/v2/test/boom', () => { throw new Error('boom'); }) });
     await app.request('/api/v2/test/boom', {}, env);
-    expect(lines.find((l) => l.record.msg === 'unhandled')).toMatchObject({ stream: 'error', record: { level: 'error', error: { name: 'Error', message: 'boom' } } });
+    expect(lines.find((l) => l.record.msg === 'unhandled')).toMatchObject({ stream: 'error', record: { level: 'error', errorType: 'internal_error' } });
     expect(lines.find((l) => l.record.msg === 'request')).toMatchObject({ stream: 'error', record: { level: 'error', status: 500 } });
   });
 });

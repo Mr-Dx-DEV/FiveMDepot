@@ -1,0 +1,34 @@
+import { expect, it } from 'vitest';
+import { operatorPlan } from '../../src/lib/staff-operator';
+import { count, db } from './support/identity-fixtures';
+import { staffHarness } from './support/staff-harness';
+
+it('rehearses complete-loss transfer offline and rolls back partial transfers without reopening bootstrap', async () => {
+  const t = await staffHarness();
+  const old = await t.owner();
+  const prior = await t.active(old);
+  const approval = crypto.randomUUID();
+  const next = await t.enroll(uid => t.operator('prepare-transfer', uid, old.uid, approval));
+  expect(await t.operator('transfer', next.uid, old.uid, crypto.randomUUID())).toBe(false);
+  expect((await prior.send(await prior.signed('grant', old.first, next.uid))).status).toBe(403);
+  expect(() => operatorPlan({ environment: 'preview' as 'development', action: 'bootstrap', target: next.uid }, t.h.now())).toThrow();
+  expect(() => operatorPlan({ environment: 'development', action: 'transfer', target: next.uid, from: old.uid }, t.h.now())).toThrow();
+  expect(await t.operator('bootstrap', next.uid)).toBe(false);
+  expect(await t.operator('transfer', next.uid, crypto.randomUUID(), approval)).toBe(false);
+  await db.prepare("CREATE TRIGGER fail_transfer BEFORE DELETE ON staff_members BEGIN SELECT RAISE(ABORT,'late_failure'); END").run();
+  expect(await t.operator('transfer', next.uid, old.uid, approval)).toBe(false);
+  expect(await count('staff_transfers')).toBe(0);
+  expect(await count('staff_owners', 'user_id=?', old.uid)).toBe(1);
+  await db.prepare('DROP TRIGGER fail_transfer').run();
+  expect(await t.operator('transfer', next.uid, old.uid, approval)).toBe(true);
+  expect(await count('staff_owners')).toBe(1);
+  expect(await count('staff_owners', 'user_id=?', next.uid)).toBe(1);
+  expect(await count('staff_credentials', 'user_id=?', old.uid)).toBe(0);
+  expect(await count('staff_codes', 'user_id=?', old.uid)).toBe(0);
+  expect(await count('staff_transfers')).toBe(1);
+  expect(await count('staff_bootstrap')).toBe(1);
+  expect(await t.operator('bootstrap', old.uid)).toBe(false);
+  expect(await t.operator('transfer', old.uid, next.uid, approval)).toBe(false);
+  expect((await prior.send()).status).toBe(403);
+  expect((await (await t.active(next)).ok()).state).toBe('active');
+});

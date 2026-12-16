@@ -24,6 +24,13 @@ audit), `core/Db.php`, and `config.php` → `config.local.php`.
 
 Notes: no rate limiting; `Cache-Control: no-cache`. A view counter is written on GET `docs`.
 
+### 1a. Worker replacement: `/api/v2/catalogue/*` (Phase 3, local)
+GET/HEAD only, no session, no CSRF, `Cache-Control: no-cache`. Same response shapes as `store.php`.
+`nav` → `GET /api/v2/catalogue/nav` · `home` → `/home` · `packs` → `/packs` ·
+`category` → `/categories/:slug` (`q`, `tags`, `min`, `max`, `sort`, `page`, `per_page`; 422 on invalid
+values) · `product` → `/products/:slug`. `docs` and `article` are not migrated yet (CAT-7).
+Without a D1 binding: 503 `catalogue_unavailable`. Details: [PHASE3_CATALOGUE_REPORT](PHASE3_CATALOGUE_REPORT.md).
+
 ## 2. Auth: `api/v1/auth.php`
 
 | Method | Path | Auth | Rate limit | Purpose | Tables |

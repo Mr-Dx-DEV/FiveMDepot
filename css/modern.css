@@ -97,7 +97,7 @@
 .shop { gap:30px;padding-top:42px; }
 .filters { top:96px; }
 .filter-box { border-radius:13px;padding:19px;background:rgba(255,255,255,.027);border-color:var(--border-strong); }
-.filter-box h4 { color:var(--text);font-size:11px;letter-spacing:.12em; }
+.filter-box h2 { color:var(--text);font-size:11px;letter-spacing:.12em; }
 .filter-opt { border-radius:6px;transition:color .2s,transform .2s; }
 .filter-opt:hover { transform:translateX(3px); }
 .toolbar { padding:10px 0 18px;border-bottom:1px solid var(--border);margin-bottom:22px; }

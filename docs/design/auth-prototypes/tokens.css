@@ -1,0 +1,218 @@
+/* ============================================================================
+   FiveMDepot — Authentication UI/UX Prototype Tokens (Non-Shipping Reference)
+   Source alignment: css/design-system.css, css/modern.css, css/store.css, css/pages.css
+   Theme support: [data-theme="dark" | "light"]
+   Brand accents: [data-accent="crimson" | "orange" | "blue" | "green" | "purple"]
+   ============================================================================ */
+
+:root,
+:root[data-accent="crimson"] {
+  --action: #ac1539;
+  --accent: #db244d;
+  --accent-2: #f34465;
+  --accent-3: #ff9b92;
+  --accent-soft: rgba(219, 36, 77, 0.13);
+  --accent-ring: rgba(219, 36, 77, 0.42);
+  --shadow-accent: 0 16px 40px rgba(219, 36, 77, 0.24);
+}
+
+:root[data-accent="orange"] {
+  --action: #9a3412;
+  --accent: #f97316;
+  --accent-2: #fb923c;
+  --accent-3: #fbbf24;
+  --accent-soft: rgba(249, 115, 22, 0.14);
+  --accent-ring: rgba(249, 115, 22, 0.40);
+  --shadow-accent: 0 16px 40px rgba(249, 115, 22, 0.24);
+}
+
+:root[data-accent="blue"] {
+  --action: #1e40af;
+  --accent: #3b82f6;
+  --accent-2: #60a5fa;
+  --accent-3: #22d3ee;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-ring: rgba(59, 130, 246, 0.40);
+  --shadow-accent: 0 16px 40px rgba(59, 130, 246, 0.24);
+}
+
+:root[data-accent="green"] {
+  --action: #065f46;
+  --accent: #10b981;
+  --accent-2: #34d399;
+  --accent-3: #a3e635;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-ring: rgba(16, 185, 129, 0.40);
+  --shadow-accent: 0 16px 40px rgba(16, 185, 129, 0.24);
+}
+
+:root[data-accent="purple"] {
+  --action: #6121aa;
+  --accent: #8b5cf6;
+  --accent-2: #a78bfa;
+  --accent-3: #f472b6;
+  --accent-soft: rgba(139, 92, 246, 0.14);
+  --accent-ring: rgba(139, 92, 246, 0.42);
+  --shadow-accent: 0 16px 40px rgba(139, 92, 246, 0.26);
+}
+
+/* Dark theme core (Architectural Noir) */
+:root {
+  --fd-ink-950: #060608;
+  --fd-ink-900: #09090c;
+  --fd-ink-850: #0f0e12;
+  --fd-ink-800: #141317;
+  --fd-ink-750: #19171c;
+  --fd-ink-700: #201d23;
+  --fd-ink-600: #2b272f;
+
+  --bg: var(--fd-ink-900);
+  --bg-2: var(--fd-ink-850);
+  --surface: var(--fd-ink-800);
+  --surface-2: var(--fd-ink-750);
+  --surface-3: var(--fd-ink-700);
+  --card: var(--fd-ink-800);
+  --card-hover: var(--fd-ink-750);
+
+  --border: rgba(255, 235, 240, 0.09);
+  --border-strong: rgba(255, 235, 240, 0.18);
+  --border-hover: rgba(255, 150, 172, 0.34);
+
+  --text: #f5f1f2;
+  --text-2: #bab0b5;
+  --muted: #93868d; /* Tuned >= 4.9:1 on #09090c and >= 4.5:1 on #141317 */
+
+  /* Semantic tokens (Dark mode AA verified) */
+  --fd-success: #3ccf8e;
+  --fd-success-ink: #72e4b0;
+  --fd-success-bg: rgba(60, 207, 142, 0.11);
+  --fd-success-border: rgba(60, 207, 142, 0.32);
+
+  --fd-warning: #f5b942;
+  --fd-warning-ink: #fbd072;
+  --fd-warning-bg: rgba(245, 185, 66, 0.12);
+  --fd-warning-border: rgba(245, 185, 66, 0.34);
+
+  --fd-danger: #f0475f;
+  --fd-danger-ink: #ff8ea0;
+  --fd-danger-bg: rgba(240, 71, 95, 0.12);
+  --fd-danger-border: rgba(240, 71, 95, 0.34);
+
+  --fd-info: #60a5fa;
+  --fd-info-ink: #93c5fd;
+  --fd-info-bg: rgba(96, 165, 250, 0.12);
+  --fd-info-border: rgba(96, 165, 250, 0.32);
+
+  /* Discord brand button: #4752c4 -> #3f49b5 ensures >= 5.4:1 contrast with #fff */
+  --discord-bg-start: #4f5be6;
+  --discord-bg-end: #404ab8;
+  --discord-bg-hover-start: #5a66ee;
+  --discord-bg-hover-end: #4752c4;
+
+  /* Typography */
+  --fd-font-display: 'Lexend', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fd-font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fd-font-mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  /* Spacing & Radii */
+  --fd-space-1: 4px;
+  --fd-space-2: 8px;
+  --fd-space-3: 12px;
+  --fd-space-4: 16px;
+  --fd-space-5: 20px;
+  --fd-space-6: 24px;
+  --fd-space-8: 32px;
+  --fd-space-10: 40px;
+
+  --fd-radius-xs: 6px;
+  --fd-radius-sm: 10px;
+  --fd-radius-md: 14px;
+  --fd-radius-lg: 20px;
+  --fd-radius-pill: 999px;
+
+  /* Elevation & Motion */
+  --fd-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 6px 18px rgba(0, 0, 0, 0.24);
+  --fd-shadow-2: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px rgba(0, 0, 0, 0.36);
+  --fd-shadow-3: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 30px 80px rgba(0, 0, 0, 0.54);
+  --fd-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+  --fd-accent-grad: linear-gradient(135deg, var(--action), color-mix(in srgb, var(--action) 80%, #000));
+
+  --fd-dur-fast: 160ms;
+  --fd-dur-base: 240ms;
+  --fd-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fd-container: 1360px;
+  --fd-nav-h: 62px;
+}
+
+/* Light theme overrides (WCAG AA ink pairings) */
+:root[data-theme="light"] {
+  --bg: #f6f3f4;
+  --bg-2: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6ecef;
+  --surface-3: #efe5e9;
+  --card: #ffffff;
+  --card-hover: #fff8fa;
+
+  --border: rgba(56, 22, 32, 0.11);
+  --border-strong: rgba(56, 22, 32, 0.22);
+  --border-hover: rgba(185, 31, 70, 0.38);
+
+  --text: #241820;
+  --text-2: #5a4650;
+  --muted: #6e5b64; /* Tuned >= 5.2:1 on #ffffff and >= 4.7:1 on #f6f3f4 */
+
+  --fd-success: #15803d;
+  --fd-success-ink: #14532d;
+  --fd-success-bg: rgba(21, 128, 61, 0.09);
+  --fd-success-border: rgba(21, 128, 61, 0.30);
+
+  --fd-warning: #b45309;
+  --fd-warning-ink: #78350f;
+  --fd-warning-bg: rgba(180, 83, 9, 0.10);
+  --fd-warning-border: rgba(180, 83, 9, 0.32);
+
+  --fd-danger: #b91c1c;
+  --fd-danger-ink: #991b1b;
+  --fd-danger-bg: rgba(185, 28, 28, 0.08);
+  --fd-danger-border: rgba(185, 28, 28, 0.28);
+
+  --fd-info: #1d4ed8;
+  --fd-info-ink: #1e3a8a;
+  --fd-info-bg: rgba(29, 78, 216, 0.08);
+  --fd-info-border: rgba(29, 78, 216, 0.26);
+
+  --fd-shadow-1: 0 1px 2px rgba(36, 24, 32, 0.05), 0 8px 24px rgba(56, 22, 32, 0.06);
+  --fd-shadow-2: 0 2px 6px rgba(36, 24, 32, 0.06), 0 16px 40px rgba(56, 22, 32, 0.10);
+  --fd-shadow-3: 0 8px 20px rgba(36, 24, 32, 0.08), 0 28px 64px rgba(56, 22, 32, 0.16);
+}
+
+:root[data-theme="light"][data-accent="crimson"] {
+  --accent: #b91f46;
+  --accent-2: #9f173a;
+  --accent-soft: rgba(185, 31, 70, 0.10);
+}
+
+:root[data-theme="light"][data-accent="orange"] {
+  --accent: #c2410c;
+  --accent-2: #9a3412;
+  --accent-soft: rgba(194, 65, 12, 0.10);
+}
+
+:root[data-theme="light"][data-accent="blue"] {
+  --accent: #1d4ed8;
+  --accent-2: #1e40af;
+  --accent-soft: rgba(29, 78, 216, 0.10);
+}
+
+:root[data-theme="light"][data-accent="green"] {
+  --accent: #047857;
+  --accent-2: #065f46;
+  --accent-soft: rgba(4, 120, 87, 0.10);
+}
+
+:root[data-theme="light"][data-accent="purple"] {
+  --accent: #6d28d9;
+  --accent-2: #5b21b6;
+  --accent-soft: rgba(109, 40, 217, 0.10);
+}

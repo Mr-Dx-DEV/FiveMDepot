@@ -1,5 +1,12 @@
-import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
+
+// D1 migrations, handed to the workers tests as a binding and applied with applyD1Migrations().
+// Each test file gets isolated local storage, so migrations run against a fresh database.
+const d1Migrations = await readD1Migrations('./worker/migrations');
+// Synthetic catalogue fixtures (worker/fixtures), split into statements by the same parser.
+const d1Fixtures = await readD1Migrations('./worker/fixtures');
+const previewFixtures = await readD1Migrations('./worker/preview');
 
 // Two projects:
 //   workers: unit + Worker integration tests inside workerd (same runtime as production),
@@ -13,6 +20,9 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc', environment: 'development' },
+            miniflare: {
+              bindings: { TEST_MIGRATIONS: d1Migrations, TEST_FIXTURES: d1Fixtures, TEST_PREVIEW: previewFixtures },
+            },
           }),
         ],
         test: {

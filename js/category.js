@@ -1,4 +1,5 @@
-/* FiveMDepot — Category / shop page.  URL: category.html?c=<slug>&q=&tags=a,b&min=&max=&sort=&page= */
+/* FiveMDepot — Category / shop page.  URL: /c/<slug> or /store, with ?q=&tags=a,b&min=&max=&sort=&page=
+   (legacy category.html?c=<slug> redirects there). The Worker renders the first page for crawlers. */
 (function () {
   'use strict';
   var S = window.Store, esc = S.esc;
@@ -11,10 +12,16 @@
   var sortEl = document.getElementById('sort');
 
   // ---------- State <-> URL ----------
+  function pathSlug() {
+    var m = /\/c\/([^\/?#]+)\/?$/.exec(location.pathname);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch (e) { return null; }
+  }
   function readState() {
     var p = new URLSearchParams(location.search);
+    if (hero.querySelector('[data-default-listing]')) p = new URLSearchParams();
     return {
-      c: p.get('c') || 'all',
+      c: pathSlug() || 'all',
       q: p.get('q') || '',
       tags: (p.get('tags') || '').split(',').filter(Boolean),
       min: p.get('min') || '',
@@ -27,10 +34,10 @@
 
   function writeState(push) {
     var q = S.qs({
-      c: state.c, q: state.q, tags: state.tags.join(','), min: state.min, max: state.max,
+      q: state.q, tags: state.tags.join(','), min: state.min, max: state.max,
       sort: state.sort === 'featured' ? '' : state.sort, page: state.page > 1 ? state.page : ''
     });
-    history[push ? 'pushState' : 'replaceState'](null, '', 'category.html?' + q);
+    history[push ? 'pushState' : 'replaceState'](null, '', S.listUrl(state.c) + (q ? '?' + q : ''));
   }
   window.addEventListener('popstate', function () { state = readState(); load(); });
 
@@ -40,6 +47,7 @@
   function load() {
     var id = ++reqId;
     sortEl.value = state.sort;
+    grid.setAttribute('aria-busy', 'true');
     grid.innerHTML = new Array(9).join('<div class="skeleton card"></div>');
     S.api('category', {
       slug: state.c, q: state.q, tags: state.tags.join(','), min: state.min, max: state.max,
@@ -55,10 +63,10 @@
       hero.querySelector('h1') || (hero.innerHTML = '<div class="container"><h1>Store</h1></div>');
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>' +
         (/not found/i.test(e.message) ? 'Category not found' : 'Could not load products') + '</b>' +
-        (/not found/i.test(e.message) ? '<a class="link-more" href="category.html?c=all">Browse all products →</a>' : 'Please try again in a moment.') + '</div>';
+        (/not found/i.test(e.message) ? '<a class="link-more" href="' + S.listUrl('all') + '">Browse all products →</a>' : 'Please try again in a moment.') + '</div>';
       countEl.textContent = '';
       pager.innerHTML = '';
-    });
+    }).finally(function () { if (id === reqId) grid.removeAttribute('aria-busy'); });
   }
 
   // ---------- Render ----------
@@ -66,10 +74,10 @@
     var c = d.category;
     document.title = (c.seo_title || c.name) + ' — FiveMDepot';
     var md = document.querySelector('meta[name="description"]');
-    if (md && (c.seo_description || c.description)) md.setAttribute('content', c.seo_description || c.description);
+    if (md && !document.querySelector('script[data-ssr]') && (c.seo_description || c.description)) md.setAttribute('content', c.seo_description || c.description);
 
     var crumbs = '<a href="index.html">Home</a>';
-    if (c.slug !== 'all') crumbs += '<span class="sep">/</span><a href="category.html?c=all">Store</a>';
+    if (c.slug !== 'all') crumbs += '<span class="sep">/</span><a href="' + S.listUrl('all') + '">Store</a>';
     d.breadcrumb.forEach(function (b, i) {
       crumbs += '<span class="sep">/</span>' + (i === d.breadcrumb.length - 1
         ? '<span>' + esc(b.name) + '</span>' : '<a href="' + S.catUrl(b.slug) + '">' + esc(b.name) + '</a>');
@@ -81,7 +89,7 @@
 
     hero.className = 'page-hero' + (c.banner_url ? ' has-banner' : (c.slug === 'all' ? '' : ' has-art'));
     // absolute URL: a relative url() inside a custom property resolves against the stylesheet
-    hero.style.setProperty('--art', 'url("' + new URL(S.catArt(c), location.href).href.replace(/"/g, '') + '")');
+    hero.style.setProperty('--art', 'url("' + new URL(S.catArt(c), document.baseURI).href.replace(/"/g, '') + '")');
     hero.style.backgroundImage = c.banner_url ? 'url("' + c.banner_url.replace(/"/g, '') + '")' : '';
     hero.innerHTML = '<div class="container">' +
       '<nav class="crumbs" aria-label="Breadcrumb">' + crumbs + '</nav>' +
@@ -92,20 +100,21 @@
   }
 
   function renderFilters(groups) {
-    var html = '<div class="filter-box"><h4>Search</h4><form id="f-search"><input class="input" name="q" value="' + esc(state.q) + '" placeholder="Search in this category…"></form></div>';
+    var html = '<div class="filter-box"><h2>Search</h2><form id="f-search"><input class="input" name="q" maxlength="100" aria-label="Search in this category" value="' + esc(state.q) + '" placeholder="Search in this category…"></form></div>';
     groups.forEach(function (g) {
-      html += '<div class="filter-box"><h4>' + esc(g.name) + '</h4>' + g.tags.map(function (t) {
+      html += '<div class="filter-box"><h2>' + esc(g.name) + '</h2>' + g.tags.map(function (t) {
         var on = state.tags.indexOf(t.slug) !== -1;
         return '<label class="filter-opt"><input type="checkbox" data-tag="' + esc(t.slug) + '"' + (on ? ' checked' : '') + '>' +
           '<span>' + esc(t.name) + '</span><span class="n">' + t.count + '</span></label>';
       }).join('') + '</div>';
     });
-    html += '<div class="filter-box"><h4>Price (USD)</h4><form id="f-price" class="price-row">' +
-      '<input class="input" name="min" type="number" min="0" step="1" placeholder="Min" value="' + esc(state.min) + '" aria-label="Minimum price">' +
+    html += '<div class="filter-box"><h2>Price (USD)</h2><form id="f-price" class="price-row">' +
+      '<input class="input" name="min" type="number" min="0" step="0.01" max="100000" placeholder="Min" value="' + esc(state.min) + '" aria-label="Minimum price">' +
       '<span style="color:var(--muted)">–</span>' +
-      '<input class="input" name="max" type="number" min="0" step="1" placeholder="Max" value="' + esc(state.max) + '" aria-label="Maximum price">' +
+      '<input class="input" name="max" type="number" min="0" step="0.01" max="100000" placeholder="Max" value="' + esc(state.max) + '" aria-label="Maximum price">' +
       '<button class="btn btn-sm btn-primary" type="submit">Go</button></form></div>';
-    filtersEl.innerHTML = html;
+    filtersEl.innerHTML = '<button type="button" id="filters-close" class="btn btn-sm btn-ghost">Show results</button>' + html;
+    document.getElementById('filters-close').addEventListener('click', closeFilters);
   }
 
   function renderActive() {
@@ -121,6 +130,23 @@
 
   function renderGrid(d) {
     var m = d.meta;
+    var canonical = document.querySelector('link[rel=canonical]');
+    if (canonical) {
+      var url = new URL(canonical.href);
+      url.search = m.page > 1 ? '?page=' + m.page : '';
+      canonical.href = url.href;
+      document.querySelector('meta[property="og:url"]').content = url.href;
+      var ld = document.querySelector('script[type="application/ld+json"][data-ssr]');
+      if (ld) {
+        var collection = JSON.parse(ld.textContent);
+        collection.url = url.href;
+        collection.mainEntity.numberOfItems = d.products.length;
+        collection.mainEntity.itemListElement = d.products.map(function (item, i) {
+          return { '@type': 'ListItem', position: i + 1, url: url.origin + '/products/' + item.slug, name: item.title };
+        });
+        ld.textContent = JSON.stringify(collection).replace(/</g, '\\u003c');
+      }
+    }
     countEl.textContent = m.total + (m.total === 1 ? ' product' : ' products');
     if (!d.products.length) {
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>No products found</b>Try removing a filter or browsing another category.</div>';
@@ -157,12 +183,20 @@
     if (e.target.checked) tags.push(t);
     update({ tags: tags });
   });
+  filtersEl.addEventListener('input', function (e) {
+    if (e.target.closest('#f-price')) e.target.form.max.setCustomValidity('');
+  });
   filtersEl.addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
     if (f.id === 'f-search') update({ q: f.q.value.trim() });
+    if (f.id === 'f-price' && f.min.value && f.max.value && +f.min.value > +f.max.value) {
+      f.max.setCustomValidity('Maximum price must be at least the minimum price.');
+      f.max.reportValidity();
+      return;
+    }
     if (f.id === 'f-price') update({ min: f.min.value, max: f.max.value });
-    document.body.classList.remove('filters-open');
+    closeFilters();
   });
   activeEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-clear]');
@@ -180,13 +214,25 @@
     window.scrollTo({ top: hero.offsetHeight, behavior: 'smooth' });
   });
   sortEl.addEventListener('change', function () { update({ sort: sortEl.value }); });
-  document.getElementById('filters-toggle').addEventListener('click', function () {
+  var toggle = document.getElementById('filters-toggle');
+  var mobile = matchMedia('(max-width: 1020px)');
+  function closeFilters() {
+    if (document.body.classList.contains('filters-open')) toggle.focus();
+    document.body.classList.remove('filters-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    filtersEl.inert = mobile.matches;
+  }
+  toggle.addEventListener('click', function () {
+    filtersEl.inert = false;
     document.body.classList.add('filters-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    var search = filtersEl.querySelector('[name=q]');
+    if (search) search.focus({ preventScroll: true });
   });
-
-  // Old shop links (shop.html?category=script) → new categories
-  var legacy = { script: 'scripts', mlo: 'mlos-maps', vehicle: 'vehicles' };
-  if (legacy[state.c]) { state.c = legacy[state.c]; writeState(false); }
+  document.addEventListener('click', function (e) { if (e.target.id === 'drawerBackdrop') closeFilters(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFilters(); });
+  mobile.addEventListener('change', closeFilters);
+  closeFilters();
 
   load();
 })();

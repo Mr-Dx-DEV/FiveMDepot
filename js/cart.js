@@ -11,7 +11,7 @@
 
   function empty() {
     box.innerHTML = '<div class="empty"><b>Your cart is empty</b>Find scripts, maps, vehicles and server packs for your server.<br><br>' +
-      '<a class="btn btn-primary" href="category.html?c=all">Browse the store</a></div>';
+      '<a class="btn btn-primary" href="store">Browse the store</a></div>';
   }
 
   function load(promoError) {

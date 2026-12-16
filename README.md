@@ -8,6 +8,9 @@ payments will go through **Tebex**.
 - Progress: [`docs/project/TASK_TRACKER.md`](docs/project/TASK_TRACKER.md)
 - Rules for coding agents and contributors: [`AGENTS.md`](AGENTS.md)
 - Switching Cloudflare's build to this setup: [`docs/project/DEPLOYMENT_MIGRATION.md`](docs/project/DEPLOYMENT_MIGRATION.md)
+- Cloudflare resources, deploys and variables: [`CLOUDFLARE_SETUP`](docs/project/CLOUDFLARE_SETUP.md),
+  [`DEPLOYMENT_GUIDE`](docs/project/DEPLOYMENT_GUIDE.md), [`ENVIRONMENT_VARIABLES`](docs/project/ENVIRONMENT_VARIABLES.md),
+  [`INFRASTRUCTURE_STATUS`](docs/project/INFRASTRUCTURE_STATUS.md)
 
 ## Current state (Phase 2 foundation)
 
@@ -23,12 +26,15 @@ payments will go through **Tebex**.
 ## Requirements
 
 - Node.js **22.19 or newer** (`.node-version`), npm 10+.
+- Windows: PowerShell or CMD work as is (no WSL). Linux/macOS work too.
 - No Cloudflare account is needed for local development or tests.
 
 ## Getting started
 
 ```sh
 npm ci            # install the exact locked dependencies
+npm run db:migrate:local   # create the local D1 tables (once, and after new migrations)
+npm run db:seed:local      # optional: load the synthetic development catalogue
 npm run dev       # build the static site, start wrangler dev → http://localhost:8787
 ```
 
@@ -48,6 +54,10 @@ connects to Cloudflare. To override local variables, copy `.dev.vars.example` to
 | `npm run lint` | ESLint (new platform code only) |
 | `npm test` | Build, then Vitest: `workers` project (workerd) and `node` project (artifact + end-to-end) |
 | `npm run check` | typecheck + lint + test |
+| `npm run db:migrate:local` | Applies `worker/migrations/*.sql` to the local D1 database `fivemdepot-dev` |
+| `npm run db:migrations:list:local` | Lists applied and pending local migrations |
+| `npm run db:seed:local` | Loads `worker/fixtures/catalogue.synthetic.sql` (invented, development-only catalogue) into the local D1 |
+| `npm run deploy:dry-run` | Build, then `wrangler deploy --dry-run` with the production config: bundles and lists bindings, uploads nothing |
 | `npm run cf-typegen` | Regenerates `worker/worker-configuration.d.ts` after `wrangler.jsonc` changes |
 | `npm run deploy:preview` | Deploys the separate **preview** Worker (`fivemdepot-preview`). Owner login required; only when asked |
 
@@ -58,8 +68,8 @@ owner-approved merge to `main`.
 
 | Name | Where | Config | Notes |
 |---|---|---|---|
-| `development` | your machine | `env.development` | `wrangler dev` / tests only; never deployed |
-| `preview` | `fivemdepot-preview` Worker on workers.dev | `env.preview` | separate Worker, own vars and (later) own D1/R2 |
+| `development` | your machine | `env.development` | `wrangler dev` / tests only; never deployed; local D1 `DB` |
+| `preview` | `fivemdepot-preview` initially unrouted | `env.preview` | [Approval and Access required before exposure](docs/project/DEPLOYMENT_GUIDE.md#4-isolated-verification) |
 | Previews | Worker Previews of `fivemdepot` | `previews` block | PR previews from Workers Builds, if enabled |
 | `production` | `fivemdepot` Worker, `fivemdepot.com` | top level | owner-approved merges only |
 
@@ -74,6 +84,7 @@ worker/src/
   app.ts            Hono app: request id, config, logging, headers, body limit, errors
   routes/health.ts  GET /api/health
   lib/              config (Zod), errors, http envelopes, validation helpers, structured logger
+worker/migrations/  D1 migrations (0001_platform.sql …)
 worker/test/
   workers/          unit + integration tests in workerd (@cloudflare/vitest-plugin)
   node/             build-artifact tests and end-to-end tests (wrangler unstable_startWorker)

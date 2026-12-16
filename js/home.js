@@ -12,15 +12,15 @@
       { icon: 'users', title: 'Clothing', text: 'Find clothing resources for your community.' },
       { icon: 'layers', title: 'Server Packs', text: 'Review complete packs and the systems they include.' },
       { icon: 'sliders', title: 'Framework Filters', text: 'Narrow the catalog by listed compatibility.' },
-      { icon: 'database', title: 'Product Details', text: 'Check screenshots, features and setup notes before checkout.' },
-      { icon: 'shield', title: 'Your Library', text: 'Access eligible purchases from your account dashboard.' }
+      { icon: 'database', title: 'Product Details', text: 'Check screenshots, features and setup notes.' },
+      { icon: 'shield', title: 'Free Resources', text: 'Browse the free section of the catalogue.' }
     ]
   } };
 
   // Same content as the seeded homepage_sections — used until the API answers or if it fails.
   var DEFAULTS = {
     sections: [
-      { key: 'hero', content: { badge: 'Made in-house · Instant download', headline: '*FiveM* Premium|*Scripts*, MLOs &|Server Packs', subtitle: '**Since 2024** — **our own** FiveM resources for QBCore, ESX and QBox: server packs, jobs, MLO maps, vehicles, clothing and more.', checks: ['Secure checkout', 'Instant Download', 'Lifetime Updates'], primary_text: 'Browse the store', primary_link: 'category.html?c=all', secondary_text: 'View Server Packs', secondary_link: 'server-packs.html' } },
+      { key: 'hero', content: { badge: 'Catalogue preview', headline: '*FiveM* Premium|*Scripts*, MLOs &|Server Packs', subtitle: 'Explore FiveM resources for QBCore, ESX and QBox. Purchases and downloads are unavailable.', checks: ['Scripts', 'Vehicles', 'Interiors'], primary_text: 'Browse the store', primary_link: 'store', secondary_text: 'View Server Packs', secondary_link: 'server-packs.html' } },
       { key: 'trust', content: { items: [] } },
       { key: 'categories', content: { heading: 'Shop by Category', subheading: 'Everything you need to build your server' } },
       FEATURE_SECTION,
@@ -31,12 +31,7 @@
       { key: 'faq', content: { heading: 'Frequently Asked Questions' } },
       { key: 'community', content: { heading: 'Join the FiveMDepot community', text: 'Get support, early access to new releases, giveaways and help from other server owners.', button: 'Join our Discord' } }
     ],
-    faqs: [
-      { question: 'How do I receive my purchase?', answer: 'As soon as your payment is confirmed, the download appears in your dashboard under My library.' },
-      { question: 'Which payment methods do you accept?', answer: 'Card (Visa, Mastercard, Amex), PayPal, Apple Pay and Google Pay through Lemon Squeezy, our Merchant of Record. Prices are in USD; tax is added where required.' },
-      { question: 'Do resources work with QBCore and ESX?', answer: 'Each product lists its supported frameworks (QBCore, ESX, QBox or standalone) on the product page.' },
-      { question: 'Do I get updates?', answer: 'Yes. Updates for purchased resources are free and appear in your dashboard.' }
-    ],
+    faqs: [],
     featured: [], new: [], free: [], packs: [], popular: [], reviews: [], popular_tags: [], stats: {}
   };
 
@@ -45,7 +40,7 @@
     href = String(href || '');
     var m = href.match(/^\/?category\/([\w-]+)/);
     if (m) return S.catUrl(m[1]);
-    if (/^\/?shop\.html/.test(href)) return 'category.html?c=all';
+    if (/^\/?shop\.html/.test(href)) return 'store';
     if (/^(https?:)?\/\//.test(href) || /^[\w./?=&#-]+$/.test(href)) return href.replace(/^\//, '');
     return '#';
   }
@@ -54,8 +49,7 @@
   var R = {
     hero: function (c, d, nav) {
       var st = nav.settings || {};
-      var since = st.since_year || '2024';
-      var checks = (c.checks && c.checks.length ? c.checks : ['100% Legal', 'Instant Download', 'Lifetime Updates']).slice(0, 3);
+      var checks = (c.checks && c.checks.length ? c.checks : ['Scripts', 'Vehicles', 'Interiors']).slice(0, 3);
       var discord = st.social_discord
         ? '<div class="hx-discord reveal"><div class="hx-dc-left"><span class="hx-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Official Discord</span>' +
             '<h3>' + esc(st.discord_server_name || ((st.site_name || 'FiveMDepot') + ' Community')) + '</h3>' +
@@ -68,11 +62,6 @@
       return '<section class="hx"><div class="hx-glow" aria-hidden="true"></div><div class="hx-grid" aria-hidden="true"></div>' +
         '<svg class="hx-curve" viewBox="0 0 900 120" aria-hidden="true"><path d="M10 40 C 300 0, 600 10, 880 90" fill="none" stroke="var(--accent)" stroke-opacity=".5" stroke-width="2"/><path d="M866 76 l16 15 -20 4" fill="none" stroke="var(--accent)" stroke-opacity=".7" stroke-width="2"/></svg>' +
         '<div class="container hx-inner"><div class="hx-copy">' +
-          '<div class="hx-badges reveal">' +
-            '<span class="hx-b green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>✓ Official Store</span>' +
-            '<span class="hx-b blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>✓ Made In-House</span>' +
-            '<span class="hx-b yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.5 7 22l5-3 5 3-1.2-8.5"/></svg>✓ Since ' + esc(since) + '</span>' +
-          '</div>' +
           (c.badge ? '<span class="hx-live reveal"><i></i>' + esc(c.badge) + '</span>' : '') +
           '<h1 class="hx-title">' + headline(c.headline || '*FiveM* Premium|*Scripts*, MLOs &|Server Packs') + '</h1>' +
           '<svg class="hx-swoosh" viewBox="0 0 400 14" aria-hidden="true"><path d="M2 10 C 120 2, 260 2, 398 7" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>' +
@@ -188,23 +177,23 @@
     },
 
     featured: function (c, d) {
-      var tabs = [['featured', 'Featured', d.featured, 'category.html?c=all'], ['new', 'New', d.new, 'category.html?c=all&sort=newest'],
-                  ['popular', 'Popular', d.popular, 'category.html?c=all&sort=popular'], ['free', 'Free', d.free, 'category.html?c=free-assets']]
+      var tabs = [['featured', 'Featured', d.featured, 'store'], ['new', 'New', d.new, 'store?sort=newest'],
+                  ['popular', 'Popular', d.popular, 'store?sort=popular'], ['free', 'Free', d.free, 'c/free-assets']]
         .filter(function (t) { return t[2] && t[2].length; });
       if (!tabs.length) return '';
       TAB_DATA = {};
       tabs.forEach(function (t) { TAB_DATA[t[0]] = t; });
       return '<section class="section section-alt" id="showcase"><div class="container">' +
         '<div class="section-head reveal"><div><span class="eyebrow">Shop</span><h2 class="section-title">' + esc(c.heading || 'Featured Resources') + '</h2></div>' +
-        '<div class="ptab-pills" role="tablist">' + tabs.map(function (t, i) {
-          return '<button role="tab" data-ptab="' + t[0] + '" aria-selected="' + (i === 0) + '" class="' + (i === 0 ? 'on' : '') + '">' + t[1] + '</button>';
+        '<div class="ptab-pills" role="group" aria-label="Product lists">' + tabs.map(function (t, i) {
+          return '<button type="button" aria-controls="ptabGrid" data-ptab="' + t[0] + '" aria-pressed="' + (i === 0) + '" class="' + (i === 0 ? 'on' : '') + '">' + t[1] + '</button>';
         }).join('') + '</div></div>' +
         '<div class="product-grid" id="ptabGrid">' + tabs[0][2].map(S.productCard).join('') + '</div>' +
         '<div style="text-align:center;margin-top:26px"><a class="btn btn-ghost" id="ptabMore" href="' + tabs[0][3] + '">View all →</a></div>' +
         '</div></section>';
     },
-    new: function (c, d) { return productRow(c.heading || 'New Releases', 'Just dropped', d.new, 'category.html?c=all&sort=newest'); },
-    free: function (c, d) { return productRow(c.heading || 'Free Assets', 'Free', d.free, 'category.html?c=free-assets', true); },
+    new: function (c, d) { return productRow(c.heading || 'New Releases', 'Just dropped', d.new, 'store?sort=newest'); },
+    free: function (c, d) { return productRow(c.heading || 'Free Assets', 'Free', d.free, 'c/free-assets', true); },
 
     server_pack: function (c, d) {
       var stats = (c.stats || []).filter(function (s) {
@@ -239,7 +228,7 @@
       }).join('');
       return '<section class="section section-alt"><div class="container about">' +
         '<div class="reveal"><span class="eyebrow">About</span><h2 class="section-title" style="margin-bottom:16px">' + esc(c.heading || 'About') + '</h2><p>' + esc(c.body || '') + '</p>' +
-          '<div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-primary" href="category.html?c=all">Browse the store</a><a class="btn btn-ghost" href="documentation.html?type=doc">Read the docs</a></div></div>' +
+          '<div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-primary" href="store">Browse the store</a><a class="btn btn-ghost" href="documentation.html?type=doc">Read the docs</a></div></div>' +
         '<div class="about-points reveal">' + points + '</div>' +
       '</div></section>';
     },
@@ -252,7 +241,7 @@
             '<blockquote>“' + esc(r.comment) + '”</blockquote>' +
             '<figcaption><span class="av">' + esc(r.name.charAt(0).toUpperCase()) + '</span><span><b>' + esc(r.name) + '</b>' +
             '<a href="' + S.productUrl(r.slug) + '">' + esc(r.product) + '</a></span><span class="vb">✓ Verified buyer</span></figcaption></figure>';
-        }).join('') + '</div>' : '<div class="fd-review-empty"><span>COMMUNITY WALL / AWAITING FIRST REVIEW</span><strong>Built for the people behind the servers.</strong><a href="category.html?c=all">Explore the collection &rarr;</a></div>') + '</div></section>';
+        }).join('') + '</div>' : '<div class="fd-review-empty"><span>COMMUNITY WALL / AWAITING FIRST REVIEW</span><strong>Built for the people behind the servers.</strong><a href="store">Explore the collection &rarr;</a></div>') + '</div></section>';
     },
 
     community: function (c, d, nav) {
@@ -399,7 +388,7 @@
   function ctaBand() {
     return '<section class="section" style="padding-top:20px"><div class="container"><div class="cta-band reveal">' +
       '<h2>Find the next piece of your server.</h2><p>Browse resources by category, framework and price, then choose what fits your build.</p>' +
-      '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn btn-lg" href="category.html?c=all">Start shopping</a>' +
+      '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn btn-lg" href="store">Start shopping</a>' +
       '<a class="btn btn-lg btn-ghost" href="server-packs.html">Server packs</a></div></div></div></section>';
   }
 
@@ -433,7 +422,7 @@
     var b = e.target.closest('[data-ptab]');
     if (!b || !TAB_DATA[b.dataset.ptab]) return;
     var t = TAB_DATA[b.dataset.ptab];
-    document.querySelectorAll('[data-ptab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+    document.querySelectorAll('[data-ptab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     var grid = document.getElementById('ptabGrid');
     grid.classList.add('swap');
     setTimeout(function () { grid.innerHTML = t[2].map(S.productCard).join(''); grid.classList.remove('swap'); S.syncWishlist(); }, 150);
@@ -462,14 +451,15 @@
   }
 
   var nav = S.nav();
-  nav.then(function (n) { render(DEFAULTS, n); });
+  if (!document.querySelector('#home-catalogue [data-ssr]')) nav.then(function (n) { render(DEFAULTS, n); });
 
   Promise.all([S.api('home'), nav]).then(function (res) {
     var data = res[0];
     if (!data.sections || !data.sections.length) data.sections = DEFAULTS.sections;
     render(data, res[1]);
-    if (location.hash) { var t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }).catch(function (e) {
+    document.getElementById('home').insertAdjacentHTML('afterbegin', '<p class="container" role="status">The catalogue could not load. Please try again later.</p>');
     console.warn('Home API unavailable, showing defaults:', e.message);
   });
 })();

@@ -1,0 +1,15 @@
+# Phase 4E local correctness review
+
+14 December 2026 · develop at 9334ec2 plus the uncommitted 462-test implementation. This review covers application behavior and local compatibility. Independent security approval is outstanding.
+
+| ID | Finding and affected files | Proposed correction and boundary |
+|---|---|---|
+| E1 | After mailbox verification, an adopted identity prevents signup restart. Provider sign-in and magic links require an active account. Losing the restricted session can strand onboarding. See `identity/routes.ts`, `identity/oauth-callback.ts` and `0007_activation_guards.sql`. | Verify resumption through the existing session and consent flow. Keep recovery without a live session blocked pending an approved ownership and lifecycle design. Never silently delete an identity or issue another session. |
+| E2 | `lib/oauth-store.ts` selected the newest live pending row at verification. `identity/routes.ts` could therefore adopt a later tab's provider, even for an earlier email proof. | Require a unique eligible pending signup when the proof was requested. Skip adoption on ambiguity or expiry. Report the actual outcome after successful mailbox verification. Retain guarded writes. |
+| E3 | `0008_oauth_transactions.sql` checks transaction outcomes but does not require every identity insert to have an authorizing operation. See also `lib/user-store.ts`. | Separate database security review and forward migration decision. No schema change or new write path here. |
+| E4 | `identity/oauth-callback.ts` dates OAuth sessions at exchange. `identity/routes.ts` treated that timestamp as recent proof and advertised linking even when unavailable. | Limit mock linking to a recent mailbox proof at both stages. Align session discovery with configuration and proof eligibility. Require separate review of genuine reauthentication before activation. |
+| E5 | `domain/oauth.ts` returned cancellation before validating the transaction. `identity/oauth-callback.ts` could close the wrong round trip or report cancellation on a provider failure. | Validate context first, reject mixed outcomes, distinguish denial from service failure and return bounded redirects on storage errors. |
+| E6 | `identity/od15-policy.ts` allowed routine mail to take all five slots in a minute. Daily and monthly reservations alone could not guarantee immediate recovery capacity. | Trial a local routine sublimit of four within the existing five. Keep all combined ceilings, atomic reservations and neutral responses. No hosted policy change. |
+| E7 | The recovery report overstates isolation, the API design describes 202 without admission conditions and the handoff and readiness records conflict on phase scope and review status. | Preserve original reports, qualify the current API and limits, and record outstanding decisions and separate authorization gates. |
+
+Paths above are relative to `worker/src` or `worker/migrations`. [Remediation results](PHASE4E_REMEDIATION_REPORT.md) and [final tests](PHASE4E_FINAL_TEST_REPORT.md) supersede implementation-time claims only where explicitly stated.

@@ -16,6 +16,21 @@ export type ErrorType =
   | 'method_not_allowed'
   | 'legacy_api_unavailable'
   | 'service_unavailable'
+  | 'catalogue_unavailable'
+  | 'csrf_failed'
+  | 'unauthenticated'
+  | 'forbidden'
+  | 'invalid_or_expired_token'
+  | 'turnstile_failed'
+  | 'rate_limited'
+  | 'consent_outdated'
+  | 'reauthentication_required'
+  | 'account_pending_deletion'
+  | 'reauth_pending'
+  | 'reauth_action_unavailable'
+  | 'deletion_already_requested'
+  | 'deletion_not_requested'
+  | 'export_limited'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;
