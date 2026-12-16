@@ -19,6 +19,8 @@ import { migrate, db } from './support/identity-fixtures';
 
 const secret = (n: number) => String(n).repeat(1) + 'k'.repeat(40) + String.fromCharCode(97 + n);
 
+const noWait = { waitUntil: () => undefined };
+
 const goodEnv = (): Record<string, unknown> => ({
   HOSTED_IDENTITY: 'enabled',
   ENVIRONMENT: 'preview',
@@ -83,21 +85,52 @@ describe('hosted factory and resolver gate', () => {
 
   it('resolver rejects development config', async () => {
     const factory = createHostedRuntimeFactory(neverFetch);
-    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'development', siteOrigin: 'https://auth-preview.fivemdepot.com' });
+    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'development', siteOrigin: 'https://auth-preview.fivemdepot.com' }, noWait);
     expect(result).toBeNull();
   });
 
   it('resolver rejects when siteOrigin mismatches runtime origin', async () => {
     const factory = createHostedRuntimeFactory(neverFetch);
-    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'preview', siteOrigin: 'https://wrong.example.com' });
+    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'preview', siteOrigin: 'https://wrong.example.com' }, noWait);
     expect(result).toBeNull();
   });
 
   it('resolver accepts valid preview config and origin', async () => {
     const factory = createHostedRuntimeFactory(neverFetch);
-    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'preview', siteOrigin: 'https://auth-preview.fivemdepot.com' });
+    const result = await resolveHostedRuntime(factory, goodEnv(), { environment: 'preview', siteOrigin: 'https://auth-preview.fivemdepot.com' }, noWait);
     expect(result).not.toBeNull();
     expect(result!.environment).toBe('preview');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Linking policy and deferred work
+// ---------------------------------------------------------------------------
+
+describe('hosted linking policy and deferred work', () => {
+  const neverFetch = (async () => { throw new Error('no network'); }) as unknown as typeof fetch;
+  const config = { environment: 'preview', siteOrigin: 'https://auth-preview.fivemdepot.com' };
+
+  it('keeps linking off and refuses a runtime that turns it on', async () => {
+    const factory = createHostedRuntimeFactory(neverFetch);
+    const rt = (await resolveHostedRuntime(factory, goodEnv(), config, noWait))!;
+    expect(rt.features.oauthLink).toBe(false);
+    const linking = async () => ({ ...rt, features: { ...rt.features, oauthLink: true } });
+    expect(await resolveHostedRuntime(linking, goodEnv(), config, noWait)).toBeNull();
+  });
+
+  it('hands deferred work to waitUntil, contains its failure, and refuses to run without one', async () => {
+    const factory = createHostedRuntimeFactory(neverFetch);
+    const waited: Promise<unknown>[] = [];
+    const rt = (await resolveHostedRuntime(factory, goodEnv(), config, { waitUntil: (p) => { waited.push(p); } }))!;
+    let ran = false;
+    rt.defer(async () => { ran = true; });
+    rt.defer(async () => { throw new Error('task'); });
+    expect(waited).toHaveLength(2);
+    await Promise.all(waited);
+    expect(ran).toBe(true);
+    expect(await resolveHostedRuntime(factory, goodEnv(), config)).toBeNull();
+    expect(await resolveHostedRuntime(factory, goodEnv(), config, null)).toBeNull();
   });
 });
 
@@ -133,7 +166,7 @@ describe('hostedProviderEnabled', () => {
   it('BF-1 regression: oauthProviderEnabled returns false for live transport; hostedProviderEnabled returns true', async () => {
     // Documents BF-1: identityRoutes previously hardcoded oauthProviderEnabled which requires
     // transport.kind==='mock'. The hosted runtime uses 'live'. After the fix, identityRoutes
-    // accepts an injected providerEnabled, and index.ts passes hostedProviderEnabled.
+    // accepts an injected providerEnabled, and preview.ts passes hostedProviderEnabled.
     const factory = createHostedRuntimeFactory(neverFetch);
     const rt = (await factory(goodEnv()))!;
     expect(rt.oauth?.transport.kind).toBe('live');
@@ -210,10 +243,33 @@ describe('hosted scheduled handler', () => {
     const handler = createHostedScheduledHandler(neverFetch);
     const event = { scheduledTime: Date.now(), cron: '0 * * * *', noRetry() {} };
     await handler(event as Parameters<typeof handler>[0], goodEnv() as unknown as Parameters<typeof handler>[1], {} as Parameters<typeof handler>[2]);
-    const rows = await db.prepare('SELECT status FROM identity_scheduled_runs ORDER BY started_at DESC LIMIT 1').all();
+    const rows = await db.prepare('SELECT status, error_message FROM identity_scheduled_runs ORDER BY started_at DESC LIMIT 1').all();
     expect(rows.results.length).toBeGreaterThanOrEqual(1);
-    const last = rows.results[0] as { status: string };
-    expect(['completed', 'error']).toContain(last.status);
+    const last = rows.results[0] as { status: string; error_message: string | null };
+    expect(last.status).toBe('completed');
+    expect(last.error_message).toBeNull();
+  });
+
+  it('records a fixed code, never the exception text, and prunes only its own old rows', async () => {
+    const handler = createHostedScheduledHandler((async () => { throw new Error('no network'); }) as unknown as typeof fetch);
+    const old = new Date(Date.now() - 91 * 86_400_000).toISOString();
+    const kept = new Date(Date.now() - 89 * 86_400_000).toISOString();
+    for (const [id, at] of [['old-run', old], ['kept-run', kept]]) {
+      await db.prepare("INSERT INTO identity_scheduled_runs (id, scheduled_at, started_at, finished_at, status) VALUES (?, ?, ?, ?, 'completed')").bind(id, at, at, at).run();
+    }
+    // Only the maintenance queries fail, with text that must not be stored.
+    const broken = new Proxy(db, {
+      get: (target, key) => key === 'prepare'
+        ? (sql: string) => { if (!sql.includes('identity_scheduled_runs')) throw new Error('private detail'); return target.prepare(sql); }
+        : Reflect.get(target, key),
+    });
+    const event = { scheduledTime: Date.now() + 1000, cron: '0 * * * *', noRetry() {} };
+    await handler(event as Parameters<typeof handler>[0], { ...goodEnv(), DB: broken } as unknown as Parameters<typeof handler>[1], {} as Parameters<typeof handler>[2]);
+    const { results } = await db.prepare('SELECT id, status, error_message FROM identity_scheduled_runs ORDER BY scheduled_at').all();
+    expect(results.map((r) => r.id)).toContain('kept-run');
+    expect(results.map((r) => r.id)).not.toContain('old-run');
+    expect(results.at(-1)).toMatchObject({ status: 'error', error_message: 'exception' });
+    expect(JSON.stringify(results)).not.toContain('private detail');
   });
 
   it('does not write an audit row when hosted config is off', async () => {

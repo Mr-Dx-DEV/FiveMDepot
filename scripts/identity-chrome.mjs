@@ -7,17 +7,23 @@ import { URL } from 'node:url';
 import { decodeAttestationObject } from '@simplewebauthn/server/helpers';
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
-import { origin } from './identity-lab.mjs';
+import { origin as lab } from './identity-lab.mjs';
 
-/** @param {string} dir */
-export async function chrome(dir, interactive = false) {
+/**
+ * `site` points the browser at another local Worker (worker/test/node/hosted-browser.test.ts).
+ * `external` lists the only other origins a page may ask for; the caller must answer those itself.
+ * @param {string} dir
+ * @param {boolean} [interactive]
+ * @param {{origin?:string, resolver?:string, args?:string[], external?:string[]}} [site]
+ */
+export async function chrome(dir, interactive = false, { origin = lab, resolver = 'MAP localhost 127.0.0.1', args = [], external = [] } = {}) {
   const executable = [process.env.CHROME_PATH, ...['ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA'].flatMap(k =>
     ['Google/Chrome/Application/chrome.exe','Microsoft/Edge/Application/msedge.exe'].map(p => join(process.env[k] || '',p))),
     '/usr/bin/google-chrome','/usr/bin/chromium'].find(p => p && existsSync(p));
   if (!executable) throw new Error('Chrome or Edge required. Set CHROME_PATH.');
   const child = spawn(executable, [...(interactive ? [] : ['--headless=new']),'--remote-debugging-pipe','--disable-background-networking',
     '--no-first-run','--no-default-browser-check','--disable-sync','--disable-component-update',
-    '--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND','--user-data-dir=' + join(dir,'profile'),'about:blank'],
+    '--host-resolver-rules=' + resolver + ', MAP * ~NOTFOUND',...args,'--user-data-dir=' + join(dir,'profile'),'about:blank'],
   { stdio:['ignore','ignore','ignore','pipe','pipe'], windowsHide:!interactive });
   let seq = 0, buffer = '';
   const waiting = new Map();
@@ -52,9 +58,10 @@ export async function chrome(dir, interactive = false) {
       }
       if (method === 'Runtime.consoleAPICalled' && params.type === 'error') violations.push('console error');
       if (method === 'Runtime.exceptionThrown') violations.push('page exception');
+      if (method === 'Log.entryAdded' && params.entry.source === 'security') violations.push('security: ' + params.entry.text);
       if (method === 'Network.requestWillBeSent' && !params.request.url.startsWith('data:')) {
         const r = params.request, u = new URL(r.url);
-        if (u.origin !== origin || u.pathname.includes('.php') || r.headers.Referer || u.hash || u.searchParams.has('token'))
+        if ((u.origin !== origin && !external.includes(u.origin)) || u.pathname.includes('.php') || r.headers.Referer || u.hash || u.searchParams.has('token'))
           violations.push('unexpected destination, proof or referrer');
         if (r.method !== 'GET' && !Object.keys(r.headers).some(k => k.toLowerCase() === 'x-csrf-token')) violations.push('missing CSRF');
         if (u.pathname==='/api/v2/admin/session' && r.postData) {
@@ -64,7 +71,7 @@ export async function chrome(dir, interactive = false) {
             attestations.add(object.get('fmt') + (object.get('attStmt').get('x5c') ? '/certificate' : '/no certificate'));
           }
         }
-        events.push(r.method + ' ' + u.pathname);
+        events.push(r.method + ' ' + (u.origin === origin ? '' : u.origin) + u.pathname);
       }
       if (method === 'Network.responseReceived' && params.response.url.startsWith(origin))
         events.push(params.response.status + ' ' + new URL(params.response.url).pathname);
@@ -82,6 +89,7 @@ export async function chrome(dir, interactive = false) {
     await cdp('Page.enable');
     await cdp('Runtime.enable');
     await cdp('Network.enable');
+    await cdp('Log.enable');
 /** @param {string} expression */
     const evaluate = async expression => {
       const r = await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});
@@ -123,7 +131,7 @@ export async function chrome(dir, interactive = false) {
       writeFileSync(join(dir,file + '.png'),Buffer.from(data,'base64'));
     }
     return { cdp, evaluate, click, fill, wait, go, title, screenshot, browserContextId, has, ready,
-      /** @param {(event:{requestId:string,request:{method:string,headers:Record<string,string>},responseStatusCode?:number})=>void} fn */
+      /** @param {(event:{requestId:string,request:{url:string,method:string,headers:Record<string,string>},responseStatusCode?:number})=>void} fn */
       intercept: fn => handlers.set(sessionId,fn) };
   }
   return { page,events,violations,attestations, close: () => child.kill() };

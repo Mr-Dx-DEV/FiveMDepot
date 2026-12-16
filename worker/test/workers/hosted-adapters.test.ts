@@ -24,7 +24,7 @@ describe('Turnstile Siteverify adapter', () => {
     const { v, calls } = verifier(() => json(answer()));
     expect(await run(v)).toBe('pass');
     expect(calls[0]!.url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
-    expect(calls[0]!.init.redirect).toBe('error');
+    expect(calls[0]!.init.redirect).toBe('manual');
     const body = new URLSearchParams(String(calls[0]!.init.body));
     expect(body.get('secret')).toBe(secret);
     expect(body.get('response')).toBe('tok');
@@ -62,7 +62,7 @@ describe('live OAuth transport', () => {
       await t.fetch(url, {} as never);
     }
     expect(seen).toHaveLength(4);
-    expect(seen.every((i) => i.redirect === 'error')).toBe(true);
+    expect(seen.every((i) => i.redirect === 'manual')).toBe(true);
     for (const url of ['https://evil.example.com/token', 'http://oauth2.googleapis.com/token', 'https://oauth2.googleapis.com.evil.com/token',
       'https://discord.com/api/v10/users/@me/guilds', 'https://accounts.google.com/o/oauth2/v2/auth', 'https://oauth2.googleapis.com/tokeninfo']) {
       await expect(t.fetch(url, {} as never), url).rejects.toThrow('provider url refused');
@@ -73,6 +73,13 @@ describe('live OAuth transport', () => {
   it('refuses an oversized provider response', async () => {
     const t = createLiveTransport((async () => new Response('x', { headers: { 'content-length': '70000' } })) as unknown as typeof fetch);
     await expect(t.fetch(DISCORD_ME, {} as never)).rejects.toThrow('too large');
+  });
+
+  it('refuses every answer but 200, including the real 3xx that workerd returns for redirect manual', async () => {
+    for (const status of [201, 301, 302, 307, 400, 401, 500]) {
+      const t = createLiveTransport((async () => new Response(null, { status, headers: { location: 'https://evil.example.com/' } })) as unknown as typeof fetch);
+      await expect(t.fetch(DISCORD_ME, {} as never), String(status)).rejects.toThrow('provider status refused');
+    }
   });
 });
 
@@ -109,6 +116,22 @@ describe('Cloudflare Access verification (hosted)', () => {
     });
     return { src, calls };
   }
+
+  it('does not deny concurrent cold-start requests, then honours the cooldown', async () => {
+    const k = await rsa();
+    const clock = { t: T };
+    const { src, calls } = source([[{ kid: 'k1', jwk: k.jwk }]], clock);
+    const jwt = await token(k.priv, 'k1');
+    expect(await Promise.all([1, 2, 3].map(() => verifyHostedAccess(req(jwt), cfg, src, T)))).toEqual([true, true, true]);
+    const spent = calls.length;
+    expect(await verifyHostedAccess(req(jwt), cfg, src, T)).toBe(true);
+    expect(calls).toHaveLength(spent);
+
+    const down = source([], clock);
+    expect(await verifyHostedAccess(req(jwt), cfg, down.src, T)).toBe(false);
+    expect(await verifyHostedAccess(req(jwt), cfg, down.src, T)).toBe(false);
+    expect(down.calls).toHaveLength(1);
+  });
 
   it('accepts only an exactly valid owner assertion', async () => {
     const k = await rsa();

@@ -24,11 +24,13 @@ export function createAccessKeySource(options: { teamDomain: string; fetchImpl: 
   let keys: ReadonlyMap<string, CryptoKey> = new Map();
   let fetchedAt = 0;
   let attemptedAt = -Infinity;
+  let refreshing = 0;
+  const { fetchImpl } = options; // workerd refuses global fetch called as a method
 
   async function refresh() {
     attemptedAt = options.now();
-    const response = await options.fetchImpl(`https://${options.teamDomain}/cdn-cgi/access/certs`, {
-      redirect: 'error', signal: AbortSignal.timeout(5_000), headers: { accept: 'application/json' },
+    const response = await fetchImpl(`https://${options.teamDomain}/cdn-cgi/access/certs`, {
+      redirect: 'manual', signal: AbortSignal.timeout(5_000), headers: { accept: 'application/json' },
     });
     const text = await response.text();
     if (response.status !== 200 || text.length > 65_536) throw new Error('certs unavailable');
@@ -50,12 +52,18 @@ export function createAccessKeySource(options: { teamDomain: string; fetchImpl: 
       const now = options.now();
       const fresh = keys.size > 0 && now - fetchedAt < TTL_MS;
       const unknown = wantedKid !== undefined && !keys.has(wantedKid);
-      if ((!fresh || unknown) && now - attemptedAt >= REFRESH_COOLDOWN_MS) {
+      // A cold start may serve several requests at once: without keys, do not deny them just because
+      // another request is already fetching. A finished failure still starts the cooldown.
+      const coldStart = keys.size === 0 && refreshing > 0;
+      if ((!fresh || unknown) && (coldStart || now - attemptedAt >= REFRESH_COOLDOWN_MS)) {
+        refreshing++;
         try {
           await refresh();
         } catch {
           // Serve stale keys only briefly; after that nothing verifies (fail closed).
           if (now - fetchedAt >= STALE_MS) keys = new Map();
+        } finally {
+          refreshing--;
         }
       }
       return keys;

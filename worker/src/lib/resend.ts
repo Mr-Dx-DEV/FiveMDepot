@@ -36,10 +36,11 @@ export function createResendSender(options: ResendOptions): MailSender {
         || !validContent(message, options.origin)) return 'rejected';
       const { subject, text } = renderMail(message);
       let response: Response;
+      const { fetchImpl } = options; // workerd refuses global fetch called as a method
       try {
-        response = await options.fetchImpl(ENDPOINT, {
+        response = await fetchImpl(ENDPOINT, {
           method: 'POST',
-          redirect: 'error',
+          redirect: 'manual', // workerd refuses 'error'; a 3xx falls through to 'unknown' below
           signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
           headers: {
             authorization: 'Bearer ' + options.apiKey,

@@ -3,16 +3,76 @@
   const { $, esc, date, query, destination, api, show, action, start, refresh, logout, readProof, ask } = client;
   delete window.identity;
   const restart = '<a href="/auth">Start again</a>';
-  const email = '<label>Synthetic email<input name="email" type="email" autocomplete="email" pattern=".+@example[.]invalid" placeholder="name@example.invalid" required></label>';
-  const challenge = '<label><input type="checkbox" required> Complete local security check</label>';
-  const notice = 'If eligible, check your synthetic mailbox. Open the link in this browser.';
+  // The hosted page carries the public Turnstile site key. Without it these are the local lab rules.
+  const siteKey = document.documentElement.dataset.turnstileSitekey;
+  const nonce = document.currentScript.nonce;
+  const text = siteKey ? {
+    mailbox: 'your mailbox', sample: '', local: '', address: 'your email address', hint: ''
+  } : {
+    mailbox: 'your synthetic mailbox', sample: 'sample ', local: ' (local)', address: 'your synthetic email', hint: 'Use an @example.invalid address.'
+  };
+  const email = siteKey ? '<label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>' :
+    '<label>Synthetic email<input name="email" type="email" autocomplete="email" pattern=".+@example[.]invalid" placeholder="name@example.invalid" required></label>';
+  const challenge = siteKey ? '<div id="challenge"></div><p id="challenge-note">Loading the security check…</p>' :
+    '<label><input type="checkbox" required> Complete local security check</label>';
+  const notice = 'If eligible, check ' + text.mailbox + '. Open the link in this browser.';
+  const authorize = { google: 'https://accounts.google.com/o/oauth2/v2/auth', discord: 'https://discord.com/oauth2/authorize' };
   const next = destination(query.get('returnTo'));
   const titles = { export: 'Download account data', delete: 'Schedule deletion', deletion_cancel: 'Cancel deletion' };
+  let script, widget;
+  function turnstile() {
+    return script ||= new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.nonce = nonce;
+      el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      el.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error());
+      el.onerror = () => { el.remove(); reject(new Error()); };
+      document.head.append(el);
+    }).catch(error => { script = null; throw error; });
+  }
+  function dropWidget() {
+    if (widget !== undefined) window.turnstile.remove(widget);
+    widget = undefined;
+  }
+  // Returns a function that hands over the token once. The form cannot be sent before there is one.
+  function security(kind) {
+    if (!siteKey) return () => kind + ':' + crypto.randomUUID();
+    dropWidget();
+    const box = $('#challenge'), note = $('#challenge-note'), send = $('form button[type=submit]');
+    if (!box) return;
+    let token = '';
+    const set = (value, message) => {
+      token = value;
+      send.disabled = !value;
+      note.textContent = message;
+    };
+    set('', 'Loading the security check…');
+    turnstile().then(t => {
+      if (!box.isConnected) return;
+      note.textContent = 'Complete the security check to continue.';
+      widget = t.render(box, {
+        sitekey: siteKey, action: kind, 'response-field': false,
+        theme: document.documentElement.dataset.theme || 'auto', size: box.clientWidth < 300 ? 'compact' : 'flexible',
+        callback: value => set(value, 'Security check complete.'),
+        'expired-callback': () => set('', 'The security check expired. Complete it again.'),
+        'timeout-callback': () => set('', 'The security check timed out. Complete it again.'),
+        'error-callback': () => { set('', 'The security check failed. Reload the page to try again.'); return true; }
+      });
+    }).catch(() => { if (box.isConnected) set('', 'The security check could not load. Check your connection and reload the page.'); });
+    return () => {
+      const value = token;
+      if (!value) throw { type: 'turnstile_failed' };
+      token = '';
+      return value;
+    };
+  }
   function mail(path, kind, extra = {}) {
+    const check = security(kind);
     action('form', async form => {
       const result = await api('auth/' + path, {
-        ...extra, email: form.elements.email.value.trim(), turnstileToken: kind + ':' + crypto.randomUUID()
+        ...extra, email: form.elements.email.value.trim(), turnstileToken: check()
       });
+      if (siteKey) dropWidget();
       if (result.status !== 'check_email') throw new Error();
       if (path === 'magic-link') {
         try { sessionStorage.setItem('identityReturn', next || ''); } catch {}
@@ -27,8 +87,8 @@
     } else {
       show('Finish your profile', '<p>Complete before ' + date(s.onboarding.expiresAt) + '</p>' +
         '<form><label>Display name<input name="displayName" maxlength="50" autocomplete="nickname" required></label>' +
-        '<label><input type="checkbox" name="terms" required> I accept the sample terms (' + esc(docs.terms) + ')</label>' +
-        '<label><input type="checkbox" name="privacy" required> I acknowledge the sample privacy notice (' + esc(docs.privacy) + ')</label>' +
+        '<label><input type="checkbox" name="terms" required> I accept the ' + text.sample + 'terms (' + esc(docs.terms) + ')</label>' +
+        '<label><input type="checkbox" name="privacy" required> I acknowledge the ' + text.sample + 'privacy notice (' + esc(docs.privacy) + ')</label>' +
         '<button type="submit">Finish registration</button></form>', status);
       action('form', async form => {
         const f = form.elements;
@@ -105,6 +165,7 @@
     });
   }
   start(async s => {
+    if (siteKey) dropWidget();
     if (location.pathname === '/auth/reauth') return reauth(s);
     if (s.session?.kind === 'staff') return location.replace('/staff');
     if (s.state === 'onboarding') return onboarding(s);
@@ -118,16 +179,18 @@
     show(signup ? 'Create an account' : 'Welcome back',
       ((signup ? methods.signup : methods.magicLink) ? '<form>' + email + challenge + '<button type="submit">' +
         (signup ? 'Register' : 'Send sign-in link') + '</button></form>' : '') +
-      providers.map(p => '<button id="' + p + '">Continue with ' + (p === 'google' ? 'Google' : 'Discord') + ' (local)</button> ').join('') +
+      providers.map(p => '<button id="' + p + '">Continue with ' + (p === 'google' ? 'Google' : 'Discord') + text.local + '</button> ').join('') +
       '<nav>' + (signup ? '<a href="/auth">Sign in</a>' : methods.signup ? '<a href="/auth?mode=register">Create account</a>' : '') +
       '<a href="/staff">Staff access</a></nav>',
       error ? 'Provider sign-in failed. ' + (known.includes(error) ? error.replaceAll('_',' ') : 'Try again.') :
-        query.get('step') === 'verify_email' ? 'Enter your synthetic email to request a verification link. Choose whether to connect the provider after verification.' : 'Use an @example.invalid address.');
+        query.get('step') === 'verify_email' ? 'Enter ' + text.address + ' to request a verification link. Choose whether to connect the provider after verification.' : text.hint);
     mail(signup ? 'register' : 'magic-link', signup ? 'register' : 'magic_link');
     providers.forEach(p => action('#' + p, async () => {
       const data = await api('auth/oauth/' + p + '/start', next ? { returnTo: next } : {});
       const url = new URL(data.authorizationUrl, location.origin);
-      if (url.origin !== location.origin || url.pathname !== '/auth/' + p + '/callback') throw new Error();
+      // Hosted: exactly the provider's authorization endpoint, returning here. Lab: its own callback.
+      const back = location.origin + '/auth/' + p + '/callback';
+      if (url.origin + url.pathname !== (siteKey ? authorize[p] : back) || (siteKey && url.searchParams.get('redirect_uri') !== back)) throw new Error();
       location.assign(url.href);
     }));
   });

@@ -1,15 +1,14 @@
 import type { OAuthProvider } from '../domain/oauth';
 import { deriveIdentityKeys } from './identity-crypto';
-import { hostedParts } from './hosted-runtime';
+import { hostedParts, type HostedParts } from './hosted-runtime';
 import { HOSTED_OD15_LIMITS, HOSTED_OD15_PROOFS } from './hosted-limits';
 import type { IdentityKeys } from './identity-crypto';
 import type { IdentityRuntime, IdentityRuntimeFactory } from '../identity/runtime';
+import type { RuntimeResolver, WaitUntil } from '../identity/routes';
 
 // Phase 15B hosted identity factory. Constructs an IdentityRuntime for the preview environment
 // from a validated HostedConfig + HostedParts. All secrets are read from the env bindings;
 // none are hard-coded. Keys are derived once per isolate and cached by the env object reference.
-
-type RuntimeResolver = (factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }) => IdentityRuntime | null | Promise<IdentityRuntime | null>;
 
 /** Isolate-scoped key cache: derivation happens once per Worker isolate start. */
 const keysCache = new WeakMap<object, Promise<IdentityKeys | null>>();
@@ -22,9 +21,7 @@ function getHostedKeys(env: object, secret: string): Promise<IdentityKeys | null
   return keysCache.get(env)!;
 }
 
-function buildHostedRuntime(env: unknown, keys: IdentityKeys): IdentityRuntime | null {
-  const parts = hostedParts(env, { fetchImpl: fetch });
-  if (!parts) return null;
+function buildHostedRuntime(env: unknown, parts: HostedParts, keys: IdentityKeys): IdentityRuntime | null {
   const db = (env as Record<string, unknown>).DB as D1Database | undefined;
   if (!db) return null;
   return {
@@ -32,7 +29,8 @@ function buildHostedRuntime(env: unknown, keys: IdentityKeys): IdentityRuntime |
     origin: parts.config.origin,
     db,
     keys,
-    features: { signup: true, magicLink: true, google: true, discord: true, oauthLink: true },
+    // Linking stays off until action-specific reauthentication is approved (PHASE4_APPROVED_DECISIONS.md).
+    features: { signup: true, magicLink: true, google: true, discord: true, oauthLink: false },
     oauth: { transport: parts.oauth.transport, clients: parts.oauth.clients },
     turnstile: parts.turnstile,
     mailer: parts.mailer,
@@ -40,15 +38,13 @@ function buildHostedRuntime(env: unknown, keys: IdentityKeys): IdentityRuntime |
     proofs: HOSTED_OD15_PROOFS,
     clock: () => new Date(),
     recipients: parts.recipients,
-    // Best-effort background work (no ctx.waitUntil wired yet; task starts but completion is not
-    // guaranteed if the isolate shuts down before it finishes — see NEXT_PHASE_HANDOFF.md §15B).
-    defer: (task) => { void task().catch(() => undefined); },
+    // Requests never use this one: resolveHostedRuntime replaces it with the request's waitUntil.
+    defer: () => { throw new Error('deferred work needs an execution context'); },
   };
 }
 
 /** Returns a factory that derives keys on first use and caches them per isolate. */
 export function createHostedRuntimeFactory(fetchImpl?: typeof fetch): IdentityRuntimeFactory {
-  void fetchImpl; // fetchImpl is implicit via globalThis.fetch; retained for testability
   return async (env: unknown) => {
     if (typeof env !== 'object' || !env) return null;
     const parts = hostedParts(env, { fetchImpl: fetchImpl ?? fetch });
@@ -57,12 +53,17 @@ export function createHostedRuntimeFactory(fetchImpl?: typeof fetch): IdentityRu
     if (!secret || secret.length < 32) return null;
     const keys = await getHostedKeys(env as object, secret);
     if (!keys) return null;
-    return buildHostedRuntime(env, keys);
+    return buildHostedRuntime(env, parts, keys);
   };
 }
 
-/** Preview-environment isolation gate: symmetric to resolveRuntime but for hosted config. */
-export async function resolveHostedRuntime(factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }): Promise<IdentityRuntime | null> {
+/**
+ * Preview-environment isolation gate: symmetric to resolveRuntime but for hosted config. Refuses
+ * without an execution context: workerd cancels work that waitUntil does not track, so mail
+ * would be accepted and never sent.
+ */
+export const resolveHostedRuntime: RuntimeResolver = async (factory, env, config, ctx: WaitUntil | null = null) => {
+  if (!ctx) return null;
   if (config.environment !== 'preview') return null;
   const rt = await factory(env);
   if (!rt || rt.environment !== 'preview') return null;
@@ -70,8 +71,9 @@ export async function resolveHostedRuntime(factory: IdentityRuntimeFactory, env:
   if (!rt.origin.startsWith('https://')) return null;
   if (rt.mailer.transport !== 'resend' || rt.turnstile.transport !== 'siteverify') return null;
   if (!rt.oauth || rt.oauth.transport.kind !== 'live') return null;
-  return rt;
-}
+  if (rt.features.oauthLink) return null;
+  return { ...rt, defer: (task) => ctx.waitUntil(task().catch(() => undefined)) };
+};
 
 /** Hosted provider check: requires live transport (parallel to oauthProviderEnabled in routes.ts). */
 export function hostedProviderEnabled(rt: IdentityRuntime, provider: OAuthProvider): boolean {
@@ -81,5 +83,3 @@ export function hostedProviderEnabled(rt: IdentityRuntime, provider: OAuthProvid
     && rt.oauth.transport.kind === 'live'
     && !!rt.limits.oauth;
 }
-
-export type { RuntimeResolver };

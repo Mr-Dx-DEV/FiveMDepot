@@ -1,6 +1,7 @@
 import * as oauth from 'oauth4webapi';
 import { safeReturnTo } from '../domain/safe-redirect';
 import { OAUTH_TRANSACTION_TTL_MS, validateDiscordUser, validateGoogleClaims, type OAuthIntent, type OAuthProvider, type OAuthTransaction, type ProviderIdentity } from '../domain/oauth';
+import { parseHostedOrigin } from './hosted-config';
 import { base64urlEncode, randomToken, sha256Hex } from './identity-crypto';
 
 // R5 provider abstraction. Phase 4D added the pure transaction and claim checks with a claim-only
@@ -39,6 +40,7 @@ const AUTHORIZE: Readonly<Record<OAuthProvider, string>> = {
   google: PROVIDER_METADATA.google.authorization_endpoint!,
   discord: PROVIDER_METADATA.discord.authorization_endpoint!,
 };
+const LOCAL_ORIGIN = 'http://localhost:8787';
 const SCOPES: Readonly<Record<OAuthProvider, string>> = { google: 'openid email', discord: 'identify email' };
 
 /** RFC 7636 S256: verifier is 43 base64url characters (256 random bits). */
@@ -62,16 +64,20 @@ export async function startTransaction(input: {
   intent: OAuthIntent;
   clientId: string;
   redirectUri: string;
+  /** Configured application origin. Omitted means the local development origin only. */
+  origin?: string;
   bindingHash: string;
   sessionId: string | null;
   returnTo: string;
   now: number;
 }): Promise<StartedTransaction> {
   if (input.intent === 'link' && !input.sessionId) throw new Error('link intent needs a session');
+  const origin = input.origin ?? LOCAL_ORIGIN;
   if (!Number.isSafeInteger(input.now) || !input.clientId || !/^[a-f0-9]{64}$/.test(input.bindingHash)
     || (input.intent === 'login' && input.sessionId !== null)
-    || input.redirectUri !== 'http://localhost:8787/auth/' + input.provider + '/callback') {
-    throw new Error('invalid local transaction');
+    || (origin !== LOCAL_ORIGIN && !parseHostedOrigin(origin))
+    || input.redirectUri !== origin + '/auth/' + input.provider + '/callback') {
+    throw new Error('invalid transaction');
   }
   const state = randomToken();
   const codeVerifier = randomToken();
@@ -250,7 +256,13 @@ export function createLiveTransport(fetchImpl: typeof fetch): ProviderTransport 
     kind: 'live',
     async fetch(url, init) {
       if (!LIVE_ALLOWED.has(url.split('?')[0]!)) throw new Error('provider url refused');
-      const response = await fetchImpl(url, { ...init, redirect: 'error' } as RequestInit);
+      // workerd refuses redirect 'error', and 'manual' hands back the real 3xx response, so the
+      // status is checked here. All four endpoints answer 200 on success.
+      const response = await fetchImpl(url, { ...init, redirect: 'manual' } as RequestInit);
+      if (response.status !== 200) {
+        void response.body?.cancel().catch(() => undefined);
+        throw new Error('provider status refused');
+      }
       const length = Number(response.headers.get('content-length') ?? 0);
       if (length > 65_536) throw new Error('provider response too large');
       return response;

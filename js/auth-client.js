@@ -37,6 +37,7 @@
     export_limited: 'Exports are limited to one every 24 hours.',
     consent_outdated: 'Documents changed. Review the new versions and give consent again.',
     cancelled: 'The credential request was cancelled or unavailable.',
+    turnstile_failed: 'The security check failed. Complete it again.',
     denied: 'Staff access denied. Check Access and restart if needed.'
   };
   let session, render, busy = false, pending = false, timer;

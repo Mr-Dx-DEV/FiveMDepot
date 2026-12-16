@@ -89,8 +89,9 @@ export function createSiteverifyTurnstile(options: { secret: string; fetchImpl: 
     async verify(request) {
       const form = new URLSearchParams({ secret: options.secret, response: request.token, idempotency_key: request.idempotencyKey });
       if (request.remoteIp) form.set('remoteip', request.remoteIp);
-      const response = await options.fetchImpl(SITEVERIFY, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+      const { fetchImpl } = options; // workerd refuses global fetch called as a method
+      const response = await fetchImpl(SITEVERIFY, {
+        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
         headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form,
       });
       const text = await response.text();

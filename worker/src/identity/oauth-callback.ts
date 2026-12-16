@@ -12,7 +12,7 @@ import { reserve, sourceSubject } from '../lib/rate-limit';
 import { securityEventStatement } from '../lib/security-events';
 import { BINDING_COOKIE, readIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
 import { lookupSession, newSessionStatement, type SessionContext } from '../lib/session-store';
-import { hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime, type RuntimeResolver } from './routes';
+import { executionContext, hasRecentLinkProof, OAUTH_PROVIDERS, oauthProviderEnabled, oauthReservations, resolveRuntime, type RuntimeResolver } from './routes';
 import type { IdentityRuntime, IdentityRuntimeFactory } from './runtime';
 import { sendNotice } from './notices';
 
@@ -53,7 +53,7 @@ export function oauthCallbackRoutes(factory: IdentityRuntimeFactory, resolve: Ru
   const r = new Hono<CallbackEnv>();
 
   r.get('/:provider/callback', async (c) => {
-    const rt = await resolve(factory, c.env, c.var.config);
+    const rt = await resolve(factory, c.env, c.var.config, executionContext(c));
     const provider = c.req.param('provider') as OAuthProvider;
     if (!rt || !(OAUTH_PROVIDERS as readonly string[]).includes(provider) || !providerEnabled(rt, provider)) return c.notFound();
     c.set('rt', rt);

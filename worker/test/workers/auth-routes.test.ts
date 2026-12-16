@@ -583,14 +583,13 @@ describe('disabled methods and environment isolation', () => {
   });
 
   it('keeps development-only identity adapters out of app middleware and catalogue routes', () => {
-    // After 15B wiring, index.ts intentionally imports hosted identity modules. This test verifies
-    // that app.ts and the catalogue routes remain free of identity code, and that index.ts itself
-    // imports only hosted (not development-only) adapters.
+    // Hosted identity is mounted only by preview.ts. The production entry, app.ts and the catalogue
+    // routes stay free of it (the built bundle is checked in worker/test/node/hosted-workerd.test.ts).
     const appAndRoutes = import.meta.glob(['../../src/app.ts', '../../src/routes/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     for (const [file, text] of Object.entries(appAndRoutes)) expect(text, file).not.toMatch(/identity\/|IdentityRuntime/);
     const entryPoint = import.meta.glob(['../../src/index.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     for (const [file, text] of Object.entries(entryPoint)) {
-      expect(text, file).not.toMatch(/createCaptureMailer|createMockTurnstile|resolveRuntime\b/);
+      expect(text, file).not.toMatch(/createCaptureMailer|createMockTurnstile|resolveRuntime\b|identity|hosted|scheduled/i);
     }
   });
 });

@@ -97,6 +97,13 @@
     "preview": {
       // Separate Worker (fivemdepot-preview): never shares production bindings, data or secrets.
       // Owner-only Access covers this named Worker. Keep version URLs disabled.
+      // Separate entry point: adds hosted auth pages and fails closed outside preview.
+      "main": "worker/src/preview.ts",
+      // Bundle the private identity pages into this Worker only, then run the same asset check.
+      "build": {
+        "command": "node scripts/build-hosted-pages.mjs && node scripts/verify-assets.mjs dist/public",
+        "watch_dir": "worker/src"
+      },
       "workers_dev": true,
       "preview_urls": false,
       "routes": [],

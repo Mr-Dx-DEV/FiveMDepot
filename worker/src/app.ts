@@ -119,7 +119,7 @@ export function createApp(options: CreateAppOptions = {}): App {
         const policy = c.res.headers.get('Content-Security-Policy');
         applyAuthHardening(c.res.headers);
         c.res.headers.set('X-Robots-Tag', 'noindex, nofollow');
-        if (policy?.includes("script-src 'nonce-") && config.environment === 'development' && c.res.status === 200)
+        if (policy?.includes("script-src 'nonce-") && (config.environment === 'development' || config.environment === 'preview') && c.res.status === 200)
           c.res.headers.set('Content-Security-Policy', policy);
       }
     }

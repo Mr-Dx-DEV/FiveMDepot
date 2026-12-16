@@ -37,6 +37,21 @@ describe('OAuth transaction binding (R5)', () => {
     await expect(startTransaction({ provider: 'discord', intent: 'link', clientId: CLIENT, redirectUri: 'x', bindingHash: BIND, sessionId: null, returnTo: '/', now: NOW })).rejects.toThrow();
   });
 
+  it('accepts only the callback of the configured origin, and only localhost or an exact https origin', async () => {
+    const hosted = 'https://auth-preview.fivemdepot.com';
+    const start = (origin: string | undefined, redirectUri: string) => startTransaction({
+      provider: 'google', intent: 'login', clientId: CLIENT, redirectUri, ...(origin ? { origin } : {}), bindingHash: BIND, sessionId: null, returnTo: '/account', now: NOW,
+    });
+    const ok = await start(hosted, hosted + '/auth/google/callback');
+    expect(ok.authorizationUrl.searchParams.get('redirect_uri')).toBe(hosted + '/auth/google/callback');
+    for (const [origin, uri] of [
+      [undefined, hosted + '/auth/google/callback'], [hosted, 'http://localhost:8787/auth/google/callback'],
+      [hosted, hosted + '/auth/discord/callback'], [hosted, 'https://evil.example.com/auth/google/callback'],
+      ['http://auth-preview.fivemdepot.com', 'http://auth-preview.fivemdepot.com/auth/google/callback'],
+      [hosted + '/', hosted + '//auth/google/callback'], ['http://localhost:9999', 'http://localhost:9999/auth/google/callback'],
+    ] as const) await expect(start(origin, uri), uri).rejects.toThrow('invalid transaction');
+  });
+
   it('rejects swapped browsers, provider confusion, replay, expiry, ambiguity, cancellation and wrong issuers', async () => {
     const g = await tx();
     const ok = { provider: 'google' as const, stateHash: g.transaction.stateHash, bindingHash: BIND, sessionId: null, now: NOW + 1000 };

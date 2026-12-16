@@ -197,8 +197,7 @@ describe('environment isolation', () => {
   });
 
   it('wires no identity store, cookie or CSRF module into app middleware or catalogue routes', () => {
-    // After 15B wiring, index.ts imports hosted identity modules. app.ts and catalogue routes
-    // remain free of identity internals. index.ts itself only imports the hosted factory and routes.
+    // Only preview.ts mounts hosted identity. The production entry imports none of it.
     const appAndRoutes = import.meta.glob(['../../src/app.ts', '../../src/routes/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     expect(Object.keys(appAndRoutes).length).toBeGreaterThanOrEqual(4);
     for (const [file, text] of Object.entries(appAndRoutes)) {
@@ -206,8 +205,7 @@ describe('environment isolation', () => {
     }
     const entryPoint = import.meta.glob(['../../src/index.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     for (const [file, text] of Object.entries(entryPoint)) {
-      // The entry point must not directly import low-level identity internals (store, crypto, cookie).
-      expect(text, file).not.toMatch(/session-store|auth-token-store|session-cookie|lib\/csrf|user-store|atomic-guard|identity-retention|oauth-store|oauth4webapi/);
+      expect(text, file).not.toMatch(/identity|hosted|session-store|auth-token-store|session-cookie|lib\/csrf|user-store|atomic-guard|identity-retention|oauth-store|oauth4webapi/);
     }
   });
 });

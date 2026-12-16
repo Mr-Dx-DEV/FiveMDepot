@@ -102,7 +102,19 @@ export function oauthProviderEnabled(rt: IdentityRuntime, provider: OAuthProvide
     && rt.oauth.transport.kind === 'mock' && !!rt.limits.oauth;
 }
 
-export type RuntimeResolver = (factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }) => IdentityRuntime | null | Promise<IdentityRuntime | null>;
+export type WaitUntil = Pick<ExecutionContext, 'waitUntil'>;
+export type RuntimeResolver = (
+  factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }, ctx?: WaitUntil | null,
+) => IdentityRuntime | null | Promise<IdentityRuntime | null>;
+
+/** Hono throws on `executionCtx` when the caller supplied none (app.request() in local tests). */
+export function executionContext(c: { readonly executionCtx: WaitUntil }): WaitUntil | null {
+  try {
+    return c.executionCtx;
+  } catch {
+    return null;
+  }
+}
 
 /** Shared isolation gate for every identity entry point (JSON API and OAuth callback). */
 export async function resolveRuntime(factory: IdentityRuntimeFactory, env: unknown, config: { environment: string; siteOrigin?: string }): Promise<IdentityRuntime | null> {
@@ -376,7 +388,7 @@ function tokenFailure(c: AuthContext, purpose: 'signup' | 'login', reason: strin
   throw new ApiError(400, 'invalid_or_expired_token', TOKEN_MESSAGE);
 }
 
-const feature = (name: 'signup' | 'magicLink'): MiddlewareHandler<AuthEnv> => async (c, next) => {
+const feature = (name: 'signup' | 'magicLink' | 'oauthLink'): MiddlewareHandler<AuthEnv> => async (c, next) => {
   if (!c.var.rt.features[name]) throw notFound();
   await next();
 };
@@ -419,7 +431,7 @@ export const requireAction = (action: AuthAction): MiddlewareHandler<AuthEnv> =>
 
 /** Shared isolation gate (development runtime only, else 404). */
 export const runtimeGate = (factory: IdentityRuntimeFactory, resolve: RuntimeResolver = resolveRuntime): MiddlewareHandler<AuthEnv> => async (c, next) => {
-  const rt = await resolve(factory, c.env, c.var.config);
+  const rt = await resolve(factory, c.env, c.var.config, executionContext(c));
   if (!rt) throw notFound();
   c.set('rt', rt);
   await next();
@@ -648,7 +660,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory, resolve?: Runtim
     const session = intent === 'link' ? auth.session! : null;
     if (session && !hasRecentLinkProof(session, now)) throw reauthRequired();
     const started = await startTransaction({
-      provider, intent, clientId: rt.oauth!.clients[provider]!.clientId, redirectUri: rt.origin + '/auth/' + provider + '/callback',
+      provider, intent, clientId: rt.oauth!.clients[provider]!.clientId, origin: rt.origin, redirectUri: rt.origin + '/auth/' + provider + '/callback',
       bindingHash: auth.bindingHash, sessionId: session?.sessionId ?? null, returnTo: body.returnTo ?? '/account', now: now.getTime(),
     });
     const { statements } = await newTransactionStatements(rt.db, rt.keys.oauthSeal, started.transaction,
@@ -668,7 +680,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory, resolve?: Runtim
   };
 
   r.post('/oauth/:provider/start', csrf('binding'), validJson(oauthStartRequest), (c) => oauthStart(c, 'login'));
-  r.post('/oauth/:provider/link', csrf('session'), requireAction('customer.link_identity'), validJson(oauthStartRequest), (c) => oauthStart(c, 'link'));
+  r.post('/oauth/:provider/link', feature('oauthLink'), csrf('session'), requireAction('customer.link_identity'), validJson(oauthStartRequest), (c) => oauthStart(c, 'link'));
 
   // Bounded claimant recovery: a proof requested by another browser, presented by the mailbox
   // holder, becomes a fresh proof for this browser mailed to the same address. Neutral 202 after admission.

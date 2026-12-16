@@ -43,7 +43,7 @@ describe('Resend sender', () => {
     const headers = calls[0]!.init.headers as Record<string, string>;
     expect(headers['idempotency-key']).toBe(m.idempotencyKey);
     expect(headers.authorization).toBe('Bearer ' + apiKey);
-    expect(calls[0]!.init.redirect).toBe('error');
+    expect(calls[0]!.init.redirect).toBe('manual');
     const body = JSON.parse(calls[0]!.init.body as string);
     expect(body).toMatchObject({ from: 'no-reply@dev-mail.fivemdepot.com', to: ['person@gmail.com'], tags: [{ name: 'delivery_id', value: m.idempotencyKey }] });
     expect(body.subject).not.toMatch(/^\[Dev\]/);

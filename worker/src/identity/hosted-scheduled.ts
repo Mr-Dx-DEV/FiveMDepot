@@ -7,6 +7,8 @@ import { runIdentityScheduled } from './scheduled';
 // count-only identity maintenance tasks and writes an audit row before and after each run.
 // Runs only when createHostedRuntimeFactory produces a valid runtime (hosted config valid).
 
+const RUN_LOG_RETENTION_MS = 90 * 86_400_000;
+
 export function createHostedScheduledHandler(fetchImpl?: typeof fetch): ExportedHandlerScheduledHandler<Bindings> {
   const factory = createHostedRuntimeFactory(fetchImpl);
   return async (event, env) => {
@@ -26,23 +28,31 @@ export function createHostedScheduledHandler(fetchImpl?: typeof fetch): Exported
     } catch {
       // Audit failure is non-blocking.
     }
+    // Prunes only this run log (0019): ids, times and status, no user data. Identity records stay count-only.
+    try {
+      await db.prepare('DELETE FROM identity_scheduled_runs WHERE scheduled_at < ?')
+        .bind(new Date(Date.now() - RUN_LOG_RETENTION_MS).toISOString()).run();
+    } catch {
+      // Best effort.
+    }
 
     let status: 'completed' | 'error' = 'completed';
-    let errorMessage: string | null = null;
+    // A fixed code: exception text can carry internal details into the table and the log.
+    let errorCode: string | null = null;
 
     try {
       await runIdentityScheduled(rt, log);
-    } catch (err) {
+    } catch {
       status = 'error';
-      errorMessage = err instanceof Error ? err.message : 'unknown';
-      log.error('identity.scheduled_error', { error: errorMessage });
+      errorCode = 'exception';
+      log.error('identity.scheduled_error', { errorCode });
     }
 
     // Write the FINISH audit row.
     try {
       await db.prepare(
         `UPDATE identity_scheduled_runs SET finished_at = ?, status = ?, error_message = ? WHERE id = ?`
-      ).bind(new Date().toISOString(), status, errorMessage, runId).run();
+      ).bind(new Date().toISOString(), status, errorCode, runId).run();
     } catch {
       // Best effort.
     }

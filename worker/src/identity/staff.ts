@@ -16,7 +16,13 @@ const body = z.discriminatedUnion('command', [
 ]);
 
 // Test mount (development) or hosted preview mount. Origin and environment are fixed independently of Host.
-export function staffRouter(service: StaffService & { access: StaffAccessPolicy; environment: 'development' | 'preview' }) {
+// `access` is a fixed key policy in tests and the refreshable verifier (lib/access-keys.ts) when hosted.
+export function staffRouter(service: StaffService & {
+  access: StaffAccessPolicy | ((request: Request, nowMs: number) => Promise<boolean>); environment: 'development' | 'preview';
+}) {
+  const { access } = service;
+  const ingress = typeof access === 'function' ? access
+    : (request: Request, nowMs: number) => verifyStaffAccess(request, access, nowMs);
   const app = new Hono();
   app.all('/api/v2/admin/session', async c => {
     c.header('Cache-Control', 'no-store');
@@ -33,14 +39,14 @@ export function staffRouter(service: StaffService & { access: StaffAccessPolicy;
       if ((service.environment !== 'development' && service.environment !== 'preview') || url.origin !== relyingParty(service.rp ?? service.loopback).expectedOrigin || url.search
         || (req.headers.has('origin') && req.headers.get('origin') !== url.origin)
         || (req.headers.has('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin')
-        || !await verifyStaffAccess(req, service.access, service.clock().getTime())) throw new Error();
+        || !await ingress(req, service.clock().getTime())) throw new Error();
       const cookies = req.headers.get('cookie');
       const session = await staffSession(service, readIdentityCookie(cookies, SESSION_COOKIE) ?? '', readIdentityCookie(cookies, BINDING_COOKIE) ?? '', ip);
       actor = session.actor.uid;
       if (req.method === 'GET') {
         await session.refresh();
         const { kind, state, idleExpiresAt, absoluteExpiresAt } = session.actor;
-        const factors = service.loopback && kind === 'staff' && state === 'active' ? await session.factors() : undefined;
+        const factors = (service.rp || service.loopback) && kind === 'staff' && state === 'active' ? await session.factors() : undefined;
         return c.json({ data: { factors, state: kind === 'customer' ? 'primary' : state, idleExpiresAt, absoluteExpiresAt, csrf: session.csrf } });
       }
       const supplied = req.headers.get('x-csrf-token') ?? '';

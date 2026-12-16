@@ -9,8 +9,10 @@ import { createSiteverifyTurnstile, type TurnstileVerifier } from './turnstile';
 
 // Composition of the hosted adapters from a validated HostedConfig (Phase 14). Default OFF:
 // anything short of a fully valid preview configuration returns null and constructs nothing.
-// Construction performs no network call. Nothing in index.ts imports this module, so the deployed
-// Worker bundle is unchanged until a separately reviewed wiring step.
+// Construction performs no network call.
+
+/** One source per isolate (workerd passes the same env object to every request), or its key cache and cooldown never apply. */
+const accessKeySources = new WeakMap<object, AccessKeySource>();
 
 export interface HostedParts {
   config: Extract<HostedConfig, { mode: 'hosted' }>;
@@ -28,7 +30,9 @@ export function hostedParts(env: unknown, deps: { fetchImpl: typeof fetch; now?:
   const config = hostedConfig(env);
   if (config.mode !== 'hosted') return null;
   const e = env as Record<string, string>;
-  const accessKeys = createAccessKeySource({ teamDomain: config.access.teamDomain, fetchImpl: deps.fetchImpl, now: deps.now ?? Date.now });
+  const accessKeys = accessKeySources.get(e)
+    ?? createAccessKeySource({ teamDomain: config.access.teamDomain, fetchImpl: deps.fetchImpl, now: deps.now ?? Date.now });
+  accessKeySources.set(e, accessKeys);
   return {
     config,
     relyingParty: { rpId: config.rpId, origin: config.origin, rpName: config.rpName },
