@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {"allowJs": true},
+  "include": ["../worker/worker-configuration.d.ts", "*.ts", "*/index.ts"]
+}

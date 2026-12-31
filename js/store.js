@@ -144,6 +144,7 @@
     var path;
     if (route === 'category') path = 'categories/' + encodeURIComponent(slug || 'all');
     else if (route === 'product') path = 'products/' + encodeURIComponent(slug || '');
+    else if (route === 'quote') return ROOT + 'api/v2/store/quote?' + query;
     else if (route === 'nav' || route === 'home' || route === 'packs') path = route;
     else return null;
     return ROOT + 'api/v2/catalogue/' + path + (query ? '?' + query : '');
@@ -158,8 +159,12 @@
     });
   }
 
-  // Legacy account and checkout services are unavailable on the Worker.
-  var catalogueOnly = !!document.querySelector('body[data-catalogue-only]');
+  // Purchases are open only where the Worker says so in the navigation answer. Until then, and when
+  // that answer is missing, every page is a catalogue preview.
+  var storeOpen = false;
+  /** Prices, availability and ownership, decided by the server for up to 10 products. */
+  function quote(slugs) { return api('quote', { items: slugs.join(',') }); }
+  // Legacy account services are unavailable on the Worker.
   function me() { return Promise.resolve(null); }
   function v1() { return Promise.reject(new Error('This service is unavailable.')); }
   // Site root = folder that contains js/store.js (works from sub-folders and sub-directory installs)
@@ -174,6 +179,9 @@
     if (!navPromise) {
       navPromise = api('nav').catch(function () {
         return { categories: FALLBACK_NAV, settings: {}, offline: true };
+      }).then(function (data) {
+        storeOpen = data.commerce === true;
+        return data;
       });
     }
     return navPromise;
@@ -207,9 +215,13 @@
 
   // ---------- Cart (same storage as cart.html / js/main.js) ----------
   var CART_KEY = 'fivemdepot-cart';
+  var CART_MAX = 10; // the most one checkout takes (MAX_ITEMS in store-commerce.ts)
   var Cart = {
     items: function () {
-      try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch (e) { return []; }
+      try {
+        // Entries of the old site without a slug cannot be priced.
+        return JSON.parse(localStorage.getItem(CART_KEY)).filter(function (i) { return i && typeof i.slug === 'string'; });
+      } catch (e) { return []; }
     },
     save: function (items) {
       try { localStorage.setItem(CART_KEY, JSON.stringify(items)); } catch (e) {}
@@ -219,6 +231,7 @@
       opts = opts || {};
       var items = Cart.items();
       if (!items.some(function (i) { return i.id === p.id; })) {
+        if (items.length >= CART_MAX) { toast('A cart holds up to ' + CART_MAX + ' products. Check out or remove one first.', 'error'); return false; }
         items.push({
           id: p.id, slug: p.slug, title: p.title,
           price: p.sale_price != null ? p.sale_price : p.price,
@@ -229,11 +242,25 @@
         bumpCart();
       }
       if (!opts.silent) Drawer.open(p.id);
+      return true;
     },
     remove: function (id) {
       Cart.save(Cart.items().filter(function (i) { return i.id !== id; }));
     },
     clear: function () { Cart.save([]); },
+    key: function () { return Cart.items().map(function (i) { return i.slug; }).join(); },
+    /** The cart with the server's current answer on every line. */
+    quote: function () {
+      var key = Cart.key(), saved = {};
+      Cart.items().forEach(function (i) { saved[i.slug] = i; });
+      return quote(Object.keys(saved)).then(function (q) {
+        var lines = q.items.map(function (x) {
+          var i = saved[x.slug];
+          return { id: i.id, slug: x.slug, title: x.title || i.title, image: i.image, owned: x.owned, available: x.available, priceText: x.price || '' };
+        });
+        return { key: key, lines: lines, total: q.total || 'Shown at checkout', signedIn: q.signedIn, buyable: lines.filter(function (x) { return x.available && !x.owned; }).length };
+      });
+    },
     has: function (id) { return Cart.items().some(function (i) { return i.id === id; }); },
     renderCount: function () {
       var n = Cart.items().length;
@@ -245,61 +272,11 @@
   };
   window.addEventListener('storage', function (e) { if (e.key === CART_KEY) Cart.renderCount(); });
 
-  // ---------- Wishlist ----------
-  function toggleWish(btn, productId) {
-    if (!Store.user) { location.href = loginUrl(); return; }
-    var on = !btn.classList.contains('on');
-    btn.classList.toggle('on', on);
-    v1('POST', 'account/wishlist/' + encodeURIComponent(productId), { on: on }).then(function () {
-      toast(on ? 'Saved to wishlist' : 'Removed from wishlist', 'success');
-    }).catch(function (e) { btn.classList.toggle('on', !on); toast(e.message, 'error'); });
-  }
-  /** Mark hearts of wishlisted products on the current page. */
-  function syncWishlist() {
-    if (!Store.user) return;
-    var ids = Object.keys(cardData);
-    if (!ids.length) return;
-    v1('GET', 'account/status&ids=' + ids.map(encodeURIComponent).join(',')).then(function (st) {
-      document.querySelectorAll('[data-wish]').forEach(function (b) {
-        b.hidden = false;
-        b.classList.toggle('on', st.wishlist.indexOf(b.getAttribute('data-wish')) !== -1);
-      });
-    }).catch(function () {});
-  }
-
   // ---------- Cart icon bounce ----------
   function bumpCart() {
     document.querySelectorAll('.cart-btn').forEach(function (b) {
       b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     });
-  }
-
-  // ---------- Claim a free product (login required) ----------
-  var CLAIM_KEY = 'fivemdepot-claim';
-  function claim(p, btn) {
-    if (!Store.user) {
-      try { sessionStorage.setItem(CLAIM_KEY, p.id); } catch (e) {}
-      toast('Log in or create a free account to claim it');
-      setTimeout(function () { location.href = loginUrl(); }, 600);
-      return Promise.resolve(false);
-    }
-    if (btn) { btn.disabled = true; btn.textContent = '…'; }
-    return v1('POST', 'checkout/order', { ids: [p.id] }).then(function () {
-      if (btn) { btn.textContent = '✓ Claimed'; btn.classList.add('done'); }
-      toastLink('Added to your library', 'dashboard/buyer.html', 'Open library');
-      document.dispatchEvent(new CustomEvent('store:claimed', { detail: p.id }));
-      return true;
-    }).catch(function (e) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Claim'; }
-      if (/already own/i.test(e.message)) { toastLink('You already own this', 'dashboard/buyer.html', 'Open library'); return true; }
-      toast(e.message, 'error');
-      return false;
-    });
-  }
-  function toastLink(msg, href, label) {
-    toast(msg, 'success');
-    var t = document.querySelector('.toasts .toast:last-child');
-    if (t) t.innerHTML = esc(msg) + ' · <a href="' + esc(ROOT + href) + '" style="color:var(--accent);font-weight:700">' + esc(label) + ' →</a>';
   }
 
   // ---------- Slide-in cart drawer ----------
@@ -317,6 +294,7 @@
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
         if (e.target.closest('[data-cd-close]')) { close(); return; }
+        if (e.target.closest('[data-cd-retry]')) { render(); return; }
         var rm = e.target.closest('[data-cd-rm]');
         if (rm) {
           var line = rm.closest('.cd-line');
@@ -324,24 +302,23 @@
           setTimeout(function () { Cart.remove(rm.getAttribute('data-cd-rm')); render(); }, 220);
         }
       });
-      el.addEventListener('submit', function (e) {
-        if (e.target.id !== 'cdPromoForm') return;
-        e.preventDefault();
-        var code = e.target.elements.code.value.trim().toUpperCase();
-        try { code ? localStorage.setItem('fivemdepot-promo', code) : localStorage.removeItem('fivemdepot-promo'); } catch (err) {}
-        render();
+      document.addEventListener('keydown', function (e) {
+        if (!el.classList.contains('open')) return;
+        if (e.key === 'Escape') { close(); return; }
+        if (e.key !== 'Tab') return;
+        // Keep the keyboard inside the open dialog.
+        var items = el.querySelectorAll('.cd a[href], .cd button'), first = items[0], last = items[items.length - 1];
+        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
       });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.classList.contains('open')) close(); });
     }
     function lineHtml(i, idx) {
-      var save = i.original > i.price ? i.original - i.price : 0;
       return '<div class="cd-line' + (i.id === highlight ? ' new' : '') + '" style="animation-delay:' + (idx * 40) + 'ms">' +
         '<a href="' + productUrl(i.slug) + '"><img src="' + esc(i.image || 'images/photos/default-640.jpg') + '" alt="" data-fallback="images/store/cat-default.svg"></a>' +
         '<div class="cd-info"><a class="cd-title" href="' + productUrl(i.slug) + '">' + esc(i.title) + '</a>' +
-          (i.owned ? '<span class="cd-owned">✓ You already own this — not charged</span>'
-                   : save ? '<span class="cd-save">You save ' + money(save) + '</span>' : '<span class="cd-meta">Digital resource</span>') +
+          (i.owned ? '<span class="cd-owned">✓ You already own this. It will not be charged.</span>'
+                   : '<span class="cd-meta">' + (i.available === false ? 'Not available to buy right now' : 'Digital resource') + '</span>') +
         '</div>' +
-        '<div class="cd-price">' + (i.owned ? '<s>' + money(i.price) + '</s>' : (i.price === 0 ? '<b class="up">Free</b>' : '<b>' + money(i.price) + '</b>' + (save ? '<s>' + money(i.original) + '</s>' : ''))) +
+        '<div class="cd-price">' + (i.owned || i.available === false ? '' : '<b>' + esc(i.priceText) + '</b>') +
           '<button data-cd-rm="' + esc(i.id) + '" aria-label="Remove ' + esc(i.title) + '">Remove</button></div></div>';
     }
     function render() {
@@ -354,49 +331,22 @@
         foot.innerHTML = '';
         return;
       }
-      if (catalogueOnly) {
-        body.innerHTML = local.map(lineHtml).join('');
-        foot.textContent = 'Catalogue preview. Checkout is unavailable.';
-        return;
-      }
-      // instant render from local data, then replace with server-checked prices
-      draw(local.map(function (i) { return { id: i.id, slug: i.slug, title: i.title, image: i.image, price: +i.price, original: +(i.original != null ? i.original : i.price), owned: false }; }));
-      var code = ''; try { code = localStorage.getItem('fivemdepot-promo') || ''; } catch (e) {}
-      v1('POST', 'checkout/quote', { ids: local.map(function (i) { return i.id; }), promo_code: code }).then(function (q) {
-        var live = q.items.map(function (x) { return x.id; });
-        local.forEach(function (i) { if (live.indexOf(i.id) === -1) Cart.remove(i.id); });
-        if (!q.items.length) { render(); return; }
-        draw(q.items, q);
-      }).catch(function (e) {
-        if (e.fields && e.fields.promo_code) {
-          try { localStorage.removeItem('fivemdepot-promo'); } catch (err) {}
-          toast(e.fields.promo_code, 'error'); render();
-        }
+      // The saved prices are only a first view. Nothing can be bought before the server has answered.
+      body.innerHTML = local.map(function (i, n) { return lineHtml(Object.assign({}, i, { priceText: money(i.price) }), n); }).join('');
+      if (!storeOpen) { foot.textContent = 'Catalogue preview. Checkout is unavailable.'; return; }
+      foot.innerHTML = '<p class="cd-meta" role="status">Checking current prices…</p>';
+      Cart.quote().then(function (q) {
+        if (q.key !== Cart.key()) return; // changed meanwhile: the newer render answers
+        body.innerHTML = q.lines.map(lineHtml).join('');
+        var link = '<a class="cd-viewcart" href="' + ROOT + 'cart.html">View full cart</a>';
+        foot.innerHTML = (q.buyable
+          ? '<div class="cd-row cd-total"><span>Total</span><span>' + esc(q.total) + '</span></div>' +
+            '<a class="btn btn-primary btn-lg btn-block cd-checkout" href="' + ROOT + 'account/checkout">Checkout →</a>' +
+            '<div class="cd-trust"><span>Tax is added at checkout where it applies</span></div>'
+          : '<p class="cd-meta">Nothing in your cart can be bought right now.</p>') + link;
+      }).catch(function () {
+        foot.innerHTML = '<p class="cd-meta" role="alert">Could not check current prices. Try again in a moment.</p><button class="btn btn-ghost btn-block" data-cd-retry>Try again</button>';
       });
-    }
-    function draw(items, quote) {
-      var body = el.querySelector('#cdBody'), foot = el.querySelector('#cdFoot');
-      var charge = items.filter(function (i) { return !i.owned; });
-      var original = charge.reduce(function (s, i) { return s + (i.original > i.price ? i.original : i.price); }, 0);
-      var total = quote ? quote.total : charge.reduce(function (s, i) { return s + i.price; }, 0);
-      var saved = Math.max(0, original - total);
-      body.innerHTML = items.map(lineHtml).join('') +
-        '<form class="cd-promo" id="cdPromoForm"><label for="cdPromoInput">Promo code</label><div><input id="cdPromoInput" class="input" name="code" maxlength="50" value="' + esc(quote && quote.promo ? quote.promo.code : '') + '" placeholder="Enter code"><button class="btn btn-ghost btn-sm" type="submit">Apply</button></div><small>Final price and eligibility are checked at checkout.</small></form>';
-      var checkoutBtn;
-      if (!charge.length) checkoutBtn = '<a class="btn btn-ghost btn-block" href="' + ROOT + 'dashboard/buyer.html">You own everything — open library</a>';
-      else if (Store.user) checkoutBtn = '<a class="btn btn-primary btn-lg btn-block cd-checkout" href="' + ROOT + 'checkout.html">' + (total === 0 ? 'Get them free' : 'Checkout · ' + money(total)) + ' →</a>';
-      else checkoutBtn = '<div class="cd-login"><b>Log in to checkout</b><span>Your purchases are saved to your account so you can download them any time.</span>' +
-          '<div class="cd-login-btns"><a class="btn btn-primary" href="' + ROOT + 'auth.html?next=checkout.html" data-auth-open>Log in</a>' +
-          '<a class="btn btn-ghost" href="' + ROOT + 'auth.html?mode=register&next=checkout.html">Sign up free</a></div></div>';
-      foot.innerHTML =
-        '<div class="cd-row"><span>Subtotal</span><span>' + money(original) + '</span></div>' +
-        (quote && quote.discount ? '<div class="cd-row up"><span>Promo ' + esc(quote.promo.code) + '</span><span>−' + money(quote.discount) + '</span></div>' : '') +
-        (saved && (!quote || saved > quote.discount) ? '<div class="cd-row up"><span>Product savings</span><span>−' + money(saved - (quote ? quote.discount : 0)) + '</span></div>' : '') +
-        '<div class="cd-row cd-total"><span>Total</span><span>' + money(total) + '</span></div>' +
-        (saved ? '<div class="cd-saved">🎉 You save ' + money(saved) + ' on this order</div>' : '') +
-        checkoutBtn +
-        '<div class="cd-trust"><span>Secure checkout</span><span>Available payment methods appear at checkout</span></div>' +
-        '<a class="cd-viewcart" href="' + ROOT + 'cart.html">View full cart</a>';
     }
     function open(newId) {
       build();
@@ -438,7 +388,6 @@
         '<div class="pc-media">' +
           '<a href="' + productUrl(p.slug) + '" tabindex="-1" aria-hidden="true">' + media + '</a>' + badge +
           (onSale ? '<span class="pc-sale">-' + Math.round((1 - p.sale_price / p.price) * 100) + '%</span>' : '') +
-          '<button class="pc-wish" data-wish="' + esc(p.id) + '" aria-label="Save to wishlist"' + (Store.user ? '' : ' hidden') + '>' + I.heart + '</button>' +
         '</div>' +
         '<div class="pc-body">' +
           '<div class="pc-fw">' + fw + '</div>' +
@@ -447,8 +396,7 @@
           '<div class="pc-foot">' +
             '<div class="price' + (price === 0 ? ' free' : '') + '">' + (price === 0 ? 'Free' : money(price)) +
               (onSale ? '<s>' + money(p.price) + '</s>' : '') + '</div>' +
-            (price === 0 && catalogueOnly ? '<a class="pc-claim" href="' + productUrl(p.slug) + '">Details</a>' : price === 0
-              ? '<button class="pc-claim" data-claim="' + esc(p.id) + '">Claim</button>'
+            (price === 0 ? '<a class="pc-claim" href="' + productUrl(p.slug) + '">Details</a>'
               : '<button class="pc-add" data-add="' + esc(p.id) + '" aria-label="Add to cart — ' + esc(p.title) + '">' + I.plus + '<span>Add to cart</span></button>') +
           '</div>' +
         '</div>' +
@@ -465,14 +413,10 @@
 
   // Delegated clicks for cards anywhere on the page
   document.addEventListener('click', function (e) {
-    var claimBtn = e.target.closest('[data-claim]');
-    if (claimBtn) { e.preventDefault(); var cp = cardData[claimBtn.getAttribute('data-claim')]; if (cp) claim(cp, claimBtn); return; }
     var cartLink = e.target.closest('[data-open-cart]');
     if (cartLink && !e.ctrlKey && !e.metaKey) { e.preventDefault(); Drawer.open(); return; }
     var add = e.target.closest('[data-add]');
-    if (add) { e.preventDefault(); var p = cardData[add.getAttribute('data-add')]; if (p) { add.classList.add('added'); Cart.add(p); } return; }
-    var wish = e.target.closest('[data-wish]');
-    if (wish) { e.preventDefault(); toggleWish(wish, wish.getAttribute('data-wish')); }
+    if (add) { e.preventDefault(); var p = cardData[add.getAttribute('data-add')]; if (p && Cart.add(p)) add.classList.add('added'); }
   });
 
   // ---------- Header ----------
@@ -503,7 +447,7 @@
 
   function promoHtml(p, s) {
     if (!p) {
-      return '<div class="topbar"><span class="topbar-signal" aria-hidden="true"></span><span class="topbar-label">From the depot</span><span class="topbar-copy">' + esc(catalogueOnly ? 'Preview only · Sample prices · No checkout' : s.topbar_text || 'Explore resources for your next FiveM world') + '</span>' +
+      return '<div class="topbar"><span class="topbar-signal" aria-hidden="true"></span><span class="topbar-label">From the depot</span><span class="topbar-copy">' + esc(!storeOpen ? 'Preview only · Sample prices · No checkout' : s.topbar_text || 'Explore resources for your next FiveM world') + '</span>' +
         '<a href="' + esc(s.topbar_link || 'store') + '">Explore <span aria-hidden="true">&rarr;</span></a></div>';
     }
     return '<div class="promo-bar" role="region" aria-label="Current promotion"><div class="promo-inner">' +
@@ -596,7 +540,9 @@
       (c.children || []).forEach(function (k) { drawerLinks += '<a class="sub" href="' + catUrl(k.slug) + '">' + esc(k.name) + '</a>'; });
     });
     STATIC_LINKS.forEach(function (l) { drawerLinks += '<a href="' + l.href + '">' + l.name + '</a>'; });
-    drawerLinks += '<div id="drawerAcct"><a href="auth.html" data-auth-open>Log in</a><a href="auth.html?mode=register">Create account</a></div>';
+    drawerLinks += '<div id="drawerAcct">' + (storeOpen
+      ? '<a href="account">My account</a><a href="account/library">My products</a><a href="account/orders">Orders</a>'
+      : '<a href="auth.html" data-auth-open>Log in</a><a href="auth.html?mode=register">Create account</a>') + '</div>';
 
     var name = (data.settings && data.settings.site_name) || 'FiveMDepot';
 
@@ -614,7 +560,9 @@
           '<button class="icon-btn" id="searchBtn" aria-label="Search (press /)" aria-haspopup="dialog">' + I.search + '</button>' +
           '<button class="icon-btn theme-btn" id="themeBtn" aria-label="Toggle light/dark theme">' + I.moon + I.sun + '</button>' +
           '<a class="icon-btn cart-btn" href="cart.html" data-open-cart aria-label="Cart">' + I.cart + '<span class="cart-label">Cart</span><span class="badge-count" data-cart-count></span></a>' +
-          '<div class="acct-wrap hide-sm"><a class="icon-btn account-entry" href="auth.html" id="accountBtn" data-auth-open>' + I.user + '<span>Sign in</span></a><div class="acct-menu" id="acctMenu" hidden></div></div>' +
+          '<div class="acct-wrap hide-sm">' + (storeOpen
+            ? '<a class="icon-btn account-entry" href="account" id="accountBtn">' + I.user + '<span>Account</span></a>'
+            : '<a class="icon-btn account-entry" href="auth.html" id="accountBtn" data-auth-open>' + I.user + '<span>Sign in</span></a>') + '</div>' +
           '<div class="socials">' + socialLinks(data.settings || {}) + '</div>' +
           '<button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">' + I.menu + '</button>' +
         '</div>' +
@@ -663,7 +611,6 @@
     danceNav(el);
     initCompactHeader(el);
     Cart.renderCount();
-    checkAuth();
   }
 
   function initSearch() {
@@ -691,20 +638,6 @@
     });
   }
 
-  function checkAuth() {
-    me().then(function (user) {
-      if (!user) return;
-      Store.user = user;
-      accountMenu(user);
-      document.querySelectorAll('[data-wish]').forEach(function (b) { b.hidden = false; });
-      syncWishlist();
-      var pending = null;
-      try { pending = sessionStorage.getItem(CLAIM_KEY); sessionStorage.removeItem(CLAIM_KEY); } catch (e) {}
-      if (pending) claim({ id: pending }, null);
-      document.dispatchEvent(new CustomEvent('store:user', { detail: user }));
-    });
-  }
-
   // Top bar: split each link's label into letters so they can bounce one by one on hover (CSS .nl-ch)
   function danceNav(root) {
     root.querySelectorAll('.nav > .nav-item > .nav-link').forEach(function (link) {
@@ -721,38 +654,6 @@
       link.replaceChild(wrap, node);
     });
   }
-
-  // ---------- Account menu (header + mobile drawer) ----------
-  function accountMenu(user) {
-    var links = [
-      ['dashboard/buyer.html', 'My library'], ['dashboard/buyer.html?tab=orders', 'Orders'],
-      ['dashboard/buyer.html?tab=wishlist', 'Wishlist'], ['dashboard/buyer.html?tab=settings', 'Account settings']
-    ];
-    if (user.role === 'ADMIN') links.splice(0, 0, ['admin/', 'Admin panel']);
-    var items = links.map(function (l) { return '<a href="' + ROOT + l[0] + '">' + esc(l[1]) + '</a>'; }).join('');
-    var initial = esc((user.name || user.email || '?').charAt(0).toUpperCase());
-
-    var btn = document.getElementById('accountBtn'), menu = document.getElementById('acctMenu');
-    if (btn && menu) {
-      btn.outerHTML = '<button class="icon-btn acct-avatar" id="accountBtn" aria-haspopup="true" aria-expanded="false" aria-label="My account">' + initial + '</button>';
-      btn = document.getElementById('accountBtn');
-      menu.innerHTML = '<div class="acct-who"><b>' + esc(user.name || '') + '</b><small>' + esc(user.email || '') + '</small></div>' + items +
-        '<button type="button" class="acct-logout" data-logout>Log out</button>';
-      var open = function (v) { menu.hidden = !v; btn.setAttribute('aria-expanded', String(v)); };
-      btn.addEventListener('click', function (e) { e.stopPropagation(); open(menu.hidden); });
-      document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.acct-wrap')) open(false); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
-    }
-    var d = document.getElementById('drawerAcct');
-    if (d) d.innerHTML = '<span class="drawer-who">' + esc(user.name || user.email) + '</span>' + items + '<a href="#" data-logout>Log out</a>';
-  }
-
-  function logout() {
-    location.assign(ROOT + 'account');
-  }
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-logout]')) { e.preventDefault(); logout(); }
-  });
 
   // ---------- Footer ----------
   function renderFooter(data) {
@@ -772,13 +673,15 @@
             '<div style="display:flex;gap:4px">' + socialLinks(s) + '</div></div>' +
           '<div><h2>Products</h2><ul>' + cats + '<li><a href="' + listUrl('all') + '">All Products</a></li></ul></div>' +
           '<div><h2>Resources</h2><ul><li><a href="documentation.html?type=blog">Blog</a></li><li><a href="documentation.html?type=tutorial">Tutorials</a></li><li><a href="documentation.html?type=tool">Tools</a></li><li><a href="documentation.html?type=doc">Docs</a></li><li><a href="' + listUrl('free-assets') + '">Free Assets</a></li></ul></div>' +
-          '<div><h2>Support</h2><ul><li><a href="dashboard/buyer.html">My Purchases</a></li>' +
+          '<div><h2>Support</h2><ul><li><a href="' + (storeOpen ? 'account/library' : 'dashboard/buyer.html') + '">My Purchases</a></li>' +
             (s.social_discord ? '<li><a href="' + esc(s.social_discord) + '" target="_blank" rel="noopener">Discord Support</a></li>' : '') +
+            '<li><a href="contact">Contact us</a></li>' +
             (email ? '<li><a href="mailto:' + esc(email) + '">' + esc(email) + '</a></li>' : '') +
           '</ul></div>' +
+          '<div><h2>Legal</h2><ul><li><a href="terms">Terms of Service</a></li><li><a href="privacy">Privacy Policy</a></li><li><a href="refunds">Refund Policy</a></li></ul></div>' +
         '</div>' +
         '<div class="footer-badges"><span class="footer-badge">FiveM resources</span><span class="footer-badge">Scripts &amp; worlds</span><span class="footer-badge">Server packs</span></div>' +
-        '<p class="small muted" style="margin:18px 0 0">Catalogue preview. Purchases and downloads are unavailable.</p>' +
+        '<p class="small muted" style="margin:18px 0 0">' + (storeOpen ? 'Payment, tax and receipts are handled by Tebex.' : 'Catalogue preview. Purchases and downloads are unavailable.') + '</p>' +
         '<div class="footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(name) + (s.legal_name ? ' · operated by ' + esc(s.legal_name) : '') + '. All rights reserved.</span><span>Not affiliated with Rockstar Games or Cfx.re.</span></div>' +
       '</div></footer>';
   }
@@ -848,44 +751,12 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  // ---------- Lemon Squeezy checkout ----------
-  // Loads Lemon.js once per page. Checkouts are always created by the server (price, variant, order id);
-  // the browser only opens the returned URL in the overlay.
-  var lemonReady = null, lemonSuccess = null;
-  function loadLemon() {
-    if (!lemonReady) {
-      lemonReady = new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = 'https://app.lemonsqueezy.com/js/lemon.js';
-        s.defer = true;
-        s.onload = function () {
-          if (typeof window.createLemonSqueezy === 'function') window.createLemonSqueezy();
-          if (!window.LemonSqueezy) { lemonReady = null; reject(new Error('Could not load the secure checkout.')); return; }
-          window.LemonSqueezy.Setup({
-            eventHandler: function (ev) { if (ev && ev.event === 'Checkout.Success' && lemonSuccess) lemonSuccess(ev.data); }
-          });
-          resolve(window.LemonSqueezy);
-        };
-        s.onerror = function () { lemonReady = null; reject(new Error('Could not load the secure checkout. Check your connection or disable ad blockers and try again.')); };
-        document.head.appendChild(s);
-      });
-    }
-    return lemonReady;
-  }
-
-  // Opens the overlay checkout. info = { url, success_url }. After a successful payment the buyer is sent to
-  // success_url (Lemon Squeezy also redirects there by itself). If the overlay can't load, the checkout opens as a page.
-  function openCheckout(info) {
-    return loadLemon().then(function (L) {
-      lemonSuccess = function () { setTimeout(function () { location.href = info.success_url; }, 1200); };
-      L.Url.Open(info.url);
-    }, function () { location.href = info.url; });
-  }
-
-  var Store = window.Store = {
+  window.Store = {
     api: api, nav: nav, esc: esc, icon: icon, money: money, qs: qs,
     catUrl: catUrl, listUrl: listUrl, productUrl: productUrl, icons: I, catIcon: catIcon, catArt: catArt,
-    productCard: productCard, cart: Cart, toast: toast, reveal: reveal, user: null,
-    v1: v1, me: me, loginUrl: loginUrl, syncWishlist: syncWishlist, claim: claim, drawer: Drawer, logout: logout, openCheckout: openCheckout
+    productCard: productCard, cart: Cart, toast: toast, reveal: reveal,
+    quote: quote, v1: v1, me: me, loginUrl: loginUrl, drawer: Drawer,
+    /** Known after nav(). */
+    isOpen: function () { return storeOpen; }
   };
 })();

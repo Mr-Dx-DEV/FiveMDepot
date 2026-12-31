@@ -72,6 +72,22 @@ function validateScope(input: { environment: string; action: string; reservation
   }
 }
 
+const bucketOf = (key: CryptoKey, environment: string, action: string, r: Reservation) => hmacHex(key, [
+  r.coverAdjacent ? 'rl-pair' : 'rl', environment, r.dimension === 'global_cost' ? '*' : action,
+  r.dimension, r.windowSeconds, r.subject,
+].join('|'));
+
+/** Read only: how many more attempts the tightest of these reservations admits in its window now. */
+export async function remaining(
+  db: D1Database, key: CryptoKey, input: { environment: string; action: string; reservations: Reservation[] }, now: Date,
+): Promise<number> {
+  validateScope(input);
+  const rows = await db.batch<{ count: number }>(await Promise.all(input.reservations.map(async (r) =>
+    db.prepare('SELECT count FROM rate_limit_counters WHERE bucket = ? AND window_start = ?')
+      .bind(await bucketOf(key, input.environment, input.action, r), iso(windowStart(now, r.windowSeconds))))));
+  return Math.min(...input.reservations.map((r, i) => r.cap - (rows[i]?.results[0]?.count ?? 0)));
+}
+
 /** Assemble the same reservations inside an issuance transaction when required. */
 export async function reservationStatements(
   db: D1Database, key: CryptoKey,
@@ -82,10 +98,7 @@ export async function reservationStatements(
   const statements: D1PreparedStatement[] = [];
   for (const r of reservations) {
     const start = windowStart(now, r.windowSeconds);
-    const bucket = await hmacHex(key, [
-      r.coverAdjacent ? 'rl-pair' : 'rl', environment, r.dimension === 'global_cost' ? '*' : action,
-      r.dimension, r.windowSeconds, r.subject,
-    ].join('|'));
+    const bucket = await bucketOf(key, environment, action, r);
     // Each pair of consecutive windows shares a counter. No weighting or per-request rows.
     for (let i = 0; i < (r.coverAdjacent ? 2 : 1); i++) {
       const slot = start.getTime() + i * r.windowSeconds * 1000;

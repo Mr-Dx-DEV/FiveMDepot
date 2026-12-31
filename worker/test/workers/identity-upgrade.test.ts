@@ -17,7 +17,9 @@ it('reproduces the 0004 NULL date bypass and refuses to upgrade unexplained iden
     '0011_delivery_times_and_restart.sql', '0012_account_lifecycle.sql', '0013_proof_request_times.sql',
     '0014_lifecycle_seals.sql', '0015_purged_owner_invariants.sql',
     '0016_oauth_identity_provenance.sql', '0017_staff_security.sql', '0018_staff_authority.sql',
-    '0019_scheduler_audit.sql']);
+    '0019_scheduler_audit.sql', '0020_commerce.sql', '0021_commerce_guards.sql', '0022_commerce_operations.sql',
+    '0023_order_disputes.sql', '0024_order_evidence.sql', '0025_order_recovery.sql', '0026_recovery_closure.sql', '0027_recovery_evidence.sql', '0028_decision_evidence.sql', '0030_recovery_cases.sql', '0031_legal_texts.sql',
+    '0032_agency_enquiries.sql']);
   await applyD1Migrations(db, migrations.slice(0, 3));
   for (const f of testEnv.TEST_FIXTURES) await db.batch(f.queries.map(q => db.prepare(q)));
   const before = await snapshot();

@@ -486,7 +486,7 @@ describe('account export (spec §7)', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const text = await res.text();
     const data = JSON.parse(text);
-    expect(Object.keys(data).sort()).toEqual(['consent', 'deletionRequests', 'format', 'generatedAt', 'identities', 'preferences', 'profile', 'securityEvents', 'sessions', 'version']);
+    expect(Object.keys(data).sort()).toEqual(['consent', 'deletionRequests', 'format', 'generatedAt', 'identities', 'preferences', 'profile', 'purchases', 'securityEvents', 'sessions', 'version']);
     expect(Object.keys(data.profile).sort()).toEqual(['createdAt', 'displayName', 'email', 'emailVerifiedAt']);
     expect(data.identities).toEqual([{ provider: 'discord', linkedAt: linkedAt.toISOString(), lastUsedAt: null }]);
     expect(Object.keys(data.sessions[0]).sort()).toEqual(['absoluteExpiresAt', 'createdAt', 'current', 'idleExpiresAt', 'lastSeenAt', 'method', 'revokeReason', 'revokedAt']);
@@ -494,6 +494,7 @@ describe('account export (spec §7)', () => {
     expect(data.consent.map((c: any) => Object.keys(c).sort().join())).toEqual(['action,document,recordedAt,version', 'action,document,recordedAt,version']);
     expect(data.preferences).toEqual({ loginAlerts: false, criticalNotices: 'mandatory' });
     expect(data.deletionRequests).toEqual([]);
+    expect(data.purchases).toEqual({ orders: [], products: [], checkouts: [], downloads: [], cases: [] });
     for (const e of data.securityEvents) expect(Object.keys(e).sort()).toEqual(['at', 'details', 'event', 'method', 'outcome']);
     expect(data.securityEvents.map((e: any) => e.event)).toContain('reauth.confirmed');
 

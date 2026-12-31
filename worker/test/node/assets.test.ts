@@ -35,6 +35,14 @@ describe('built public artifact (dist/public)', () => {
       expect(files).not.toContain(file);
   });
 
+  it('names no payment provider this site does not use', () => {
+    expect(list(PUBLIC)).not.toContain('js/pricing.js');
+    expect(readFileSync(join(ROOT, 'js/account.js'), 'utf8')).not.toMatch(/free trial|account\/subscription|data-tab="subscription"/i);
+    for (const f of ['pricing.html', 'welcome.html', 'cart.html', 'checkout.html', 'dashboard/buyer.html']) {
+      expect(readFileSync(join(PUBLIC, f), 'utf8'), f).not.toMatch(/lemon ?squeezy|merchant of record|pricing\.js|free trial|and subscription plans|\$10|unlimited downloads/i);
+    }
+  });
+
   it('contains no server-side, private or unauthorised files', () => {
     const files = list(PUBLIC);
     const bad = files.filter((f) =>

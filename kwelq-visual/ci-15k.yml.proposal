@@ -1,0 +1,216 @@
+# Inactive 15K proposal for A and B on main only. Separate external workflow review required.
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, 'feat/kwelq-public-source', 'security/remove-shared-seed']
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Windows verification
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      npm_config_audit: 'false'
+      npm_config_ignore_scripts: 'true'
+      npm_config_update_notifier: 'false'
+      GIT_NO_LAZY_FETCH: '1'
+      GIT_TERMINAL_PROMPT: '0'
+      npm_config_fund: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          architecture: x64
+          package-manager-cache: false
+      - name: Verify approval, revision, schema and export before dependency execution
+        env:
+          REVIEW_A: ${{ vars.KWELQ_REVIEW_A }}
+          REVIEW_B: ${{ vars.KWELQ_REVIEW_B }}
+        shell: pwsh
+        run: |
+          @'
+          const {execFileSync}=require('node:child_process');
+          const {join,dirname}=require('node:path');
+          const {mkdirSync,writeFileSync,mkdtempSync,appendFileSync}=require('node:fs');
+          const assert=require('node:assert/strict');
+          const git=(...args)=>execFileSync('git',args);
+          const {createHash}=require('node:crypto');
+          const {readFileSync}=require('node:fs');
+          const env=process.env;
+          const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8'));
+          const base='5427eab334b8f41efd624ab593e4783bf031b1fd';
+          const security='security/remove-shared-seed';
+          const sites='feat/kwelq-public-source';
+          const push=env.GITHUB_EVENT_NAME==='push';
+          const ref=push?env.GITHUB_REF_NAME:env.GITHUB_HEAD_REF;
+          assert.equal(process.version,'v22.24.0');
+          assert.equal(process.arch,'x64');
+          assert.equal(event.repository.id,1384783106);
+          assert.equal(git('rev-parse','HEAD').toString().trim(),env.GITHUB_SHA);
+          if (push) {
+            assert.equal(env.GITHUB_REF,'refs/heads/'+ref);
+            assert.equal(event.after,env.GITHUB_SHA);
+            assert.ok([security,sites,'main'].includes(ref));
+          } else {
+            assert.equal(env.GITHUB_EVENT_NAME,'pull_request');
+            const pr=event.pull_request;
+            assert.equal(pr.head.repo.id,event.repository.id);
+            assert.equal(pr.head.ref,ref);
+            assert.equal(pr.base.ref,'main');
+            assert.ok(ref===security||ref===sites);
+            if(ref===security) assert.equal(pr.base.sha,base);
+            else assert.notEqual(pr.base.sha,base);
+          }
+          const site=ref===sites||(ref==='main'&&event.before!==base);
+          // Non-secret records from the owner-controlled offline comparison. Missing = stop.
+          const record=JSON.parse((site?env.REVIEW_B:env.REVIEW_A)||'null');
+          assert.ok(record && record.stage===(site?'B':'A'));
+          for(const id of [record.head,record.parent,record.base,record.tree]){
+            assert.ok(typeof id==='string' && /^[a-f0-9]{40}$/.test(id) && !/^0+$/.test(id));
+          }
+          assert.ok(site?record.parent===record.base&&record.base!==base:record.base===base);
+          const sha256=data=>createHash('sha256').update(data).digest('hex');
+          assert.ok(sha256(git('cat-file','blob','HEAD:.github/workflows/ci.yml'))===record.workflow);
+          assert.equal(git('rev-parse','HEAD^{tree}').toString().trim(),record.tree);
+          const meta=git('cat-file','commit','HEAD').toString().split('\n\n',1)[0];
+          const parents=Array.from(meta.matchAll(/^parent ([0-9a-f]{40})$/gm),m=>m[1]);
+          if(push && ref!=='main'){
+            assert.equal(env.GITHUB_SHA,record.head);
+            assert.deepEqual(parents,[record.parent]);
+          }else{
+            if(push)assert.equal(event.before,record.base);
+            else{
+              assert.equal(event.pull_request.base.sha,record.base);
+              assert.equal(event.pull_request.head.sha,record.head);
+            }
+            assert.deepEqual(parents,[record.base,record.head]);
+          }
+          const lockPins={
+            root:['2dadeac4876a3b8614e69b5535364c4c70e71174057029f8511b81e8d1273167','b0e336b3db9e9e20240f09483f345c56f21b319a93d7bf0f88d2a5635a6e4f22'],
+            site:['dd66b471531c23dfb382ee6277ea97737aed16672a348901b5e41f072274b3a6','5274827b43eafdc2d6763535356f9d927ce19a6ede6348def3aab44c6d3e2c70']
+          };
+          function checkInputs(dir,pins){
+            for(const [i,file] of ['package.json','package-lock.json'].entries()){
+              const data=readFileSync(join(dir,file),'utf8').replace(/\r\n/g,'\n');
+              assert.equal(sha256(data),pins[i]);
+            }
+          }
+          checkInputs('.',lockPins.root);
+          // Pin every other root entry (mode, object, path) to corrected main.
+          const rows=git('ls-tree','-z','HEAD').toString().split('\0');
+          const rootRows=rows.filter(row=>!/\t(?:\.github|kwelq-public)$/.test(row));
+          assert.equal(createHash('sha256').update(rootRows.join('\0')).digest('hex'),
+            'fa2846219836164948c5309b43378b650ea68b5d5f27d6b135dca97688031f35');
+          assert.match(git('ls-tree','-rz','HEAD','.github').toString(),
+            /^100644 blob [0-9a-f]{40}\t\.github\/workflows\/ci\.yml\0$/);
+          const entry=name=>git('ls-tree','HEAD','--',name).toString().trimEnd();
+          assert.equal(entry('kwelq-public'),site?
+            '040000 tree db0f0ea9bb6f14c139c4e2747a30fc3f8f4c951f\tkwelq-public':'');
+          if (!site) {
+            appendFileSync(env.GITHUB_ENV,'SITE_READY=no\n');
+          } else {
+            const root=mkdtempSync(join(process.env.RUNNER_TEMP,'kwelq-'));
+            const rows=git('ls-tree','-rz','HEAD:kwelq-public').toString().split('\0').filter(Boolean);
+            assert.equal(rows.length,70);
+            for (const row of rows) {
+              const [,id,name]=/^100644 blob ([0-9a-f]{40})\t([\w./-]+)$/.exec(row);
+              assert.ok(name.split('/').every(p=>p&&p!=='.'&&p!=='..'&&p.toLowerCase()!=='.git'));
+              const path=join(root,name);
+              mkdirSync(dirname(path),{recursive:true});
+              writeFileSync(path,git('cat-file','blob',id),{flag:'wx'});
+            }
+            checkInputs(root,lockPins.site);
+            appendFileSync(process.env.GITHUB_ENV,'SITE_READY=yes\nSITE_ROOT='+root+'\n');
+          }
+          '@ | node -
+          if ($LASTEXITCODE -ne 0) { throw 'Tree verification failed' }
+      - name: Build and verify the four public packages when present
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:SITE_READY -eq 'yes') {
+            Set-Location -LiteralPath $env:SITE_ROOT
+            npm.cmd ci --ignore-scripts --include=dev --include=optional
+            if ($LASTEXITCODE -ne 0) { throw 'Locked dependencies failed' }
+            $env:npm_config_offline = 'true'
+            @'
+            const assert=require('node:assert/strict');
+            const {execFileSync}=require('node:child_process');
+            const {realpathSync}=require('node:fs');
+            const {resolve}=require('node:path');
+            const check=(file,expected)=>{
+              const path=resolve('node_modules',file);
+              assert.equal(realpathSync.native(path),path);
+              assert.equal(execFileSync(path,['--version'],{encoding:'utf8'}).trim(),expected);
+              return path;
+            };
+            process.env.ESBUILD_BINARY_PATH=check('@esbuild/win32-x64/esbuild.exe','0.28.2');
+            assert.equal(require('esbuild').version,'0.28.2');
+            assert.ok(require('esbuild').transformSync('const ok: boolean = true',{loader:'ts'}).code.includes('true'));
+          '@ | node -
+            if ($LASTEXITCODE -ne 0) { throw 'Site native dependency check failed' }
+            $pins = @{
+              agency = 'ee41541aad51d4e77e467783f8bbcce81a3b74598a1b1178e6d14d8d1a103573'
+              store = '65a696495098fbcda3f8da1a0e0066cbe208d050415051c0e804ad7d980ba308'
+              docs = '0312c716644b94bd85961e6630d0e9e0090a0859de7269b33fde0a37f13552da'
+              support = '7af0fc7d677b52067095909b9a9d3c9350dc50f34f0394e4fed15126bc3d49cf'
+            }
+            foreach ($id in $pins.Keys) {
+              Write-Host "Checking $id"
+              node apps/build.mjs build $id
+              if ($LASTEXITCODE -ne 0) { throw "Build failed for $id" }
+              node apps/build.mjs verify $id
+              if ($LASTEXITCODE -ne 0) { throw "Verification failed for $id" }
+              if ((Get-FileHash -Algorithm SHA256 -LiteralPath "apps/$id/dist/sha256.json").Hash -ne $pins[$id]) {
+                throw "Release drift for $id"
+              }
+            }
+          } elseif ($env:SITE_READY -ne 'no') { throw 'Missing tree decision' }
+      - run: npm.cmd ci --ignore-scripts --include=dev --include=optional
+      - name: Validate locked Windows tooling before project commands
+        shell: pwsh
+        run: |
+          @'
+          const assert=require('node:assert/strict');
+          const {execFileSync}=require('node:child_process');
+          const {realpathSync}=require('node:fs');
+          const {resolve}=require('node:path');
+          const check=(file,expected)=>{
+            const path=resolve('node_modules',file);
+            assert.equal(realpathSync.native(path),path);
+            assert.equal(execFileSync(path,['--version'],{encoding:'utf8'}).trim(),expected);
+            return path;
+          };
+          process.env.ESBUILD_BINARY_PATH=check('@esbuild/win32-x64/esbuild.exe','0.28.2');
+          assert.equal(require('esbuild').version,'0.28.2');
+          assert.ok(require('esbuild').transformSync('const ok: boolean = true',{loader:'ts'}).code.includes('true'));
+          const worker=check('@cloudflare/workerd-windows-64/bin/workerd.exe','workerd 2026-12-08');
+          assert.equal(realpathSync.native(require('workerd').default),worker);
+          assert.equal(require('wrangler/package.json').version,'4.173.1');
+          '@ | node -
+          if ($LASTEXITCODE -ne 0) { throw 'Root native dependency check failed' }
+          "npm_config_offline=true" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - run: npm.cmd run typecheck
+      - run: npm.cmd run lint -- --ignore-pattern "kwelq-public/**"
+      - run: npm.cmd test
+      - run: npm.cmd run verify:assets
+      - run: npm.cmd run cf-typegen -- --check
+      - name: Confirm this base has no D1 migration path
+        shell: pwsh
+        run: |
+          $scripts = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).scripts
+          if ($scripts.'db:migrate:local' -or (Test-Path -LiteralPath worker/migrations)) {
+            throw 'Unexpected migration inputs. Re-review the base and restore both local passes before proceeding.'
+          }
+      - run: npm.cmd run build:preview
+      - run: npm.cmd run verify:assets
+      - name: Bundle preview locally without upload
+        run: node node_modules/wrangler/bin/wrangler.js deploy --dry-run --env preview

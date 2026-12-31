@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support &amp; meetings · Kwelq</title>
+<link rel="stylesheet" href="/desk.css">
+<link rel="stylesheet" href="/requests.css">
+<body data-customer="">
+<main>
+  <header><strong><span>KQ</span> Kwelq &nbsp; / &nbsp; <b id="role"></b></strong>
+    <small>Local rehearsal · fictional details only</small></header>
+  <h1>Support &amp; meetings</h1>
+  <p>No external messages or calendar invitations. Start written entries with TEST DATA and use sample@example.invalid.</p>
+  <nav aria-label="Request type">
+    <button data-kind="ticket">Support</button><button data-kind="meeting">Meetings</button>
+    <button id="new" hidden class="primary">New request</button>
+  </nav>
+  <div id="message" role="status"></div>
+  <div class="layout">
+    <section class="queue" aria-label="Requests">
+      <label>Find a request<input id="search" type="search" maxlength="100" placeholder="Topic, category or ID" autocomplete="off"></label>
+      <label>Status<select id="status"></select></label>
+      <button id="filter">Search</button> <button id="reset">Refresh all</button>
+      <div id="rows"></div>
+    </section>
+    <section id="detail" tabindex="-1" aria-label="Request details"></section>
+  </div>
+  <template id="schedule"><!--time--></template>
+</main>
+<script src="/requests.js"></script>
+</body></html>

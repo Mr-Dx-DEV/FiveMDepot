@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import process from 'node:process';
+import console from 'node:console';
+import {root,sha,dump,json,read,write,tree} from './common.mjs';
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+for(const opt of [[],['--push']]){
+ const url=git('remote','get-url',...opt,'origin');
+ assert(/^(?:https:\/\/github.com\/|git@github.com:)Mr-Dx-DEV\/Kwelq(?:\.git)?$/i.test(url),'Check origin identity');
+}
+const head=git('rev-parse','HEAD'),branch=git('branch','--show-current');
+assert.equal(head,'dc6c14d4a45cd9c8f6c8e904dc61b641f01e1761');assert.equal(branch,'develop');
+const hash=f=>sha(fs.readFileSync(f));
+const h='.wrangler/km02h/',archive='.wrangler/km03-local/review-uAqL0u/';
+const preserved={archive:hash(archive+'checkpoint.zip'),manifest:hash(archive+'manifest.json')};
+assert.equal(preserved.archive,'186e8cc3931628b9deaa9ff8b346a8bf840007381e44a5ab2f51242aba55460c');
+assert.equal(preserved.manifest,'e78e25c48d13011e396479de6e9c861f379c4db2b1567ac3679439cc0329fa03');
+const catalogue=json(h+'reconciliation.json');
+const groups=(items,key)=>Object.fromEntries(Object.entries(Object.groupBy(items,x=>x[key])).map(([k,v])=>[k,v.length]));
+const counts={owner:groups(catalogue.owners,'site'),community:groups(catalogue.community,'status'),pins:catalogue.owners.filter(x=>x.status==='Approved pin only').length};
+assert.deepEqual(counts,{owner:{Agency:29,N3X:31,Review:1,Excluded:11},community:{pending:89,Active:52,duplicate:3,rejected:12},pins:2});
+for(const list of Object.values(catalogue))assert.equal(new Set(list.map(x=>x.id)).size,list.length);
+const pricing=catalogue.packages.map(x=>[x.id,x.price]);assert.equal(pricing.length,29);
+const base=json(h+'acceptance.json');
+assert.equal(hash(h+'reconciliation.json'),base[h+'reconciliation.json']);
+const source=['wrangler.jsonc','apps/preview.jsonc','package.json','package-lock.json','.github/workflows/ci.yml','apps/asset-policy.mjs','scripts/asset-policy.mjs','apps/build.mjs','apps/preview.ts','apps/media.json','apps/route.ts','scripts/build-assets.mjs','scripts/verify-assets.mjs','kwelq-integrate/server.mjs',...['agency','docs','support','store'].flatMap(s=>['apps/'+s+'/wrangler.jsonc','apps/'+s+'/app.json']),...['worker','kwelq-desk','kwelq-final','kwelq-admin'].flatMap(d=>fs.readdirSync(d+'/migrations').filter(f=>f.endsWith('.sql')).map(f=>d+'/migrations/'+f))];
+const inputs=Object.fromEntries(source.sort().map(f=>[f,hash(f)]));
+const build=json(root+'sealed/comparison.json');
+for(const k of ['a','b'])assert.equal(sha(dump(tree(root+'sealed/'+k))),build.packages);
+const versions={node:process.version,os:process.platform,arch:process.arch};
+for(const name of ['esbuild','typescript','zod','miniflare','wrangler'])versions[name]=json('node_modules/'+name+'/package.json').version;
+const plan={version:'KM03-refresh.1',branch,head,origin:'Mr-Dx-DEV/Kwelq',preserved,priorInputIndex:hash(h+'acceptance.json'),inputIndexEntries:Object.keys(base).length,counts,recordedTebex:pricing.length,pricePin:sha(dump(pricing)),versions,inputs,tools:tree('ops/refresh'),candidate:build.packages};
+assert(read(root+'sealed/a.browser.log').trim().length>0);
+write(root+'identity.json',dump(plan));console.log('Inventory OK',Object.keys(inputs).length,plan.inputIndexEntries);

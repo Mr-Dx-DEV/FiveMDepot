@@ -1,8 +1,9 @@
+import { registered, type Register } from '../lib/decision-register';
 import { loginAlertsEnabled } from '../lib/account-store';
 import { assertOne, classifyDbError } from '../lib/atomic-guard';
 import type { Logger } from '../lib/logger';
 import { deliveryStatement, recordDelivery, settleStaleDeliveries, stateOfOutcome, type MailClass } from '../lib/mail-delivery';
-import { deliver, type MailMessage, type NoticeTemplate } from '../lib/mailer';
+import { deliver, ORDER_NOTICES, type MailMessage, type NoticeTemplate, type OrderTemplate } from '../lib/mailer';
 import { reservationStatements, type Reservation } from '../lib/rate-limit';
 import { recipientAllowed, type AuthLimits, type IdentityRuntime } from './runtime';
 
@@ -28,8 +29,9 @@ import { recipientAllowed, type AuthLimits, type IdentityRuntime } from './runti
 // (for example one held before 0012) is rejected before any budget or delivery, and the claim guard
 // refuses a deletion template without a request. No association is ever inferred from the user.
 
-/** Login notices are routine; everything else is mandatory and critical. */
-export const noticeClass = (template: NoticeTemplate): Exclude<MailClass, 'recovery'> => (template === 'new-sign-in' ? 'routine' : 'critical');
+/** Login and order notices are routine; everything else is mandatory and critical. */
+export const noticeClass = (template: NoticeTemplate): Exclude<MailClass, 'recovery'> =>
+  (template === 'new-sign-in' || (ORDER_NOTICES as readonly string[]).includes(template) ? 'routine' : 'critical');
 
 /** Combined, routine aggregate and own-category reservations for one send. */
 export function routineReservations(limits: AuthLimits, category: 'ordinary' | 'critical'): Reservation[] {
@@ -137,6 +139,7 @@ async function attempt(rt: IdentityRuntime, log: Logger, id: string, to: string,
   const outcome = await deliver(rt.mailer, { to, template, notice, idempotencyKey: id });
   await recordDelivery(rt.db, id, stateOfOutcome(outcome), rt.clock());
   log.info('auth.mail', { template, outcome });
+  return stateOfOutcome(outcome);
 }
 
 /** Held critical notices, oldest first, while capacity lasts. Each is claimed and sent once. */
@@ -174,6 +177,78 @@ export async function flushHeldNotices(rt: IdentityRuntime, log: Logger, limit =
       continue;
     }
     await attempt(rt, log, row.id, to, row.template, dates);
+    sent++;
+  }
+  return sent;
+}
+
+/**
+ * Order emails queued by the payment writer (email_outbox), the oldest of each buyer first, so one
+ * address at its limit never fills the page. An email whose order has moved on is dropped. The claim turns the row to
+ * 'sent' and opens its mail_deliveries record in one batch, before the attempt, so an email whose
+ * outcome is unknown is never sent twice. Without budget the rows simply wait for the next run.
+ *
+ * An email says only what the order shows at that moment (view order_standing, 0030): a refund or a
+ * chargeback that Tebex reported, and nothing "open" while a case holds the order. An order whose approval
+ * is not in the register yet waits.
+ */
+export async function sendOrderNotices(rt: IdentityRuntime, log: Logger, limit = 10, register?: Register): Promise<number> {
+  if (!rt.limits.mail.length) return 0;
+  const { results } = await rt.db
+    .prepare(`SELECT e.id, e.dedupe_key AS noticeKey, o.transaction_id AS tx, replace(e.template, '_', '-') AS template, e.user_id AS userId, o.id AS orderId, o.last_event_at AS at,
+        (SELECT s.shown FROM order_standing s WHERE s.order_id = o.id) AS shown
+      FROM email_outbox e LEFT JOIN orders o ON o.id = substr(e.dedupe_key, length(e.template) + 2, 36) AND o.user_id = e.user_id
+        AND ((e.template = 'order_case' AND EXISTS (SELECT 1 FROM recovery_cases c WHERE c.transaction_id = o.transaction_id
+          AND c.user_id = o.user_id AND e.dedupe_key = 'order_case:' || o.id || ':' || c.reference || CASE WHEN c.status = 'settled' THEN ':settled' ELSE '' END)) OR (SELECT s.shown FROM order_standing s WHERE s.order_id = o.id) = CASE e.template WHEN 'order_confirmation' THEN 'paid' WHEN 'order_restored' THEN 'paid' WHEN 'order_review' THEN 'review'
+          WHEN 'order_disputed' THEN 'disputed' WHEN 'order_refunded' THEN 'refunded' WHEN 'order_charged_back' THEN 'charged_back' END)
+      WHERE e.status = 'pending' AND e.template GLOB 'order_*' AND NOT EXISTS (SELECT 1 FROM commerce_receipts r
+        WHERE r.opens = substr(e.dedupe_key, length(e.template) + 2, 36) AND r.state = 'pending')
+      ORDER BY row_number() OVER (PARTITION BY e.user_id ORDER BY e.created_at), e.created_at LIMIT ?`)
+    .bind(limit)
+    .all<{ id: string; noticeKey: string; tx: string; template: OrderTemplate; userId: string; orderId: string | null; at: string; shown: string | null }>();
+  let sent = 0;
+  for (const row of results) {
+    const to = row.orderId ? await recipient(rt, row.userId) : null;
+    const at = row.orderId ? new Date(row.at).toISOString() : '';
+    if (!to) {
+      // The order moved on (a refund before the confirmation) or the account is closed.
+      await rt.db.prepare("UPDATE email_outbox SET status = 'failed' WHERE id = ? AND status = 'pending'").bind(row.id).run();
+      log.info('auth.notice_skipped', { template: row.template, reason: 'stale' });
+      continue;
+    }
+    const now = rt.clock();
+    try {
+      if (!(await spend(rt, 'routine', [
+        rt.db.prepare(`UPDATE email_outbox SET status = 'sent', attempts = attempts + 1
+          WHERE id = ?1 AND status = 'pending' AND EXISTS (
+            SELECT 1 FROM orders o JOIN order_standing s ON s.order_id = o.id WHERE o.id = ?2 AND o.user_id = ?3 AND o.last_event_at = ?4
+              AND (email_outbox.template = 'order_case' OR s.shown = ?5))`)
+          .bind(row.id, row.orderId, row.userId, row.at, row.shown),
+        assertOne(rt.db),
+        deliveryStatement(rt.db, { id: row.id, template: row.template, mailClass: 'routine', userId: row.userId }, now),
+        eligibilityGuard(rt.db, { userId: row.userId, to, template: row.template }),
+      ], now, to))) continue; // this address or the whole budget is at its cap: the others still get their turn
+    } catch (error) {
+      if (!lostClaim(error)) throw error;
+      log.info('auth.notice_skipped', { template: row.template, reason: 'claim_lost' });
+      continue;
+    }
+    // A delivery claim is never proof of delivery. Scheduled sends have an independent
+    // record before the external attempt, and a separate result with the same notice ID.
+    const record = async (action: string, state?: string) => {
+      if (!register) return true; // isolated capture tests
+      const { final } = await registered(rt.db, register, {
+        operation: action === 'notice.attempt' ? row.id : crypto.randomUUID(), action, actor: null,
+        refs: { notice: row.id, key: row.noticeKey, transaction: row.tx, order: row.orderId, user: row.userId, state },
+      }, (receipt) => rt.db.batch([receipt]));
+      return final;
+    };
+    if (!await record('notice.attempt')) continue;
+    if (register && (!await rt.db.prepare(`SELECT 1 FROM orders o JOIN order_standing s ON o.id = s.order_id
+        JOIN commerce_state cs ON cs.data_epoch = ? WHERE o.id = ? AND o.user_id = ? AND o.last_event_at = ? AND s.shown = ?`)
+      .bind(register.epoch, row.orderId, row.userId, row.at, row.shown).first() || to !== await recipient(rt, row.userId))) continue;
+    const state = await attempt(rt, log, row.id, to, row.template, { at, order: row.orderId! });
+    await record('notice.result', state);
     sent++;
   }
   return sent;

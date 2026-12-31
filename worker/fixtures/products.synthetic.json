@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "synthetic": true,
+  "products": [
+    {
+      "id": "0b7c1f0e-5a51-4d8e-9c1a-3f2f6f0a1001",
+      "slug": "sample-dispatch-panel",
+      "title": "Sample Dispatch Panel",
+      "description": "<p>Synthetic product for the import. It does not exist.</p>",
+      "category": "jobs",
+      "tags": ["police", "script"],
+      "price": "14.00",
+      "currency": "USD",
+      "media": ["/images/photos/police-640.jpg"],
+      "features": ["Sample feature"],
+      "compatibility": ["QBCore"],
+      "packageId": "900001",
+      "rights": { "basis": "own_work", "reference": "Synthetic reference 1001", "delivery": "tebex" }
+    },
+    {
+      "id": "0b7c1f0e-5a51-4d8e-9c1a-3f2f6f0a1002",
+      "slug": "sample-harbour-office",
+      "title": "Sample Harbour Office",
+      "description": "<p>Synthetic product for the import. It does not exist.</p>",
+      "category": "mlos-maps",
+      "tags": ["mlo"],
+      "price": "9.50",
+      "currency": "USD",
+      "packageId": "900002",
+      "rights": { "basis": "licensed", "reference": "Synthetic reference 1002", "delivery": "tebex" }
+    }
+  ]
+}

@@ -28,7 +28,7 @@ describe('consent documents (immutable versions)', () => {
     expect((await json(res)).error.type).toBe('consent_outdated');
     expect(await count('consent_records')).toBe(0);
     await publishSyntheticConsent();
-    expect(await currentConsentVersions(db, T0)).toEqual({ terms: TERMS, privacy: PRIVACY });
+    expect(await currentConsentVersions(db, T0, 'development')).toEqual({ terms: TERMS, privacy: PRIVACY });
   });
 
   it('never changes, deletes, replaces, backdates or reorders a published version', async () => {

@@ -1,0 +1,27 @@
+
+/* Preserve the existing four palettes. Bring review summaries and small controls into rhythm. */
+.store .review-brief{gap:14px;align-items:center;justify-content:flex-start;flex-wrap:wrap}
+.store .review-brief>span:last-child{margin-inline-start:auto}
+.store .editorial-cover{background-position:70% center;background-size:cover}
+.store .editorial-cover h1{overflow-wrap:anywhere;text-wrap:balance}
+.store .card-body,.store .resource,.store .paid{min-width:0}
+.store .resource h2,.store .paid h2{overflow-wrap:anywhere;text-wrap:pretty}
+.store .release-check a,.docs .stack-links a,.support .popular a{display:inline-flex;align-items:center;min-height:40px}
+.agency .switcher button,.support .switcher button,.docs .guide-tools button,.store .quick-actions button{min-height:44px}
+.agency .project-name,.docs .card,.support .card{overflow-wrap:anywhere}
+@media(max-width:680px){
+ .store .work-tools.wrap{gap:6px 14px;justify-content:flex-start;padding-block:6px}
+ .store .work-tools:before{display:none}
+ .store .work-tools .tool-link{font-size:13px;min-height:40px}
+ .store .listing .editorial-cover h1{font-size:clamp(27px,7vw,42px);margin:16px 0}
+ .store .editorial-cover{padding:22px 17px}
+ .store .review-brief{font-size:14px;gap:10px}
+ .store .review-brief>span:last-child{margin-inline-start:0}
+ .docs .guide-tools{margin-block:10px}
+ .support .popular{row-gap:2px}
+ .agency .hero .selector{padding-inline:4px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .docs .cards .card,.support .cards .card,.store .resource,.agency .portfolio-strip a{transition:translate .2s ease,border-color .2s ease}
+ .docs .cards .card:hover,.support .cards .card:hover,.store .resource:hover,.agency .portfolio-strip a:hover{translate:0 -2px}
+}

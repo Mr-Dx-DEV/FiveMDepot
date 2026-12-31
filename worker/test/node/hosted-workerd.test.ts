@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LOCAL_IDENTITY } from '../../../scripts/asset-policy.mjs';
 import { hostedPages } from '../../../scripts/build-hosted-pages.mjs';
 import {
-  assertion, bundle, CERTS, deployable, EVIL, grant, HOSTED, mailTo, ORIGIN, previewAssets, PROVIDERS, providers, RESEND, SITEVERIFY, tokenOf,
+  assertion, bundle, CERTS, COMMERCE, deployable, EVIL, grant, HOSTED, mailTo, ORIGIN, previewAssets, PROVIDERS, providers, publishLegal, RESEND, SITEVERIFY, tebexEvent, tokenOf,
   world as start, wrangler, type Provider, type World,
 } from './support/hosted-world.js';
 
@@ -197,6 +197,122 @@ describe('Access signing keys in real workerd', () => {
   });
 });
 
+describe('commerce on the hosted preview', () => {
+  const w = world({ ...HOSTED, ...COMMERCE });
+  let db: Awaited<ReturnType<World['setup']>>;
+  beforeAll(async () => {
+    db = await w.setup();
+    w.tebex.packages.set(501, { name: 'Synthetic pack', price: 12.5 });
+    await db.prepare(`INSERT INTO products (id, slug, title, description, rights_status, status, published_at, price_cents)
+      VALUES ('p-501', 'synthetic-pack', 'Synthetic pack', '', 'verified', 'published', '2026-12-16T00:00:00.000Z', 1)`).run();
+  });
+  afterAll(() => w.mf.dispose());
+  const scheduled = async () => (await w.mf.getWorker() as unknown as { scheduled(o: { cron: string; scheduledTime: Date }): Promise<{ outcome: string }> })
+    .scheduled({ cron: '0 * * * *', scheduledTime: new Date() });
+
+  it('copies packages, sells through the Tebex sign-in, delivers on the signed event and mails once', async () => {
+    expect((await scheduled()).outcome).toBe('ok');
+    expect(await db.prepare("SELECT base_minor, active FROM tebex_packages WHERE package_id = '501'").first()).toEqual({ base_minor: 1250, active: 1 });
+    await db.prepare("INSERT INTO product_packages (product_id, package_id) VALUES ('p-501', '501')").run();
+
+    const b = await browser(w, '203.0.113.70');
+    expect((await b.call('GET', '/api/v2/account/orders')).status).toBe(401);
+    expect((await b.call('GET', '/api/v2/store/quote?items=synthetic-pack')).data).toMatchObject({ signedIn: false, total: '$12.50' });
+    expect((await b.call('GET', '/api/v2/catalogue/nav')).data).toHaveProperty('commerce', true);
+    await signUp(w, b, 'shopper@gmail.com');
+    // The session is known only with the request's execution context. Without it every customer got 401.
+    expect((await b.call('GET', '/api/v2/account/orders'))).toMatchObject({ status: 200, data: [] });
+
+    const started = await b.call('POST', '/api/v2/store/checkout', { items: [{ productSlug: 'synthetic-pack' }] });
+    expect(started.status).toBe(201);
+    const [basket] = [...w.tebex.baskets.values()];
+    expect(started.data.signIn[0].url).toContain(`https://ident.tebex.io/${basket!.ident}`);
+    basket!.username = 'synthetic-player';
+    const ready = await b.call('POST', `/api/v2/store/checkout/${started.data.orderRef}/continue`, {});
+    expect(ready.data.checkoutUrl).toBe(`https://pay.tebex.io/${basket!.ident}`);
+    expect((await b.call('GET', '/api/v2/account/entitlements')).data).toEqual([]);
+
+    const subject = w.tebex.pay(basket!.ident);
+    const id = randomUUID();
+    expect(await tebexEvent(w, 'payment.completed', subject, id)).toBe(200);
+    expect(await tebexEvent(w, 'payment.completed', subject, id)).toBe(200);
+    expect((await b.call('GET', `/api/v2/store/checkout/status/${started.data.orderRef}`)).data.order.status).toBe('paid');
+    expect((await b.call('GET', '/api/v2/account/entitlements')).data).toMatchObject([{ productSlug: 'synthetic-pack', delivery: 'tebex', download: null }]);
+    expect((await scheduled()).outcome).toBe('ok');
+    expect((await scheduled()).outcome).toBe('ok');
+    expect((await mailTo(w, 'shopper@gmail.com')).subject).toContain('order is confirmed');
+    expect(w.mails).toEqual([]);
+
+    expect(await tebexEvent(w, 'payment.refunded', subject)).toBe(200);
+    expect((await b.call('GET', '/api/v2/account/entitlements')).data).toEqual([]);
+  });
+
+  it('refuses staff commerce without Access and without a staff session', async () => {
+    for (const headers of [{}, { 'Cf-Access-Jwt-Assertion': assertion() }] as Record<string, string>[]) {
+      const res = await w.mf.dispatchFetch(ORIGIN + '/api/v2/admin/orders', { headers });
+      expect(res.status).toBe(403);
+      await res.arrayBuffer();
+    }
+  });
+
+  it('answers 503 when commerce is off or its flag is not exactly set', async () => {
+    for (const bindings of [HOSTED, { ...HOSTED, ...COMMERCE, COMMERCE_ENABLED: 'true' }]) {
+      const off = world(bindings);
+      try {
+        for (const path of ['/store/quote?items=a', '/account/orders', '/admin/orders', '/downloads/' + 'a'.repeat(64)]) {
+          const res = await off.mf.dispatchFetch(ORIGIN + '/api/v2' + path);
+          // Account paths ask for a session before anything else.
+          expect(res.status, path).toBe(path.startsWith('/account') ? 401 : 503);
+          await res.arrayBuffer();
+        }
+        expect(await tebexEvent(off, 'payment.completed', {})).toBe(503);
+        // The store pages offer a checkout only with this signal.
+        expect(await (await off.mf.dispatchFetch(ORIGIN + '/api/v2/catalogue/nav')).text()).not.toContain('"commerce"');
+        expect(off.outbound).toEqual([]);
+      } finally {
+        await off.mf.dispose();
+      }
+    }
+  });
+});
+
+describe('registration waits for the approved legal versions', () => {
+  it('is closed without Terms and Privacy in force, and opens when both are', async () => {
+    const w = world(HOSTED);
+    try {
+      const db = await w.setup();
+      // Published texts cannot be deleted, so empty tables need their guards removed first.
+      const { results } = await db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('consent_documents', 'legal_texts')").all<{ name: string; sql: string }>();
+      for (const { name } of results) await db.prepare(`DROP TRIGGER ${name}`).run();
+      for (const table of ['legal_texts', 'consent_documents']) await db.prepare(`DELETE FROM ${table}`).run();
+      for (const { sql } of results) await db.prepare(sql).run();
+      const b = await browser(w, '203.0.113.80');
+      const register = () => b.call('POST', '/api/v2/auth/register', { email: 'early@gmail.com', turnstileToken: 'register:' + randomUUID() });
+      const soon = () => new Date(Date.now() - 1000);
+      const page = async (path: string) => {
+        const res = await w.mf.dispatchFetch(ORIGIN + path);
+        return { status: res.status, html: await res.text() };
+      };
+      for (const path of ['/terms', '/privacy', '/refunds', '/contact']) expect((await page(path)).html).toContain('This page is not published yet');
+      expect((await b.session()).data.methods.signup).toBe(false);
+      expect((await register()).status).toBe(404);
+      await publishLegal(db, ['terms'], 'approved.1', soon());
+      expect((await register()).status).toBe(404);
+      expect(w.outbound).toEqual([]);
+      // A version without its readable text opens nothing.
+      await db.prepare('INSERT INTO consent_documents (document, version, content_sha256, effective_at, created_at) VALUES (?, ?, ?, ?, ?)')
+        .bind('privacy', 'no-text', '0'.repeat(64), new Date(Date.now() - 5000).toISOString(), new Date(Date.now() - 5000).toISOString()).run();
+      expect((await register()).status).toBe(404);
+      await publishLegal(db, ['privacy'], 'approved.1', soon());
+      expect((await page('/privacy')).html).toContain('Synthetic privacy text approved.1');
+      expect((await b.session()).data.methods.signup).toBe(true);
+      expect((await register()).status).toBe(202);
+    } finally {
+      await w.mf.dispose();
+    }
+  });
+});
+
 describe('hosted identity stays off', () => {
   const without = (name: string) => Object.fromEntries(Object.entries(HOSTED).filter(([k]) => k !== name));
   const cases: [string, Record<string, string>][] = [
@@ -295,6 +411,53 @@ describe('preview pages from the real bundle and built assets', () => {
   });
 });
 
+describe('asset versions in the preview bundle', () => {
+  const w = world(HOSTED);
+  beforeAll(async () => {
+    const db = await w.setup();
+    const seed = readFileSync(join(import.meta.dirname, '../../fixtures/catalogue.synthetic.sql'), 'utf8').replace(/^--.*$/gm, '');
+    for (const sql of seed.split(/;\s*\n/).filter((q) => q.trim())) await db.prepare(sql).run();
+  });
+  afterAll(() => w.mf.dispose());
+  const get = (path: string) => w.mf.dispatchFetch(ORIGIN + path, { redirect: 'manual' });
+
+  it('serves consistent pricing and welcome notices with commerce disabled', async () => {
+    const price = await (await get('/pricing')).text();
+    expect(price).toContain('Plans and pricing. Subscription plans are not on sale yet. You can browse single products in the store.');
+    const welcome = await (await get('/welcome')).text();
+    expect(welcome).toContain('this page confirms no subscription and no payment');
+    expect(price + welcome).not.toMatch(/trial|pricing\.js|and subscription plans|checkout and subscriptions|\$10/i);
+    expect((await get('/js/pricing.js')).status).toBe(404);
+  });
+
+  // Browsers keep CSS and JS for seven days, so only a new stamp brings new code, and only on pages that are asked for again.
+  it('every page is revalidated and names one current version of each file', async () => {
+    const stamps = new Map<string, Set<string>>();
+    const pages: [string, number][] = [['/', 200], ['/store', 200], ['/c/scripts', 200], ['/products/example-police-job', 200], ['/server-packs', 200], ['/pricing', 200],
+      ['/blog', 200], ['/docs', 200], ['/cart', 200], ['/checkout', 200], ['/welcome', 200], ['/admin/', 200], ['/no-such-page', 404], ['/products/no-such-product', 404]];
+    for (const [path, status] of pages) {
+      const res = await get(path);
+      expect(res.status, path).toBe(status);
+      expect(res.headers.get('cache-control'), path).toMatch(/no-store|no-cache|max-age=0, must-revalidate/);
+      const html = await res.text();
+      const base = new URL(/<base href="([^"]+)"/.exec(html)?.[1] ?? path, ORIGIN + path);
+      const links = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map((m) => new URL(m[1]!, base)).filter((u) => u.origin === ORIGIN);
+      expect(links.length, path).toBeGreaterThan(0);
+      for (const url of links) {
+        expect(url.search, path + ' ' + url.pathname).toMatch(/^\?v=\d{12}$/);
+        stamps.set(url.pathname, (stamps.get(url.pathname) ?? new Set()).add(url.search));
+      }
+    }
+    expect([...stamps].filter(([, versions]) => versions.size !== 1)).toEqual([]);
+    for (const [path, versions] of stamps) {
+      const res = await get(path + [...versions][0]!);
+      expect([res.status, res.headers.get('cache-control')], path).toEqual([200, 'public, max-age=604800']);
+      expect(Buffer.from(await res.arrayBuffer()).equals(readFileSync(join(assets, path))), path).toBe(true);
+    }
+    expect(stamps.size).toBeGreaterThanOrEqual(20);
+  });
+});
+
 describe('hosted staff access', () => {
   const now = () => Math.floor(Date.now() / 1000);
   const refused: [string, () => string | null][] = [
@@ -347,10 +510,11 @@ describe('hosted staff access', () => {
   });
 });
 
-describe('the production bundle holds no hosted identity code', () => {
-  const HOSTED_SOURCE = /\/(?:identity\/|preview\.ts|hosted-|resend|turnstile|access-keys|staff-|oauth-|identity-crypto|session-|mailer|csrf)|simplewebauthn|oauth4webapi/;
+describe('the production bundle holds no hosted identity or commerce code', () => {
+  const HOSTED_SOURCE = /\/(?:commerce|tebex|store-commerce|webhooks-tebex|admin-commerce|entitlements|payment-check|orders\.ts|pricing\.ts|staff-operator|admin-recovery|recovery-check|decision-register|product-import)|\/(?:identity\/|preview\.ts|hosted-|resend|turnstile|access-keys|staff-|oauth-|identity-crypto|session-|mailer|csrf)|simplewebauthn|oauth4webapi/;
   const MARKERS = ['HOSTED_IDENTITY', 'api.resend.com', 'siteverify', 'oauth2.googleapis.com', 'discord.com/api', 'cloudflareaccess', 'identity_scheduled_runs',
-    'TURNSTILE_SECRET_KEY', 'SESSION_SECRET', 'PRIVATE PREVIEW', 'window.identity', '__Host-fd_'];
+    'TURNSTILE_SECRET_KEY', 'SESSION_SECRET', 'PRIVATE PREVIEW', 'window.identity', '__Host-fd_',
+    'tebex.io', 'TEBEX_SECRET_KEY', 'TEBEX_WEBHOOK_SECRET', 'COMMERCE_ENABLED', 'commerce_issues', 'order_lines', 'entitlements', 'product_files', '/store/checkout'];
 
   it('by source file and by content, while the preview bundle has all of it', () => {
     expect(production.sources.some((s) => s.endsWith('worker/src/index.ts'))).toBe(true);
@@ -359,18 +523,25 @@ describe('the production bundle holds no hosted identity code', () => {
     expect(MARKERS.filter((m) => !preview.code.includes(m))).toEqual([]);
     expect(production.code).not.toMatch(/\bscheduled\s*[:(]/);
     expect(preview.code).toMatch(/\bscheduled\s*:/);
+    // The owner's provisioning code is in neither of them.
+    for (const { code, sources } of [preview, production]) {
+      expect(sources.filter((s) => /staff-operator|owner-provision|consent-publish/.test(s))).toEqual([]);
+      expect(code).not.toContain('staff_bootstrap VALUES');
+    }
   });
 
   it.each([['hosted values', HOSTED], ['production with every value', { ...HOSTED, ENVIRONMENT: 'production', SITE_ORIGIN: 'https://fivemdepot.com' }]] as const)(
     'and answers 404 with %s', async (_name, bindings) => {
       const w = world(bindings, production.code);
       try {
-        for (const path of [...PAGES, '/api/v2/auth/session', '/api/v2/account/profile', '/api/v2/admin/session', '/auth/google/callback']) {
+        for (const path of [...PAGES, '/api/v2/auth/session', '/api/v2/account/profile', '/api/v2/admin/session', '/auth/google/callback',
+          '/api/v2/store/quote?items=a', '/api/v2/account/orders', '/api/v2/admin/orders', '/api/v2/webhooks/tebex', '/api/v2/downloads/' + 'a'.repeat(64)]) {
           const res = await w.mf.dispatchFetch(bindings.SITE_ORIGIN + path, { redirect: 'manual', headers: { 'Cf-Access-Jwt-Assertion': assertion() } });
           expect(res.status, path).toBe(404);
           expect(res.headers.get('content-security-policy') ?? '', path).not.toContain("script-src 'nonce-");
           await res.arrayBuffer();
         }
+        expect(await (await w.mf.dispatchFetch(bindings.SITE_ORIGIN + '/api/v2/catalogue/nav')).text()).not.toContain('"commerce"');
         expect(w.outbound).toEqual([]);
       } finally {
         await w.mf.dispose();

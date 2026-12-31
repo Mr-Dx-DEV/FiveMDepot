@@ -1,0 +1,46 @@
+.store .classic-display .kq-steppers {display:flex;align-items:center;gap:6px}
+.store .classic-display .kq-steppers span {font:600 12px DM,sans-serif;color:#fff;white-space:nowrap}
+.store .classic-display .kq-steppers button,.store .classic-display .hold {
+  background:#27242e;border:1px solid #45434d;border-radius:9px;
+  padding:0 9px;min-width:36px;height:36px;min-height:36px;width:auto;color:white;font:650 16px DM,sans-serif
+}
+.store .classic-display .hold {font-size:13px;min-width:60px}
+.store .classic-display :is(.hold,.kq-steppers button):hover {background:#74203a}
+.store .classic-display .art-caption {font:550 13px/1.35 DM,sans-serif;text-transform:none;letter-spacing:0;padding:0}
+.kq-landscape,.kq-landscape svg {width:100%;height:100%}
+.store.classic .inert-code pre {height:85%;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;scrollbar-color:#a2a7bf #15151d}
+.store.classic .inert-code pre:focus-visible {outline-offset:-4px}
+.store.classic .inert-code code {font:500 clamp(13px,2.65cqw,18px)/1.62 Consolas,monospace}
+.store.classic .inert-code .lua-line {height:auto;min-height:1.62em;white-space:pre-wrap;overflow-wrap:anywhere}
+.store.classic .inert-code .lua-line small {width:3ch}
+.store.classic .kq-checklist {display:grid;grid-template-columns:repeat(3,1fr);gap:22px;border-top:1px solid var(--line);padding-block:46px}
+.store.classic .kq-checklist h2 {grid-column:1/-1;font:750 clamp(28px,3.2vw,42px)/1.14 DM,sans-serif;letter-spacing:-.04em;text-transform:none;color:var(--ink)}
+.store.classic .kq-checklist h3 {font:680 20px/1.4 DM,sans-serif;color:var(--ink);margin-bottom:8px}
+.store.classic .kq-checklist p {font:450 16px/1.6 DM,sans-serif;color:var(--muted)}
+@media(max-width:700px){
+  .store.classic .kq-checklist {grid-template-columns:1fr}
+  .store.classic .classic-display .caption-bar {gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .store header .brand svg:not(.kq-monogram)>g:first-child {animation:kq-scan .76s ease-out backwards}
+  .store .kq-dots {opacity:1}
+  .store .kq-dots circle {animation:kq-dot .35s ease-out both;transform-box:fill-box;transform-origin:center}
+  .store .kq-dots circle:nth-child(2) {animation-delay:45ms}
+  .store .kq-dots circle:nth-child(3) {animation-delay:90ms}
+  .store .kq-dots circle:nth-child(4) {animation-delay:135ms}
+  .store .kq-dots circle:nth-child(5) {animation-delay:180ms}
+  .store .kq-dots circle:nth-child(6) {animation-delay:225ms}
+  .store .kq-dots circle:nth-child(7) {animation-delay:270ms}
+  .store .kq-dots circle:nth-child(8) {animation-delay:315ms}
+  .store .kq-dots circle:nth-child(9) {animation-delay:360ms}
+  .store .kq-dots circle:nth-child(10) {animation-delay:405ms}
+  .store .kq-dots circle:nth-child(11) {animation-delay:450ms}
+  .store .classic-display:not(.held) .classic-shot>:not([hidden]) {animation:kq-shot .44s ease-out}
+}
+@keyframes kq-scan {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes kq-dot {0%,100%{opacity:0;transform:scale(.35)}45%{opacity:1;transform:scale(1.3)}}
+@keyframes kq-shot {from{opacity:.82}}
+.kq-still {font:600 12px DM,sans-serif;color:#ffe0ec;padding-inline:6px}
+.classic .classic-display .kq-dissolve {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+@media(max-width:370px){.store.classic .classic-display .modes button{padding:0 6px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.kq-dissolve{display:none}}

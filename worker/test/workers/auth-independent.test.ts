@@ -222,7 +222,7 @@ it('never reissues a session when the claimant loses the committed login respons
 it('rejects a partially recorded acceptance and restores the old session', async () => {
   const u = await onboardedUser(await testKeys());
   const op = newOperation('user.transition', 'user', u.userId);
-  const versions = await currentConsentVersions(db, T0);
+  const versions = await currentConsentVersions(db, T0, 'development');
   const [activate, seal] = activateUserStatements(db, op, {userId:u.userId,displayName:'Synthetic'}, T0);
   const records = consentRecordStatements(db, op, {
     userId: u.userId, termsVersion: versions.terms!, privacyVersion: versions.privacy!,

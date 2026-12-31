@@ -87,8 +87,8 @@
     } else {
       show('Finish your profile', '<p>Complete before ' + date(s.onboarding.expiresAt) + '</p>' +
         '<form><label>Display name<input name="displayName" maxlength="50" autocomplete="nickname" required></label>' +
-        '<label><input type="checkbox" name="terms" required> I accept the ' + text.sample + 'terms (' + esc(docs.terms) + ')</label>' +
-        '<label><input type="checkbox" name="privacy" required> I acknowledge the ' + text.sample + 'privacy notice (' + esc(docs.privacy) + ')</label>' +
+        '<label><input type="checkbox" name="terms" required> I accept the ' + text.sample + '<a href="/terms" target="_blank" rel="noopener">terms</a> (' + esc(docs.terms) + ')</label>' +
+        '<label><input type="checkbox" name="privacy" required> I acknowledge the ' + text.sample + '<a href="/privacy" target="_blank" rel="noopener">privacy notice</a> (' + esc(docs.privacy) + ')</label>' +
         '<button type="submit">Finish registration</button></form>', status);
       action('form', async form => {
         const f = form.elements;

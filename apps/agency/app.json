@@ -1,0 +1,8 @@
+{
+  "origin": "https://kwelq.com",
+  "redirectFrom": "https://www.kwelq.com",
+  "source": "apps/agency",
+  "output": "apps/agency/dist",
+  "bindings": [],
+  "publish": false
+}

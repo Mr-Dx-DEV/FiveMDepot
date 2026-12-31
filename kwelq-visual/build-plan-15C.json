@@ -1,0 +1,243 @@
+{
+  "decision": "HOLD",
+  "publicationAuthorized": false,
+  "externalAttestation": false,
+  "repository": {
+    "historicalName": "Mr-Dx-DEV/Kwelq",
+    "historicalId": 1384783106,
+    "proposedSubdirectory": "kwelq-public/",
+    "files": "publication-15C.tsv",
+    "default": "exclude",
+    "exclusionsRelativeToSource": {
+      "policy": "Default deny. Only exact paths in source and candidate above are included in each respective tree.",
+      "omittedInputs": [
+        "apps/preview.ts",
+        "apps/route.ts",
+        "apps/preview.jsonc",
+        "apps/check-preview.mjs",
+        "apps/verify-closed.mjs",
+        "kwelq-visual/isolate.mjs",
+        "kwelq-visual/compare-exports.mjs"
+      ],
+      "replacedInputs": [
+        "package.json",
+        "package-lock.json",
+        "apps/media.json"
+      ],
+      "withheldMedia": [
+        "apps/media/employment.webp",
+        "apps/media/backitems.webp",
+        "apps/media/clothing-640.jpg",
+        "apps/media/default-640.jpg",
+        "apps/media/hero-city.jpg",
+        "apps/media/mlos-maps-640.jpg",
+        "apps/media/n3x.webp",
+        "apps/media/scripts-640.jpg",
+        "apps/media/server-packs-640.jpg",
+        "apps/media/vehicles-640.jpg"
+      ],
+      "previousExports": [
+        "apps/agency/dist/**",
+        "apps/store/dist/**",
+        "apps/docs/dist/**",
+        "apps/support/dist/**",
+        "apps/dist/**",
+        "dist/**"
+      ],
+      "privateOrUnrelated": [
+        ".git/**",
+        ".github/**",
+        ".wrangler/**",
+        "node_modules/**",
+        "**/.env*",
+        "**/.dev.vars*",
+        "**/*.pem",
+        "**/*.key",
+        "**/credentials.json",
+        "**/*.sql",
+        "**/*.sqlite*",
+        "**/*.db",
+        "**/*.dump",
+        "**/*.pdf",
+        "**/*.doc*",
+        "**/*.log",
+        "**/*.tmp",
+        "**/*.map",
+        "**/uploads/**",
+        "**/backups/**",
+        "**/*.php",
+        "admin/**",
+        "dashboard/**",
+        "api/**",
+        "core/**",
+        "worker/** except worker/src/domain/sanitize.ts",
+        "kwelq-admin/**",
+        "kwelq-assist/**",
+        "storefront-local/**",
+        "ops/**",
+        "docs/**",
+        "wrangler.jsonc",
+        "images/**",
+        "**/inventory.json"
+      ],
+      "candidateAlsoExcludes": "All build source, dependency files, verification tools and review evidence. Config and checksums are control files outside dist/assets."
+    },
+    "excludedAtWorkspaceRoot": [
+      "candidate/",
+      "release-manifest.json",
+      "routes.json",
+      "cloudflare-plan.json",
+      "SHA256SUMS.txt"
+    ],
+    "excludeReviewToolsAndRecords": true
+  },
+  "reproduction": {
+    "priorManifest": "5c814cd7bfafde8dd08ec2d28218102d0cfc4a5ac02d4033e178c24fd1c80174",
+    "node": "v22.24.0",
+    "binary": "f691be7921d1e32d13307f3ed4ef16958d2ea36b69586c5a51043cbd220ca825",
+    "source": 70,
+    "listDigest": "34cc5788b661ef3ce3b55ace4e88c8a93a920cedf8417391ff7917058ca5dd8c",
+    "matched": 35,
+    "checks": 374,
+    "pages": 66,
+    "links": 110,
+    "outbound": 0,
+    "independentAttestation": false,
+    "decision": "HOLD"
+  },
+  "cloudflare": {
+    "status": "PROPOSED ONLY",
+    "automaticBuild": false,
+    "deploy": false,
+    "environmentVariables": [],
+    "secrets": [],
+    "jobs": [
+      {
+        "host": "kwelq.com",
+        "root": "kwelq-public",
+        "worker": "kwelq-agency",
+        "configuration": "apps/agency/wrangler.jsonc",
+        "entry": "apps/agency/index.ts",
+        "build": "node apps/build.mjs build agency",
+        "verify": "node apps/build.mjs verify agency",
+        "bundle": "apps/agency/dist/index.js",
+        "assets": "apps/agency/dist/assets",
+        "binding": "ASSETS",
+        "manifest": "apps/agency/dist/sha256.json",
+        "expectedManifestSHA256": "527048b86f804012735750133e174371d070b641bfac30272844de93f38af8db"
+      },
+      {
+        "host": "store.kwelq.com",
+        "root": "kwelq-public",
+        "worker": "kwelq-store",
+        "configuration": "apps/store/wrangler.jsonc",
+        "entry": "apps/store/public.ts",
+        "build": "node apps/build.mjs build store",
+        "verify": "node apps/build.mjs verify store",
+        "bundle": "apps/store/dist/index.js",
+        "assets": "apps/store/dist/assets",
+        "binding": "ASSETS",
+        "manifest": "apps/store/dist/sha256.json",
+        "expectedManifestSHA256": "24e5fae3d935859ca8798435b4bc881128c3835dab1f2e47d910908cd65919be"
+      },
+      {
+        "host": "docs.kwelq.com",
+        "root": "kwelq-public",
+        "worker": "kwelq-docs",
+        "configuration": "apps/docs/wrangler.jsonc",
+        "entry": "apps/docs/public.ts",
+        "build": "node apps/build.mjs build docs",
+        "verify": "node apps/build.mjs verify docs",
+        "bundle": "apps/docs/dist/index.js",
+        "assets": "apps/docs/dist/assets",
+        "binding": "ASSETS",
+        "manifest": "apps/docs/dist/sha256.json",
+        "expectedManifestSHA256": "14830b2fa2e853de7f68839e6724dff81dd651bb696db5a4b671addce9b945ac"
+      },
+      {
+        "host": "support.kwelq.com",
+        "root": "kwelq-public",
+        "worker": "kwelq-support",
+        "configuration": "apps/support/wrangler.jsonc",
+        "entry": "apps/support/index.ts",
+        "build": "node apps/build.mjs build support",
+        "verify": "node apps/build.mjs verify support",
+        "bundle": "apps/support/dist/index.js",
+        "assets": "apps/support/dist/assets",
+        "binding": "ASSETS",
+        "manifest": "apps/support/dist/sha256.json",
+        "expectedManifestSHA256": "c9b04539ea2bbfdb1371b64cc639fe4d762de309a0b7bb8550c1f63be3075fe6"
+      }
+    ],
+    "previewBuilds": false,
+    "productionBuilds": false,
+    "jobPathsRelativeTo": "job root",
+    "preserve": [
+      "fivemdepot",
+      "fivemdepot-preview",
+      "fivemdepot-dev"
+    ]
+  },
+  "openFindings": {
+    "10": {
+      "severity": "High",
+      "component": "Distribution and business rights",
+      "status": "OPEN"
+    },
+    "11": {
+      "severity": "High",
+      "component": "Tebex and Stripe",
+      "status": "OPEN"
+    },
+    "12": {
+      "severity": "High",
+      "component": "Backup protection and availability",
+      "status": "OPEN"
+    },
+    "01": {
+      "severity": "Critical",
+      "component": "Historical database credentials",
+      "status": "OPEN"
+    },
+    "02": {
+      "severity": "Critical",
+      "component": "Legacy administrator seed",
+      "status": "OPEN"
+    },
+    "03": {
+      "severity": "High",
+      "component": "NextAuth signing trust",
+      "status": "OPEN"
+    },
+    "04": {
+      "severity": "High",
+      "component": "Resend and Google integrations",
+      "status": "OPEN"
+    },
+    "05": {
+      "severity": "High",
+      "component": "Historical hosting and GitHub exposure",
+      "status": "OPEN"
+    },
+    "06": {
+      "severity": "High",
+      "component": "Build custody and independence",
+      "status": "OPEN"
+    },
+    "07": {
+      "severity": "High",
+      "component": "Hosted administration and sessions",
+      "status": "OPEN"
+    },
+    "08": {
+      "severity": "High",
+      "component": "Access and alternate origins",
+      "status": "OPEN"
+    },
+    "09": {
+      "severity": "High",
+      "component": "Preview assistant and service boundary",
+      "status": "OPEN"
+    }
+  }
+}

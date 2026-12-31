@@ -1,12 +1,8 @@
-import { securityEventStatement } from '../lib/security-events';
-import { relyingParty } from '../lib/staff-webauthn';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { intentSchema } from '../domain/staff-policy';
-import { hmacHex } from '../lib/identity-crypto';
-import { BINDING_COOKIE, clearIdentityCookie, readIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
-import { verifyStaffAccess, type StaffAccessPolicy } from '../lib/staff-access';
-import { staffSession, type StaffService } from '../lib/staff-store';
+import { clearIdentityCookie, serializeIdentityCookie, SESSION_COOKIE } from '../lib/session-cookie';
+import { denialsLeft, openStaffSession, recordDenial, staffWriteAllowed, type StaffGate } from '../lib/staff-gate';
 
 const body = z.discriminatedUnion('command', [
   z.strictObject({ command: z.enum(['start', 'logout', 'cancel']) }),
@@ -16,13 +12,7 @@ const body = z.discriminatedUnion('command', [
 ]);
 
 // Test mount (development) or hosted preview mount. Origin and environment are fixed independently of Host.
-// `access` is a fixed key policy in tests and the refreshable verifier (lib/access-keys.ts) when hosted.
-export function staffRouter(service: StaffService & {
-  access: StaffAccessPolicy | ((request: Request, nowMs: number) => Promise<boolean>); environment: 'development' | 'preview';
-}) {
-  const { access } = service;
-  const ingress = typeof access === 'function' ? access
-    : (request: Request, nowMs: number) => verifyStaffAccess(request, access, nowMs);
+export function staffRouter(service: StaffGate) {
   const app = new Hono();
   app.all('/api/v2/admin/session', async c => {
     c.header('Cache-Control', 'no-store');
@@ -30,18 +20,12 @@ export function staffRouter(service: StaffService & {
     c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     c.header('X-Content-Type-Options', 'nosniff');
     const req = c.req.raw;
-    const ip = req.headers.get('cf-connecting-ip') || 'unknown';
     let actor: string | null = null;
     let action = 'ingress';
     let target: string | null = null;
     try {
-      const url = new URL(req.url);
-      if ((service.environment !== 'development' && service.environment !== 'preview') || url.origin !== relyingParty(service.rp ?? service.loopback).expectedOrigin || url.search
-        || (req.headers.has('origin') && req.headers.get('origin') !== url.origin)
-        || (req.headers.has('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin')
-        || !await ingress(req, service.clock().getTime())) throw new Error();
-      const cookies = req.headers.get('cookie');
-      const session = await staffSession(service, readIdentityCookie(cookies, SESSION_COOKIE) ?? '', readIdentityCookie(cookies, BINDING_COOKIE) ?? '', ip);
+      if (new URL(req.url).search) throw new Error();
+      const session = await openStaffSession(service, req);
       actor = session.actor.uid;
       if (req.method === 'GET') {
         await session.refresh();
@@ -49,13 +33,14 @@ export function staffRouter(service: StaffService & {
         const factors = (service.rp || service.loopback) && kind === 'staff' && state === 'active' ? await session.factors() : undefined;
         return c.json({ data: { factors, state: kind === 'customer' ? 'primary' : state, idleExpiresAt, absoluteExpiresAt, csrf: session.csrf } });
       }
-      const supplied = req.headers.get('x-csrf-token') ?? '';
-      if (req.method !== 'POST' || req.headers.get('origin') !== url.origin || !/^application\/json(?:;|$)/i.test(req.headers.get('content-type') ?? '')
-        || supplied.length !== session.csrf.length || !equal(supplied, session.csrf)) throw new Error();
+      if (req.method !== 'POST' || !/^application\/json(?:;|$)/i.test(req.headers.get('content-type') ?? '')
+        || !staffWriteAllowed(req, session)) throw new Error();
       const raw = await boundedBody(req);
       const input = body.parse(JSON.parse(raw));
       action = 'intent' in input ? input.intent.action : input.command;
       target = 'intent' in input && 'target' in input.intent && input.intent.action !== 'drop-key' ? input.intent.target : actor;
+      // No guess of a code or proof is evaluated without room to audit it. Signing out always works.
+      if (input.command !== 'logout' && input.command !== 'cancel' && !await denialsLeft(service, req, actor)) return limited(c);
       if (input.command === 'options') return c.json({ data: await session.options(input.intent) });
       if (input.command === 'logout' || input.command === 'cancel') {
         await session.logout();
@@ -71,27 +56,19 @@ export function staffRouter(service: StaffService & {
       if ('signedOut' in data) c.header('Set-Cookie', clearIdentityCookie(SESSION_COOKIE));
       return c.json({ data });
     } catch {
-      const id = crypto.randomUUID();
-      try {
-        await service.db.batch([service.db.prepare(`INSERT INTO activity_log(id,user_id,actor_type,action,entity_type,entity_id,details,ip_hash,created_at)
-          VALUES(?,?,'admin',?,'staff',?,?,?,?)`).bind(id, actor, action, target, JSON.stringify({ operation: id, result: 'denied' }),
-          await hmacHex(service.keys.rateLimit, 'staff-ip/' + ip), service.clock().toISOString()),
-          securityEventStatement(service.db, { event: 'staff.denied', outcome: 'blocked', userId: actor, operationId: id }, service.clock())]);
-      } catch {
-        return c.json({ error: { code: 'unavailable', message: 'Unavailable' } }, 503);
-      }
+      const audit = await recordDenial(service, req, { actor, action, target });
+      if (audit === 'unavailable') return c.json({ error: { code: 'unavailable', message: 'Unavailable' } }, 503);
+      if (audit === 'limited') return limited(c);
       return c.json({ error: { code: 'denied', message: 'Access denied' } }, 403);
     }
   });
   return app;
 }
 
-function equal(left: string, right: string) {
-  let diff = 0;
-  for (let i = 0; i < right.length; i++)diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
-  return diff === 0;
+function limited(c: Context) {
+  c.header('Retry-After', '600');
+  return c.json({ error: { code: 'rate_limited', message: 'Too many refused requests. Please wait.' } }, 429);
 }
-
 
 async function boundedBody(request: Request) {
   const reader = request.body?.getReader();

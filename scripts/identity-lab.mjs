@@ -24,20 +24,23 @@ export async function lab() {
   d1('apply','migrations','apply','fivemdepot-dev');
   const replay = d1('replay','migrations','apply','fivemdepot-dev');
   if (!/No migrations to apply/i.test(replay)) throw new Error('Migration replay not empty');
+  d1('register','migrations','apply','fivemdepot-register-dev');
   d1('seed','execute','fivemdepot-dev','--file','worker/fixtures/catalogue.synthetic.sql');
   const key = randomUUID();
   const worker = await unstable_startWorker({
     config: resolve('wrangler.jsonc'), entrypoint, env:'development', envFiles:[],
     bindings: { LAB_CONTROL: {type:'secret_text', value:key} },
-    dev: { server: { hostname:'127.0.0.1', port:8787 }, inspector:false, persist }
+    dev: { server: { hostname:'127.0.0.1', port:8787 }, inspector:false, persist,
+      // The lab writes files right before it starts. A watcher would reload the Worker and cut off a request.
+      watch:false }
   });
   await worker.ready;
-  /** @param {string} name */
-  const control = async name => {
+  /** @param {string} name @param {object} [body] */
+  const control = async (name, body) => {
     const response = await globalThis.fetch(origin + '/api/_lab/' + name, {
-      method:'POST', redirect:'error', headers:{ 'x-lab-control':key }
+      method:'POST', redirect:'error', headers:{ 'x-lab-control':key }, body: body ? JSON.stringify(body) : undefined
     });
-    if (!response.ok) throw new Error('Lab control unavailable');
+    if (!response.ok) throw new Error(`Lab control ${name}: ${response.status} ${await response.text()}`);
     return response.json();
   };
   return { dir, persist, control, worker };

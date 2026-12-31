@@ -151,3 +151,10 @@ real critical-notification delivery.
 | 4J | Independent security audit and owner sign-off |
 
 Each subsequent milestone requires its own release to proceed. Keep AUTH-1 through AUTH-11 open. Password portions of AUTH-1/5/10 and legacy AUTH-9 are deferred or excluded from current scope. Require explicit parity disposition before launch. No change to production HOLD, commercial gates or brand. FiveMDepot remains the marketplace and Kwelq the future company brand.
+
+## 16 December 2026: review appointment and authorization gaps
+
+The owner authorized independent review of `ee84978`, but not its publication, and proposed a fresh
+Claude Opus session as reviewer subject to an eligibility check. The owner cannot conclusively
+confirm every historical authorization for `0441166` and `ee84978`. Nothing in this repository is
+retrospective approval. The full record is in [NEXT_PHASE_HANDOFF](NEXT_PHASE_HANDOFF.md).

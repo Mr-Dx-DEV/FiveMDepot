@@ -1,0 +1,94 @@
+const digestBytes=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+const fingerprint=value=>digestBytes(new TextEncoder().encode(value));
+function selectedCookie(req,name,size){
+ const pairs=(req.headers.get('Cookie')||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith(name+'='));
+ const raw=pairs[0]?.slice(name.length+1);
+ return pairs.length===1&&raw.length===size&&/^[0-9a-f]+$/.test(raw)?pairs[0]:null;
+}
+async function bounded(req,max){
+ if(!limited(req,max))return null;
+ const size=Number(req.headers.get('Content-Length'));
+ if(!size||!req.body)return null;
+ const reader=req.body.getReader(),bytes=new Uint8Array(size);let offset=0;
+ try{
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   if(offset+value.byteLength>size){await reader.cancel();return null}
+   bytes.set(value,offset);offset+=value.byteLength;
+  }
+ }finally{reader.releaseLock()}
+ return offset===size?bytes:null;
+}
+async function relay(binding,req,u,h,bytes,cookieName){
+ const result=await binding.fetch(new Request(u.href,{method:req.method,headers:h,body:bytes,redirect:'manual'}));
+ if(result.status>=300&&result.status<400)return reply(403);
+ const type=result.headers.get('Content-Type')||'';
+ if(!/^application\/json(?:;|$)/i.test(type)&&!(ADMIN&&u.pathname.startsWith('/file/')&&/^(image\/webp|video\/mp4|video\/webm|audio\/mpeg)$/.test(type)))return reply(503);
+ const set=result.headers.get('Set-Cookie'),extra={};
+ if(cookieName&&set&&set.startsWith(cookieName+'=')&&/^__Host-[a-z0-9_]+=(?:[a-f0-9]{48})?; HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=(?:0|1800)$/.test(set))extra['Set-Cookie']=set;
+ return reply(result.status,req.method==='HEAD'?null:result.body,type,extra);
+}
+async function authorize(req,env,u,subject){
+ if(env.ADMIN_DISABLED===true||!env.IDENTITY||!env.ADMIN_SERVICE)return reply(403);
+ const cookie=selectedCookie(req,'__Host-kq_admin',64);
+ if(!cookie)return reply(403);
+ const path=u.pathname,method=req.method,post=method==='POST',client=Object.hasOwn(MAP,path);
+ const file=path.match(/^\/file\/(agency|docs|store|support)\/[a-f0-9]{64}$/);
+ if(!client&&!file&&!/^\/(?:session|api\/(?:view|upload|command|layout|community|look|observations|account|preview|restore-product|catalogue))$/.test(path))return reply(404);
+ if(post&&(client||file||path==='/session'||path==='/api/view'))return reply(405);
+ const mime=req.headers.get('Content-Type')||'';
+ let bytes=null,site='admin',op='',kind='';
+ const useSite=path==='/api/upload'||path==='/api/view';
+ if(useSite){
+  if(!/^\?site=(agency|store|docs|support)$/.test(u.search))return reply(403);
+  site=u.searchParams.get('site');
+ }else if(file)site=file[1];
+ else if(path==='/api/community'||path==='/api/look')site='store';
+ if(!useSite&&!client&&u.search)return reply(403);
+ if(post){
+  const upload=path==='/api/upload';
+  if(!/^[a-f0-9]{64}$/.test(req.headers.get('X-CSRF')||''))return reply(403);
+  if(upload?!/^(image\/(?:jpeg|png|webp)|video\/(?:mp4|webm)|audio\/mpeg)$/.test(mime):!/^application\/json(?:; ?charset=utf-8)?$/i.test(mime))return reply(415);
+  bytes=await bounded(req,upload?24000000:2000000);if(!bytes)return reply(413);
+  if(!upload){
+   let q;
+   try{q=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{return reply(400)}
+   if(!q||typeof q!=='object'||Array.isArray(q))return reply(400);
+   if(path==='/api/account'&&q.op!=='revoke')return reply(403);
+   if(path==='/api/community'&&['apply','recover','refresh','resume','recheck'].includes(q.op))return reply(403);
+   if(q.site!==undefined&&site!=='admin'&&site!==q.site)return reply(403);
+   site=q.site??site;op=q.op||'';kind=q.kind||'';
+   if(!['store','docs','agency','support'].includes(site)||typeof op!=='string'||typeof kind!=='string'||!/^[a-zA-Z-]{0,48}$/.test(op)||!/^[a-zA-Z -]{0,64}$/.test(kind))return reply(403);
+  }
+ }
+ const d={type:client?'client':file?'file':'api',path,query:u.search,method,site,op,kind,mime,hash:await digestBytes(bytes||new Uint8Array())};
+ const headers=serviceRequest(req,['X-CSRF','Origin']);headers.set('Cookie',cookie);headers.set('X-Verified-Subject',subject);
+ headers.set('X-Operation',JSON.stringify(d));
+ const decision=await env.IDENTITY.fetch('https://identity.invalid/authorize',{headers,redirect:'manual'});
+ const permit=decision.headers.get('X-Decision');
+ if(decision.status===429)return reply(429);
+ if(decision.status!==204||decision.headers.get('X-Session-Active')!=='1'||decision.headers.get('X-MFA')!=='1'||!/^[a-f0-9]{64}$/.test(permit||''))return reply(403);
+ if(client)return null;
+ const h=serviceRequest(req,['Content-Type','Origin','Sec-Fetch-Site']);
+ h.set('X-Verified-Subject',subject);h.set('X-Site',site);h.set('X-Decision',permit);
+ return relay(env.ADMIN_SERVICE,req,u,h,bytes,null);
+}
+async function guide(req,env,u,subject){
+ if(!env.GUIDE||env.GUIDE_DISABLED===true)return reply(req.method==='POST'?503:204);
+ const site=PREVIEW?u.pathname.split('/')[1]:TARGET;
+ const tab=req.headers.get('X-Guide-Tab');
+ if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(tab||'')||!Object.hasOwn(SNAPSHOTS,site))return reply(403);
+ const h=serviceRequest(req,['Content-Type','X-Guide','X-Guide-Key','X-Guide-Tab','Origin','Sec-Fetch-Site']);
+ const cookie='__Host-kq_'+site+'_'+(await fingerprint(tab)).slice(0,12);
+ const pair=selectedCookie(req,cookie,48);
+ if(pair)h.set('Cookie',pair);
+ let bytes=null;
+ if(req.method==='POST'){
+  if(!pair||!/^application\/json(?:; ?charset=utf-8)?$/i.test(h.get('Content-Type')||'')||!/^[a-f0-9]{48}$/.test(h.get('X-Guide-Key')||''))return reply(403);
+  bytes=await bounded(req,4096);if(!bytes)return reply(413);
+ }
+ h.set('X-Site',site);h.set('X-Snapshot',SNAPSHOTS[site]);
+ if(PREVIEW)h.set('X-Guide-Principal',await fingerprint(site+'\0'+subject));
+ return relay(env.GUIDE,req,u,h,bytes,cookie);
+}

@@ -44,6 +44,7 @@
       "/", "/index.html", "/products/*", "/c/*", "/store", "/server-packs", "/pricing",
       "/documentation", "/documentation.html", "/blog", "/blog/*", "/tutorials", "/tutorials/*",
       "/tools", "/tools/*", "/docs", "/docs/*",
+      "/terms", "/privacy", "/refunds", "/contact", "/refund", "/refund-policy", "/support",
       "/sitemap.xml", "/robots.txt",
       "/product", "/product.html", "/category", "/category.html", "/shop", "/shop.html",
       "/auth", "/auth.html", "/auth/*", "/account", "/account.html", "/account/*",
@@ -91,6 +92,13 @@
           "binding": "DB",
           "database_name": "fivemdepot-dev",
           "migrations_dir": "worker/migrations"
+        },
+        // Decision register (worker/register), a database of its own. Local only like the one above. A
+        // hosted one needs the owner's approval. Without this binding commerce answers 503.
+        {
+          "binding": "REGISTER",
+          "database_name": "fivemdepot-register-dev",
+          "migrations_dir": "worker/register"
         }
       ]
     },

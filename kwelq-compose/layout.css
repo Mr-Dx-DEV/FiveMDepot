@@ -1,0 +1,21 @@
+.composer{--line-editor:color-mix(in srgb,currentColor 15%,transparent);--wash:color-mix(in srgb,#5774ff 9%,transparent);min-width:0}
+.compose-menu,.compose-board,.compose-tools{border:1px solid var(--line-editor);border-radius:16px;padding:14px;min-width:0}
+.compose-menu{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;background:var(--wash)}
+.compose-menu select:first-child{flex:1 1 220px;min-width:120px;max-width:100%}
+.composer select,.compose-tools input,.compose-tools textarea{min-width:0;max-width:100%}
+.compose-menu small{margin-left:auto}
+.compose-grid{display:grid;grid-template-columns:minmax(256px,28%) minmax(0,1fr);gap:12px}
+.compose-tools,.compose-board,.compose-form{display:flex;flex-direction:column;gap:10px}
+.compose-tree,.compose-form{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;max-height:34vh;min-height:175px}
+.compose-form{padding:8px 3px 16px;border-top:1px solid var(--line-editor);max-height:38vh}
+.compose-form input[type=color]{width:80px;min-height:34px;padding:3px}
+.compose-item{display:flex;align-items:center;padding:2px 8px;gap:7px;border-radius:9px}
+.compose-item.chosen,.composer [aria-pressed=true]{background:var(--wash);box-shadow:inset 3px 0 #627bff}
+.compose-item .compose-pick{min-width:0;flex:1;display:grid;text-align:left;justify-content:stretch;white-space:normal;height:auto;padding:7px;border:none;background:none;color:inherit;box-shadow:none}
+.compose-pick strong,.compose-pick small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compose-pick strong{font-size:13px;font-weight:550}
+.compose-item[draggable] .compose-pick{cursor:grab}
+.compose-stage{background:#161821;position:relative;flex:1;min-height:480px;overflow:hidden;border-radius:10px}
+.compose-stage iframe{border:0;position:absolute;inset:0 auto auto 0;max-width:none;transform-origin:0 0;background:white}
+.community-filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+@media(max-width:930px){.compose-grid{grid-template-columns:1fr}.compose-board{grid-row:1}.compose-stage{min-height:360px}.compose-tree{max-height:230px}.compose-board button,.compose-menu button{padding:8px}.compose-form{max-height:none}.composer .row{flex-wrap:wrap}}

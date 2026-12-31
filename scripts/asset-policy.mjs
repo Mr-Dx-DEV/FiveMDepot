@@ -13,6 +13,7 @@
 export const LOCAL_IDENTITY = [
   'auth.html', 'account.html', 'staff.html', 'css/identity.css',
   'js/auth-client.js', 'js/auth.js', 'js/account-new.js', 'js/staff-auth.js',
+  'js/account-commerce.js', 'js/staff-commerce.js',
 ];
 export const PUBLIC_FILES = [
   '404.html', 'admin.html', 'cart.html', 'category.html', 'checkout.html',
@@ -21,7 +22,7 @@ export const PUBLIC_FILES = [
   'dashboard/admin.html', 'dashboard/buyer.html', 'admin/index.html', 'admin/app.css', 'admin/app.js',
   ...['articles', 'dashboard', 'products', 'sales', 'site', 'taxonomy'].map((n) => `admin/pages/${n}.js`),
   ...['design-system', 'hero', 'modern', 'pages', 'pricing', 'store'].map((n) => `css/${n}.css`),
-  ...['auth-scene', 'cart', 'category', 'checkout', 'home', 'pricing', 'product', 'server-packs', 'store']
+  ...['auth-scene', 'cart', 'category', 'checkout', 'home', 'product', 'server-packs', 'store']
     .map((n) => `js/${n}.js`),
   'images/store/hero-city.svg', 'images/photos/CREDITS.txt',
   ...['clothing', 'default', 'free-assets', 'mlos-maps', 'scripts', 'server-packs', 'vehicles']

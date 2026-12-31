@@ -127,6 +127,40 @@ Apply 0005_identity_guards.sql, 0006_identity_consent_login.sql and 0007_activat
 
 ## 5. URL and SEO migration
 
+[KM02F](KWELQ_KM02F.md) verifies local ADM, AUTH, SEC, SUP and CAT workflows for the four managed candidates. The server enforces role and workspace restrictions and the QA profile verified persistence, media visibility and reversible migrations. No hosted parity, production migration or provider activation.
+
+[KM02E.2](KWELQ_KM02E2.md) extends the local CAT-1/2/3/7/9, ADM and SEC checks to catalogue import, isolated revisions, private media, bulk management and the visual review gallery. The live catalogue and centralized role checks remain open. No hosted or payment parity granted.
+
+[KM02E.1 owner selection](KWELQ_SELECTION.md) adds local CAT-1/2/3/7/9 and ADM evidence for 61 retained GitHub records, immutable destination assignments, exclusion enforcement and private placement controls. No hosted parity or redistribution clearance is granted.
+
+[KM02E.1](KWELQ_KM02E1.md) preserves the KM02E URL set. Local CAT-1/2/3/7/9 and PLT-4/6/7/8 checks cover pinned resource placements, product presentation, synchronization and isolation. The owner dashboard and synthetic feedback grant no hosted ADM, COM, DEL or SUP parity.
+
+[KM02E creative refinement](KWELQ_KM02E.md) keeps the same 61 routes and PLT-1/4/6/7/8, CAT-1/2/3/7/9 and informational SUP-1/3 scope. All 29 private product details stay outside public builds. No new redirects, transactions, intake or hosted parity. Visual acceptance and independent K10 remain pending.
+
+[KM02D interaction pass](KWELQ_KM02D.md) retains the existing 61 routes. PLT-1/4/6/7/8, CAT-1/2/3/7/9 and informational SUP-1/3 checked locally. Bundle selection is private, unpriced beyond list-price sums and unavailable for checkout. No additional hosted, COM, DEL or AUTH parity.
+
+[KM03 local remediation](KWELQ_KM03_LOCAL.md) verified PLT-4/6/7/8 and SEC-2 package isolation, scoped preview denial and existing routes. CAT-2/3 and COM-2 assignments were checked offline. No additional hosted, identity, delivery, payment or mail parity. [KM04](KWELQ_KM04.md) is independent local review.
+
+**19 December 2026 · [Kwelq host plan](KWELQ_FOUNDATION.md#hostname-and-data-map).** PLT-7/8 and CAT-9 have local evidence only. No hosted or commercial parity changes. The original table below still governs legacy aliases within their approved scope.
+
+[KM02 local verification](KWELQ_KM02.md) covers PLT-1/4/6/7/8, CAT-1/2/3/7/9, the informational portion of SUP-1/3 and local SEC-2 screening. No parity boxes close. Within the new store, /docs and /docs/product-details map to the docs root and /compatibility, /contact and /support map to support, /services maps to agency /services/games and /server-packs maps to /c/server-packs. No legacy live redirects applied.
+
+[KM02B](KWELQ_KM02B.md) reverified PLT-6/7/8, CAT-1/2/3/7/9 and informational SUP-1/3 locally across the redesigned routes. [Per-item routing](KWELQ_PAYMENT_ROUTING.md) is preparation only. No new hosted, COM, AUTH or DEL parity. Owner visual review precedes KM03.
+
+[Final KM02C candidate](KWELQ_KM02C_FINAL.md) verified shared platform navigation on all 61 local routes, with visual and motion coverage for PLT-1/4/6/7/8, CAT-1/2/3/7/9 and informational SUP-1/3. The SEC-2 package boundary excludes private review fixtures. Owner accepted KM02C. [KM03](KWELQ_KM03_READINESS.md) reproduced all five outputs and checked PLT-4/6 and SEC-2 locally. Public review writes, provider changes and hosted parity remain on hold.
+
+[KM02C](KWELQ_KM02C.md) repeated local PLT-1/4/6/7/8, CAT-1/2/3/7/9, informational SUP-1/3 and SEC-2 screening on the same 61 pages. The galleries link to the two reviewed sources. URL mappings, held packages, approval gates and all hosted parity boxes remain unchanged.
+
+| Source | Final destination after approval | Rule |
+| --- | --- | --- |
+| www.kwelq.com | https://kwelq.com | 301 for GET/HEAD with path and query. Fixed authority, no wildcard |
+| fivemdepot.com public catalogue, category, approved product and free resource URLs | https://store.kwelq.com with the approved canonical path | 301 directly after alias resolution. Preserve validated filter parameters only. Unpublished or unknown products stay unavailable |
+| Public guide routes and documentation aliases on legacy or store hosts | https://docs.kwelq.com with the reviewed guide path | 301 only once the equivalent page is verified. Maintain local guide routes until then |
+| Legacy or store support and contact aliases | https://support.kwelq.com/ | 301 after support verification. Never forward identities, order references or arbitrary query data |
+| Legacy or store agency services page | https://kwelq.com/services | 301 only after approved equivalent exists |
+
+Keep old Access protection and mail. Review the legacy homepage, legal and unmatched URLs individually before cutover. No global forwarding of auth, admin, API, basket, webhook, download or callback paths. Never redirect POSTs to another application. Use one canonical and one sitemap entry per approved page. Protected origins always stay out of indexes.
+
 | Legacy URL | New URL | Code |
 |---|---|---|
 | `/index.html` | `/` | 301 |
@@ -164,6 +198,8 @@ SSR pages carry `<title>`, meta description, canonical, Open Graph and Twitter t
    stays in git history and the tag).
 
 ## 7. Feature parity checklist
+
+**Separate storefront option, 18 December 2026.** [Local catalogue evidence](../../storefront-local/README.md) covers a restricted subset of PLT-1/6/7/8 and CAT-1/2/3/7/9 using category navigation, search, guides, support, metadata, redirects and the [N3X inventory](../../storefront-local/inventory.json). All 29 observed package details are available only in local review mode. Props joins the existing categories. No paid product enters the default catalogue or sitemap. Two free GitHub references, framework and price-type filtering, services and contact have local evidence only. Purchase links remain synthetic tests only. No hosted parity, checkout, identity, account, COM or DEL sign-off. [Launch readiness and execution plan](STOREFRONT_LAUNCH.md). Existing MP34B HOLD preserved.
 
 Tick only when the item is implemented **and** verified on preview. "N/A (decision)" marks items
 intentionally not carried over, with the decision ID.
@@ -206,6 +242,13 @@ intentionally not carried over, with the decision ID.
 - [ ] AUTH-10 Password reset (deferred) · AUTH-11 Turnstile on auth forms (new)
 
 ### Commerce (Phase 5)
+
+[MP34B independent HOLD](MP34B_ACCEPTANCE.md) on [MP34A](MP34A_ACCEPTANCE.md). COM-3/7 failed checkout isolation after restore. COM-4/5, DEL-1 and ADM-5 retain claim ordering, entitlement, notification and case history risks. COM-6 and COM-11 have local regression evidence. DEL-3 requires provider delivery and withdrawal proof. MVP 12 passed local synthetic checks and needs approved content. No hosted or production parity advanced. Stop on unknown migration history, unexpected 0029 or a different 0030.
+
+[MP33 independent HOLD](MP33_ACCEPTANCE.md) on [MP32B](COMMERCE_CANDIDATE.md#mp32b-implementation-handoff) keeps COM-3–7, COM-11, DEL-1, ADM-5 and MVP 12 open for correction. COM-1/2 and MVP 11 have local evidence only. DEL-3 requires actual Tebex and Cfx.re verification. No parity boxes advanced. [MP32A DESIGN GO](COMMERCE_CANDIDATE.md#mp32a-independent-architecture-disposition) covers local design only. First launch is one unit per distinct Tebex product. COM-8–10 and private file delivery are deferred. No acceptance of the old merge.
+
+[MP25B local evidence](COMMERCE_CANDIDATE.md#mp25b-implementation-handoff) covers COM-4/5/6, ADM-5 and DEL-2 with synthetic providers. [MP25C independent review](COMMERCE_CANDIDATE.md#mp25c-correction-assignment) holds COM-4/5/6 and DEL-2 on payment evidence and duplicate mail after restore. [MP26A](COMMERCE_CANDIDATE.md#mp26a-implementation-handoff) passed both reproductions locally. [MP26B HOLD](COMMERCE_CANDIDATE.md#mp26b-correction-assignment) kept COM-4/5/6, ADM-5 and DEL-2 open for refund replay after a decision and the first buyer notice during recovery. [MP27A](COMMERCE_CANDIDATE.md#mp27a-implementation-handoff) passed both reproductions. The [MP27B correction assignment](COMMERCE_CANDIDATE.md#mp27b-correction-assignment) keeps COM-4/5/6, ADM-5 and DEL-2 open for lookup replay, line attribution, closure and ledger completeness. [MP28A](COMMERCE_CANDIDATE.md#mp28a-implementation-handoff) passed the original reproductions. The [MP28B correction assignment](COMMERCE_CANDIDATE.md#mp28b-correction-assignment) keeps COM-4/5/6/11, ADM-5 and DEL-2 open for buyer conflicts, changing refund evidence, full-amount lookups during later holds and recovery of decided requests. [MP29A](COMMERCE_CANDIDATE.md#mp29a-implementation-handoff) passed the original reproductions. The [MP29B correction assignment](COMMERCE_CANDIDATE.md#mp29b-correction-assignment) keeps COM-4/5/6/7/11, ADM-5 and DEL-2 open for missing buyers, reviewed evidence, terminal order history and decision integrity. [MP30A](COMMERCE_CANDIDATE.md#mp30a-implementation-handoff) passed the original cases. [MP30B HOLD](COMMERCE_CANDIDATE.md#mp30b-independent-disposition) keeps these IDs open for reconciliation of payment, audit, access, notices and refund decisions. Local mixed-dispute ADM-5 denials passed. Hosted checks remain open. COM-9/10 are deferred. The fixed pricing notice and welcome page do not activate plans.
+
 - [ ] COM-1 Cart (localStorage) with server quote; owned items excluded
 - [ ] COM-2 Prices shown from Tebex listings; products mapped to packages
 - [ ] COM-3 Basket creation + buyer authorization + redirect/embedded checkout
@@ -246,6 +289,9 @@ intentionally not carried over, with the decision ID.
 - [ ] ADM-12 Uploads (images/video/archives) to R2
 
 ### Hardening (Phase 10)
+
+18 December 2026 · [Cloudflare evidence](INFRASTRUCTURE_STATUS.md#cloudflare-inventory-18-december-2026). SEC-1 remains open for [historical access](SECURITY_AUDIT.md#credential-disposition-18-december-2026) and [mail custody](STOREFRONT_LAUNCH.md#mail-verification). The owner kept both proposed mailboxes unverified. No SUP-3 delivery evidence. The closed local preview check does not close SEC-3 or authorize replacement of the existing preview.
+
 - [ ] SEC-1 Every SECURITY_AUDIT Critical/High item closed or accepted in writing
 - [ ] SEC-2 Secrets only in Worker secrets; secret scanning in CI
 - [ ] SEC-3 Backups/Time Travel restore rehearsed

@@ -3,6 +3,16 @@
 **Release blocked until a recovery build is verified.** Owner-only production actions. No live
 rollback, DNS change, database restore or release was run during remediation.
 
+## Isolated storefront preview
+
+On 18 December 2026 the [live inventory](INFRASTRUCTURE_STATUS.md#cloudflare-inventory-18-december-2026) confirmed the existing preview at v10, 100% on `02bbab84-93cb-41f1-845c-4ffb53f589f3`. Record this as a recovery candidate for that protected application only. No hosted recovery rehearsal has been approved or run.
+
+The private closed-preview archive (SHA-256 `23799e8dc429f7d43554a3314613db0741938cd83cb3ff00ac61bcb388e5ae32`) names the same Worker. Its configuration has only ASSETS, no DB, no routes, version URLs disabled and Worker observability off. Uploading it would replace the running preview and change its configuration. Keep the existing Worker and D1 untouched.
+
+1. Before an approved replacement, recheck the exact active version, matching assets, DB identity, three variables, version metadata, observability, hostnames, Access policies and build triggers. Stop on drift. Obtain independent review and authorization for the target and recovery procedure.
+2. Under separate approval, rehearse returning the preview to its recorded version and assets. Verify settings independently, including DB → `fivemdepot-dev`, migration history through 0003, named Access protection, version URLs disabled, an authorized catalogue read and anonymous denial. No D1 restore or migration belongs to this switch.
+3. For the public catalogue, require its own approved closed Worker and assets with tested rollback. Neither active application is a clean public fallback. Keep production protected.
+
 ## Recorded versions
 
 Wrangler deployment and version lists agreed on four entries. Times are UTC on 12 December 2026.
@@ -58,6 +68,8 @@ and maximum data loss. Prepare a separate rights-cleared maintenance build if no
 4. For database corruption only, preserve the newest state first. Use a separate restore
    rehearsal, reconcile newer writes and payment events, and obtain explicit incident approval
    before any production data action. Prefer a compatible forward repair for schema issues.
+   Follow [After any database restore](PHASE5_COMMERCE_RUNBOOK.md#after-any-database-restore) before reopening.
+   Never restore the decision register together with the main database.
 5. Recover Git through a reviewed revert or corrective commit on `develop`, followed by a
    release PR. Identify the exact faulty commits and preserve later fixes. Never revert a
    credential removal, reset shared history or force-push. A Git revert alone cannot recover

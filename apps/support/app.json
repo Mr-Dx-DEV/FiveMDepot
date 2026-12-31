@@ -1,0 +1,7 @@
+{
+  "origin": "https://support.kwelq.com",
+  "source": "apps/support",
+  "output": "apps/support/dist",
+  "bindings": [],
+  "publish": false
+}

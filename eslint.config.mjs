@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     ignores: [
-      'node_modules/**', 'dist/**', '.wrangler/**', 'coverage/**',
+      'node_modules/**', 'dist/**', 'apps/**/dist/**', 'apps/**/.wrangler/**', '.wrangler/**', 'coverage/**',
       'js/**', 'admin/**', 'dashboard/**', 'css/**', 'images/**', 'api/**', 'core/**', 'migrations/**', 'uploads/**', 'tools/**', 'docs/**',
       'worker/worker-configuration.d.ts',
     ],

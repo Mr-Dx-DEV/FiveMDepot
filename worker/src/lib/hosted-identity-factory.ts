@@ -1,4 +1,5 @@
 import type { OAuthProvider } from '../domain/oauth';
+import { currentConsentVersions } from './consent-store';
 import { deriveIdentityKeys } from './identity-crypto';
 import { hostedParts, type HostedParts } from './hosted-runtime';
 import { HOSTED_OD15_LIMITS, HOSTED_OD15_PROOFS } from './hosted-limits';
@@ -21,7 +22,23 @@ function getHostedKeys(env: object, secret: string): Promise<IdentityKeys | null
   return keysCache.get(env)!;
 }
 
-function buildHostedRuntime(env: unknown, parts: HostedParts, keys: IdentityKeys): IdentityRuntime | null {
+/** Environments whose Terms and Privacy versions were seen in force. A published version never ends, it is only replaced. */
+const legalReady = new WeakSet<object>();
+
+/** New accounts only once the approved Terms and Privacy texts are in force and can be read on the site (H-2). */
+async function signupOpen(env: object, db: D1Database): Promise<boolean> {
+  if (legalReady.has(env)) return true;
+  try {
+    const { terms, privacy } = await currentConsentVersions(db, new Date(), 'preview');
+    if (!terms || !privacy) return false;
+  } catch {
+    return false;
+  }
+  legalReady.add(env);
+  return true;
+}
+
+async function buildHostedRuntime(env: object, parts: HostedParts, keys: IdentityKeys): Promise<IdentityRuntime | null> {
   const db = (env as Record<string, unknown>).DB as D1Database | undefined;
   if (!db) return null;
   return {
@@ -30,7 +47,7 @@ function buildHostedRuntime(env: unknown, parts: HostedParts, keys: IdentityKeys
     db,
     keys,
     // Linking stays off until action-specific reauthentication is approved (PHASE4_APPROVED_DECISIONS.md).
-    features: { signup: true, magicLink: true, google: true, discord: true, oauthLink: false },
+    features: { signup: await signupOpen(env, db), magicLink: true, google: true, discord: true, oauthLink: false },
     oauth: { transport: parts.oauth.transport, clients: parts.oauth.clients },
     turnstile: parts.turnstile,
     mailer: parts.mailer,

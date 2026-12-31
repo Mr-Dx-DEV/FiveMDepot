@@ -20,9 +20,20 @@ export interface Bindings {
   CF_VERSION_METADATA?: WorkerVersionMetadata;
   /** D1. Bound only in the local "development" environment until the remote databases exist. */
   DB?: D1Database;
+  /** D1 with the decision register (worker/register). Local only: without it commerce stays closed. */
+  REGISTER?: D1Database;
+  /** R2 with the private product files. Bound only in tests until Phase 6 is approved: no binding, no downloads. */
+  FILES?: R2Bucket;
   ENVIRONMENT?: unknown;
   LOG_LEVEL?: unknown;
   SITE_ORIGIN?: unknown;
+  COMMERCE_ENABLED?: unknown;
+  TEBEX_SECRET_KEY?: unknown;
+  TEBEX_WEBHOOK_SECRET?: unknown;
+  TEBEX_STORE_IDENT?: unknown;
+  TEBEX_PROJECT_ID?: unknown;
+  TEBEX_USE_MOCK?: unknown;
+  COMMERCE_DATA_EPOCH?: unknown;
 }
 
 const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);

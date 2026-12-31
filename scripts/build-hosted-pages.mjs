@@ -4,7 +4,7 @@
 // binding cannot serve them: only worker/src/preview.ts imports this output. Wrangler runs this
 // script before every preview bundle (env.preview.build in wrangler.jsonc), so it cannot go stale.
 // A missing file, a changed template or leftover local-lab wording fails the build.
-import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOCAL_IDENTITY, SECRET_PATTERNS } from './asset-policy.mjs';
@@ -47,12 +47,48 @@ export function hostedPages(root = ROOT) {
   }));
 }
 
+/** Another process has the file open. Windows then refuses to replace it. */
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const WAIT_MS = 25;
+const MAX_WAIT_MS = 10_000;
+
+/** @param {string} file */
+function current(file) {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if (['ENOENT', ...HELD].includes(String(/** @type {NodeJS.ErrnoException} */ (error).code))) return null;
+    throw error;
+  }
+}
+
+/**
+ * Puts `text` at `out` once, however many builds run at the same time. Several bundles of one checkout
+ * share this file, so the same content is never written again: a bundle that has it open keeps reading
+ * the whole file, and no build fights another one over it. Only different content replaces it, in one
+ * step, as soon as nobody has it open. A file that stays held is an error, never a silent old copy.
+ * @param {string} out @param {string} text @returns {'written' | 'unchanged'}
+ */
+export function publish(out, text) {
+  mkdirSync(dirname(out), { recursive: true });
+  const draft = `${out}.${process.pid}`;
+  for (let waited = 0; ; waited += WAIT_MS) {
+    if (current(out) === text) return 'unchanged';
+    try {
+      writeFileSync(draft, text);
+      renameSync(draft, out);
+      return 'written';
+    } catch (error) {
+      rmSync(draft, { force: true });
+      if (waited >= MAX_WAIT_MS || !HELD.has(String(/** @type {NodeJS.ErrnoException} */ (error).code))) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, WAIT_MS);
+    }
+  }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = join(ROOT, 'dist/hosted-pages.json');
   const pages = hostedPages();
-  mkdirSync(dirname(out), { recursive: true });
-  // Rename, so a bundle running at the same time never reads half a file.
-  writeFileSync(`${out}.${process.pid}`, JSON.stringify(pages));
-  renameSync(`${out}.${process.pid}`, out);
-  console.log(`build-hosted-pages: ${Object.keys(pages).length} private files → ${out} (never public)`);
+  const result = publish(out, JSON.stringify(pages));
+  console.log(`build-hosted-pages: ${Object.keys(pages).length} private files → ${out}, ${result} (never public)`);
 }

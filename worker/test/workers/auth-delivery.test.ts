@@ -118,10 +118,10 @@ describe('capture templates', () => {
     }
   });
 
-  it('renders [Dev] plain text, with a link only on proof mail', () => {
+  it('renders plain text, with a link only on proof mail', () => {
     for (const template of ['new-sign-in', 'deletion-scheduled', 'deletion-cancelled'] as const) {
       const out = renderMail({ to: 'a@example.invalid', template, notice: { at: T0.toISOString() }, idempotencyKey: 'x' });
-      expect(out.subject.startsWith('[Dev] ')).toBe(true);
+      expect(out.subject).not.toContain('[Dev]');
       expect(out.text).not.toMatch(/https?:/);
     }
   });

@@ -35,3 +35,11 @@ jobs:
       - run: npm run verify:assets
       - name: Bundle preview locally without upload
         run: npx --no-install wrangler deploy --dry-run --env preview
+      - name: Check Kwelq hosts and redirects
+        run: node --test apps/hosts.test.mjs
+      - name: Build all four apps and the protected preview
+        run: node apps/build.mjs build
+      - name: Verify each app manifest and asset boundary
+        run: node apps/build.mjs verify
+      - name: Exercise closed packages without private inventory
+        run: node apps/verify-closed.mjs

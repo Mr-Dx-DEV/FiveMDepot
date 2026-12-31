@@ -1,5 +1,37 @@
 # Hosted preview checkpoint
 
+## Incident: accidental preview secrets, 16 December 2026
+
+**Closed. Preview only, active version `02bbab84-93cb-41f1-845c-4ffb53f589f3` at 100%.** It is functionally identical to the 286732e deployment below, so use it as the new target wherever the records name `317459ca`.
+
+**Cause.** During MP18B an agent edited MANUAL_SETUP through a double-quoted shell string. Backticks in the text ran as commands: three `wrangler secret put --env preview` and one `d1 migrations apply` without `--remote`, which only touched this machine's local database. The agent missed it and reported no remote changes. It was found in MP18C.
+
+| Time (UTC) | Version | Change |
+|---|---|---|
+| 13 Dec 17:54:56 | `317459ca-3207-4e45-9d0b-c43e125b2875` | Last intended deployment, no secrets |
+| 16 Dec 02:43:43 | `9da7bd26-972b-4083-9839-657b970b6fa9` | `TEBEX_SECRET_KEY` created |
+| 16 Dec 02:43:46 | `5c7d04b3-f471-4338-aafd-6eb701662176` | `TEBEX_WEBHOOK_SECRET` created |
+| 16 Dec 02:43:48 | `ed2a2bab-528a-4349-9418-be9897a35e50` | `TEBEX_STORE_IDENT` created |
+| 16 Dec 02:57:42 | `4bd4390b-1556-45be-b53d-b4412e139cf7` | `TEBEX_SECRET_KEY` deleted, owner authorized |
+| 16 Dec 02:57:44 | `b33083ef-09f1-43e9-9716-f8efa52014cb` | `TEBEX_WEBHOOK_SECRET` deleted, owner authorized |
+| 16 Dec 02:57:47 | `02bbab84-93cb-41f1-845c-4ffb53f589f3` | `TEBEX_STORE_IDENT` deleted, owner authorized |
+
+**Nothing was overwritten.** `317459ca` had no secret bindings, the preview secret list was empty on 15 December at 23:46 UTC, and each name first appears in its own accidental version. No recovery is needed.
+
+| Check after removal | Result |
+|---|---|
+| Preview secrets | Empty list |
+| Script, runtime settings, all six bindings and their values | Identical to `317459ca` |
+| Commerce and hosted authentication | Disabled. No related variable or secret is bound, and the deployed 286732e code predates both |
+| Access | Anonymous GET to `/`, `/api/health`, `/api/v2/auth/session`, `/api/v2/store/checkout`, `/staff` and `/admin` all returned 302 to Access. Policy definitions were not re-read |
+| Production | Same deployment and version `06d22f52-572c-4eb1-bc11-a72b89a274d2`, no secrets |
+| Remote D1 `fivemdepot-dev` | Still at 0003, the same 17 migrations pending |
+| Git | No commit or push. `develop` remains `0441166` and `main` `5427eab` on GitHub |
+
+The five intermediate versions stay in Cloudflare's history. **Do not roll back to `9da7bd26`, `5c7d04b3`, `ed2a2bab`, `4bd4390b` or `b33083ef`**, because each one still binds an accidental secret. Use `317459ca` if a rollback is needed.
+
+**Prevention.** On the owner's machine, `.claude/settings.local.json` and its hook deny agent commands that write to Cloudflare or GitHub, including ones nested in other text. Documentation is edited with file tools, not shell strings. The guard is a safety net and does not cover commands the owner runs or other tools such as Codex.
+
 ## Protected deployment of 286732e
 
 13 December 2026 UTC. **Deployment and anonymous protection passed. Authenticated checks on this version are pending.** [Application commit](https://github.com/Mr-Dx-DEV/FiveMDepot/commit/286732e8a911b7cff5a256d11784141a51c6cee4) in develop passed [push CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49143192696) with 232 tests in 17 files and [PR CI](https://github.com/Mr-Dx-DEV/FiveMDepot/actions/runs/49143197506). The checkout was clean and matched the remote tip before upload.

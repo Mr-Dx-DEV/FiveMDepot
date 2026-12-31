@@ -66,8 +66,8 @@
     var b = e.target.closest('[data-buy]');
     if (!b) return;
     var p = byId[b.dataset.buy];
-    S.cart.add(p, { silent: true });
-    location.href = 'checkout.html';
+    if (!S.cart.add(p, { silent: true })) return;
+    location.href = S.isOpen() ? 'account/checkout' : 'cart.html';
   });
 
   S.api('packs').then(function (d) {

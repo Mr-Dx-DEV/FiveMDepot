@@ -1,5 +1,7 @@
 # Security Audit
 
+**19 December 2026 · [KM03 containment](KWELQ_KM03_LOCAL.md#local-evidence).** The Worker packages exclude unsafe defaults. Public main still exposes the original administrator seed. Restricted replacement copies are separate from the checkpoint. [Issuer actions and evidence](KWELQ_OWNER.md#k02--exposure-inventory-and-proposed-rotation-or-retirement) remain open.
+
 Audit date: 2026-12-13 · Baseline: `067f838` · Method: manual code review of every PHP file, review
 of the frontend escaping helpers, a scan of git history for secret patterns (values redacted, never
 printed), and read-only HTTP checks against https://fivemdepot.com.
@@ -8,6 +10,21 @@ printed), and read-only HTTP checks against https://fivemdepot.com.
 be rotated.
 
 Severity: **Critical** (exploitable now, or a legal/compliance stop) · **High** · **Medium** · **Low**.
+
+## Credential disposition, 18 December 2026
+
+The [current web origin](INFRASTRUCTURE_STATUS.md#cloudflare-inventory-18-december-2026) is a Cloudflare Worker. Plesk/ZAP web hosting, PHP and MariaDB findings refer to historical exposures. **The MX and SPF still involve ZAP.** Confirm mail custody separately. No evidence here establishes use of the exposed values in Cloudflare. No rotation, revocation or provider retirement was performed or inferred.
+
+| Historical item | Required disposition |
+| --- | --- |
+| C1 · one matching MariaDB password | Compared the password component of the historical database URL with four PHP revisions in memory. Rotate any surviving login and every confirmed reuse, including hosting, FTP and mail. Otherwise document retirement of grants, sessions and installations, including restored copies. Check reuse even if the service is gone. |
+| C2 · published PHP seed | Determine whether the seed was imported. If present, verify recovery access, disable the seed and invalidate related tokens and PHP sessions across replicas under approval. Document never imported or retired with evidence where applicable. |
+| NextAuth signing secret · `26a2fce:PLESK-DEPLOY.md:63` | Identify any actual consumer. Replace a deployed key, invalidate sessions it signed and verify old trust is removed. Record never deployed or retired if applicable. |
+| Resend candidate · line 64 | Matches `6e390a2:DEPLOYMENT.md:43`. Check issuer history, usage and consumers. Revoke a real exposed key, replacing it only where needed. Record provider evidence if invalid, never issued or revoked. A dismissed repository alert is insufficient. |
+| Google browser keys · `cdadfe1` | Two distinct candidates across eight HTML files and the webcard JS bundle. Verify both owners, API and website restrictions, usage and billing. Retire unused keys or replace compromised ones. Public browser presence alone does not establish abuse. |
+| Other integrations | Review hosting panel, FTP, SMTP/app passwords, Google and Discord OAuth secrets, former payment APIs and webhook secrets, repository and build credentials for exposure or reuse. Rotate affected access or document retirement. No blanket rotation based on MX alone. |
+
+Keep dated provider references, affected consumer scope, audit outcome and verification privately. Never replay leaked values. See [rotation worksheet](MANUAL_SETUP.md#k-rotation-worksheet-for-the-owner), [GitHub remediation](https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret) and [Google key guidance](https://developers.google.com/maps/api-security-best-practices). SEC-1 remains open.
 
 ## Production Access recheck
 
@@ -77,24 +94,25 @@ Each host received one GET and one HEAD for each of 19 paths. Requests used no c
 
 ### Critical
 
-**C1. Database passwords in public git history**
-- Where: git history of `config.php` (commits before `5b04395`, e.g. `7fed74b`, `13b24a6`, `dcae442`,
-  `7ea8cc4`). There are two distinct non-placeholder values. The repository is **public**.
+**C1. Historical database password in public git history**
+- Recheck on 18 December 2026. The public non-empty DB password in `3936662:config.php:13`
+  matches `aa9da0e:config.php:17`, `6a3face:config.php:17`, `7ae985e:config.php:23`, `26a2fce:PLESK-DEPLOY.md:62` and the historical marketplace
+  plan at line 242. The earlier count of two non-placeholder DB values was not reproduced in
+  the checked definitions. Verify every installation and reuse. Check the separate signing
+  secret at line 63 and Resend candidate at line 64 (also `6e390a2:DEPLOYMENT.md:43`).
+  GitHub alert 1 is marked false positive with unknown validity. Google key alerts 2 and 3
+  are open. No provider retirement is established by a repository status.
 - Impact: anyone can read them. If the old MariaDB server is reachable, or the same password is reused
   anywhere (Plesk panel, mailbox, hosting account), it can be compromised.
 - Status: `docs/DEPLOY.md` tells the owner to rotate. **Whether rotation happened is unknown.**
-- Fix: rotate the DB password, and any account sharing it, now. Optionally rewrite history
-  (`git filter-repo`) and force-push. That does not remove copies already cloned or forked, so
-  rotation is the real fix. Enable GitHub secret scanning and push protection.
+- Follow the disposition above. Preserve repository history and existing push protection.
 
 **C2. Seeded admin account with a publicly documented default password**
-- Where: `database.sql`, the "Default admin" block. A comment states the password next to the hash.
+- Where: historical `database.sql:290–295`. The seed and password comment were removed in `94a2868`.
 - Impact: if this seed was imported into production and the password was never changed, anyone can
   log in as ADMIN. That gives full catalogue, order, user and settings control, and lets them point
   downloads at arbitrary URLs.
-- Fix: confirm the production admin password was changed, or disable that account. Remove the
-  password comment and the seed from any future schema. Bootstrap the first admin with a one-time
-  CLI/secret-based flow instead.
+- Verify closure on any surviving legacy imports. This finding concerns the former PHP administrator.
 
 **C3. Payment channel conflicts with the Cfx.re Platform License Agreement**
 - Cfx.re's official docs say Tebex is "the exclusive monetization partner of FiveM" and that "the
@@ -120,7 +138,8 @@ Each host received one GET and one HEAD for each of 19 paths. Requests used no c
   original work or assets with written redistribution rights. Add a `licence`/`provenance` record per
   product in the new schema, plus an admin checklist that blocks publishing without one.
 
-**C5. Production deployment: no backend, possible auto-deploy from `main`**
+**C5. Historical production snapshot and unresolved build controls**
+- See the [current configuration](INFRASTRUCTURE_STATUS.md#release-controls) before using this baseline.
 - Observed: the live domain is served by Cloudflare static assets, and all `.php` paths return 404.
   The store, login, checkout, dashboard and admin APIs do not work. `dashboard/buyer.html` returns
   404. The repo has no wrangler config.
@@ -224,7 +243,7 @@ Hosted authentication and provider activation remain blocked.
 |---|---|---|---|
 | `config.local.php` | No (ignored) | DB, Google, Discord, Lemon Squeezy, SMTP secrets (on the old server) | Retrieve values only to rotate/move them; never commit |
 | `config.php` | Yes | No secrets now. Historical DB password in history. Personal email default | Rotate (C1); review PII (M7) |
-| `database.sql` | Yes | Seeded admin + documented default password; base schema | C2 |
+| `database.sql` | Yes | Historical admin seed and default removed | C2 for previous imports |
 | `core/catalog.php` | Yes | Personal legal name and city as fallback defaults | M7 |
 | `core/plans.php` | Yes | Lemon Squeezy **test** variant IDs (not secret) | Becomes obsolete with Tebex |
 | `.env.example`, `config.local.example.php` | Yes | Placeholders only (verified) | Replace with `.dev.vars.example` |

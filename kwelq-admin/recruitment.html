@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer applications · Kwelq owner</title>
+<link rel="stylesheet" href="/desk.css">
+<body>
+<main>
+  <h1>Developer applications</h1>
+  <p>Review each application manually. Decisions and drafts stay here. No messages are sent.</p>
+  <p id="message" role="status"></p>
+  <div class="layout">
+    <section aria-label="Applications" class="queue">
+      <label>Find an application<input id="search" type="search" maxlength="120" autocomplete="off" placeholder="Name, email, skill or ID"></label>
+      <label>Status<select id="status">
+        <option value="all">All statuses</option><option value="pending">Pending</option>
+        <option value="reviewing">In review</option><option value="accepted">Accepted</option>
+        <option value="declined">Rejected</option>
+      </select></label>
+      <button id="filter">Search</button> <button id="reset">Reset</button>
+      <div id="rows"></div>
+    </section>
+    <section id="detail" aria-label="Application details" tabindex="-1"></section>
+  </div>
+</main>
+<script src="/desk.js"></script>
+</body>
+</html>

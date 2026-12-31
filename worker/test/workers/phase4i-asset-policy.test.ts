@@ -12,6 +12,8 @@ describe('Phase 4I asset policy', () => {
       'js/auth-client.js',
       'js/auth.js',
       'js/account-new.js',
+      'js/account-commerce.js',
+      'js/staff-commerce.js',
       'js/staff-auth.js',
       'css/identity.css',
     ];

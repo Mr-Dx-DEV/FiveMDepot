@@ -22,6 +22,8 @@ import {
   type SitemapEntry,
 } from '../domain/seo';
 import { DEFAULT_LISTING, home, listing, listingQuerySchema, packs, productPage, type Listing } from '../lib/catalogue';
+import { legalHtml } from '../domain/legal-html';
+import { currentLegalTexts, LEGAL_DOCUMENTS, LEGAL_PAGES, type LegalTexts } from '../lib/legal-store';
 import { loadTree, sitemapProducts, visibility } from '../lib/catalogue-db';
 
 /**
@@ -29,6 +31,7 @@ import { loadTree, sitemapProducts, visibility } from '../lib/catalogue-db';
  *
  *   /  /server-packs  /pricing              landing pages and preview pricing notice
  *   /blog  /tutorials  /tools  /docs         guide indexes, articles and legacy documentation redirects
+ *   /terms  /privacy  /refunds  /contact     published texts (migration 0031), or that there is none yet
  *   /products/:slug  /c/:slug  /store       existing templates + escaped SSR content and SEO tags
  *   /sitemap.xml  /robots.txt               generated per environment
  *   /product(.html)?slug=  /category(.html)?c=  /shop(.html)?category=   301 to the clean URLs
@@ -138,13 +141,10 @@ pageRoutes.get('/server-packs', async (c) => {
   });
 });
 
-// Keep the old subscription page and its payment scripts out of the preview.
+// The static fallback carries the same notice. Only page metadata varies by environment.
 pageRoutes.get('/pricing', (c) => {
-  if (indexable(c)) return fromAssets(c, '/pricing');
-  const description = 'Prices in this preview are illustrative. Checkout and subscriptions are unavailable.';
-  return renderTemplate(c, '/documentation', pageMeta(c, '/pricing', 'Pricing — FiveMDepot', description, []), {
-    '#docs': `<h1>Pricing</h1><p>${description}</p><a class="btn btn-primary" href="/store">Browse the store</a>`,
-  });
+  const description = 'Plans and pricing. Subscription plans are not on sale yet. You can browse single products in the store.';
+  return renderTemplate(c, '/pricing', pageMeta(c, '/pricing', 'Plans and pricing — FiveMDepot', description, []), {});
 });
 
 // Routes and legacy destinations come only from the reviewed guide list.
@@ -186,6 +186,30 @@ for (const path of ['/documentation', '/documentation.html']) {
     if (!guide || (slug && slug !== guide.slug)) return notFoundPage(c);
     return c.redirect(guide.path + (slug ? '/' + guide.slug : ''), 301);
   });
+}
+
+// Terms, Privacy Policy, Refund Policy and contact page. The wording is approved outside this code.
+
+async function legalTexts(c: Context<AppEnv>): Promise<LegalTexts> {
+  if (!c.env.DB) return {};
+  try {
+    return await currentLegalTexts(c.env.DB, new Date(), c.get('config').environment);
+  } catch {
+    return {}; // an older database has no texts
+  }
+}
+
+for (const document of LEGAL_DOCUMENTS) {
+  pageRoutes.get('/' + document, async (c) => {
+    const text = (await legalTexts(c))[document];
+    const title = LEGAL_PAGES[document];
+    const meta = pageMeta(c, '/' + document, `${title} — FiveMDepot`, `${title} of FiveMDepot.`, []);
+    if (!text || text.synthetic) meta.robots = 'noindex, nofollow';
+    return renderTemplate(c, '/documentation', meta, { '#docs': legalHtml(title, text) });
+  });
+}
+for (const [from, to] of [['/refund', '/refunds'], ['/refund-policy', '/refunds'], ['/support', '/contact']] as const) {
+  pageRoutes.get(from, (c) => c.redirect(to, 301));
 }
 
 // Product
@@ -323,6 +347,7 @@ pageRoutes.get('/robots.txt', (c) => {
 pageRoutes.get('/sitemap.xml', async (c) => {
   const origin = canonicalOrigin(c);
   const entries: SitemapEntry[] = STATIC_PAGES.map((p) => ({ loc: origin + p }));
+  for (const t of Object.values(await legalTexts(c))) if (!t.synthetic) entries.push({ loc: `${origin}/${t.document}` });
   const db = c.env.DB;
   if (db) {
     const vis = visibility(c.get('config').environment);

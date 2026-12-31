@@ -1,6 +1,6 @@
 import { assertOne } from './atomic-guard';
 import { touchWindow, type PrimaryMethod, type SessionState } from '../domain/identity-policy';
-import { mayPerform, type Intent } from '../domain/staff-policy';
+import { isCommerceIntent, mayPerform, type Intent, type StaffAction } from '../domain/staff-policy';
 import { hmacHex, randomToken, tokenDigest, type IdentityKeys } from './identity-crypto';
 import { newSessionStatement } from './session-store';
 import {
@@ -15,6 +15,8 @@ export interface StaffService {
   keys: IdentityKeys;
   clock: () => Date;
 }
+/** How long a commerce confirmation can be used. The database allows no more than this. */
+const CONFIRMATION_TTL_MS = 5 * 60_000;
 type Actor = {
   id: string; uid: string; version: number; kind: 'customer' | 'staff'; state: SessionState;
   method: PrimaryMethod; proof: string; generation: string; phase: string; role: string | null;
@@ -170,6 +172,16 @@ export async function staffSession(service: StaffService, token: string, browser
       await commit(action);
       return { signedOut: true, codes: freshCodes };
     }
+    if (isCommerceIntent(intent)) {
+      // The proof is spent here and becomes one confirmation. The commerce change uses it up in its
+      // own transaction (confirm below), so a change that fails leaves nothing half done.
+      const at = now.toISOString();
+      const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS).toISOString();
+      batch.push(stmt('INSERT INTO staff_confirmations (operation,session_id,actor,action,target,issued_at,expires_at) VALUES (?,?,?,?,?,?,?)',
+        op, id, uid, intent.action, intent.target, at, expiresAt));
+      await commit(intent.action, intent.target, null, now);
+      return { confirmed: true, expiresAt };
+    }
     requireStaff('target' in intent);
     const target = intent.target;
     if (action === 'hold' || action === 'release') {
@@ -193,7 +205,7 @@ export async function staffSession(service: StaffService, token: string, browser
           batch.push(stmt('DELETE FROM staff_roles WHERE user_id=?', target), stmt('DELETE FROM staff_members WHERE user_id=?', target));
         }
         if (action !== 'remove') {
-          const status = { restore: 'active', ban: 'banned', suspend: 'suspended' }[action];
+          const status = { restore: 'active', ban: 'banned', suspend: 'suspended' }[action as 'restore' | 'ban' | 'suspend'];
           check('EXISTS(SELECT 1 FROM users WHERE id=? AND status<>?)', target, status);
           batch.push(stmt('UPDATE users SET status=?,updated_at=? WHERE id=?', status, now.toISOString(), target), assertOne(db));
         }
@@ -225,8 +237,25 @@ export async function staffSession(service: StaffService, token: string, browser
     bump(uid, now);
     return rotate('recovery', 'recover');
   }
+  /**
+   * Statements that use up a live confirmation for exactly this action and target. They belong first
+   * in the batch of the change they confirm. Null: this session holds no such confirmation.
+   */
+  async function confirm(action: StaffAction, target: string): Promise<{ operation: string; statements: D1PreparedStatement[] } | null> {
+    if (actor.kind !== 'staff' || !mayPerform(state, role, action)) return null;
+    const now = clock().toISOString();
+    const operation = await stmt(`SELECT operation FROM staff_confirmations WHERE session_id=? AND actor=? AND action=? AND target=?
+      AND used_at IS NULL AND issued_at<=? AND expires_at>? ORDER BY issued_at DESC LIMIT 1`, id, uid, action, target, now, now).first<string>('operation');
+    if (!operation) return null;
+    return { operation, statements: [
+      // 0022 refuses this when it was already used or the owner's session, role or account changed.
+      stmt('UPDATE staff_confirmations SET used_at=? WHERE operation=?', now, operation),
+      stmt(`INSERT INTO commerce_assert (ok) SELECT 0 WHERE NOT EXISTS(
+        SELECT 1 FROM staff_confirmations WHERE operation=? AND used_at=?)`, operation, now),
+    ] };
+  }
   return {
-    actor, csrf, options, finish, recover,
+    actor, csrf, options, finish, recover, confirm,
     async factors() {
       requireStaff(actor.kind === 'staff' && mayPerform(state, role, 'drop-key'));
       return (await credentials()).map(({ id, synced }) => ({ id, synced }));

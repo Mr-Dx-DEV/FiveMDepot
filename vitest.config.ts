@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 // D1 migrations, handed to the workers tests as a binding and applied with applyD1Migrations().
 // Each test file gets isolated local storage, so migrations run against a fresh database.
 const d1Migrations = await readD1Migrations('./worker/migrations');
+// The decision register is a database of its own (binding REGISTER).
+const registerMigrations = await readD1Migrations('./worker/register');
 // Synthetic catalogue fixtures (worker/fixtures), split into statements by the same parser.
 const d1Fixtures = await readD1Migrations('./worker/fixtures');
 const previewFixtures = await readD1Migrations('./worker/preview');
@@ -21,7 +23,9 @@ export default defineConfig({
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc', environment: 'development' },
             miniflare: {
-              bindings: { TEST_MIGRATIONS: d1Migrations, TEST_FIXTURES: d1Fixtures, TEST_PREVIEW: previewFixtures },
+              // In memory, tests only. No deployable environment binds R2 before Phase 6 is approved.
+              r2Buckets: ['FILES'],
+              bindings: { TEST_MIGRATIONS: d1Migrations, TEST_REGISTER: registerMigrations, TEST_FIXTURES: d1Fixtures, TEST_PREVIEW: previewFixtures },
             },
           }),
         ],

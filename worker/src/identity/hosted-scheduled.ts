@@ -1,6 +1,7 @@
 import type { Bindings } from '../lib/config';
 import { createLogger } from '../lib/logger';
 import { createHostedRuntimeFactory } from '../lib/hosted-identity-factory';
+import { runCommerceScheduled } from './commerce-scheduled';
 import { runIdentityScheduled } from './scheduled';
 
 // Phase 15B: Scheduled Worker handler for the hosted preview environment. Calls the
@@ -47,6 +48,8 @@ export function createHostedScheduledHandler(fetchImpl?: typeof fetch): Exported
       errorCode = 'exception';
       log.error('identity.scheduled_error', { errorCode });
     }
+    // Separate from the run status above: it never throws and logs its own failures.
+    await runCommerceScheduled(env, rt, log);
 
     // Write the FINISH audit row.
     try {

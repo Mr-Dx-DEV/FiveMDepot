@@ -1,17 +1,22 @@
 (function (client) {
   'use strict';
-  const { $, esc, date, show, deadline, ask, api, start, action, logout, refresh } = client;
+  const { $, esc, date, show, deadline, ask, api, start, action, logout, refresh, destination } = client;
+  const commerce = window.commercePages;
   delete window.identity;
+  delete window.commercePages;
   const tabs = [
     ['profile','Profile','customer.profile'], ['security','Security','customer.profile'],
     ['sessions','Sessions','customer.sessions'], ['notifications','Notifications','customer.notifications'],
-    ['privacy','Your data','account.reauth']
+    ['privacy','Your data','account.reauth'],
+    ...(commerce ? [['library','My products','customer.profile'], ['orders','Orders','customer.profile']] : [])
   ];
   async function render(s, feedback = '') {
     if (s.session?.kind === 'staff') return location.replace('/staff');
     if (s.state !== 'active' || s.session?.kind !== 'customer')
-      return show('Your account', '<a href="/auth">Sign in or continue registration</a>');
+      return show('Your account', '<a href="/auth?returnTo=' + (destination(location.pathname) || '/account') + '">Sign in or continue registration</a>');
     const can = permission => s.allowedActions.includes(permission);
+    if (commerce && location.pathname === '/account/checkout')
+      return can('customer.profile') ? commerce.checkout(client) : show('Checkout unavailable', '<a href="/account">Your account</a>');
     const available = tabs.filter(([, , permission]) => can(permission));
     const current = available.find(([id]) => location.pathname === '/account/' + id) || available[0];
     if (!current) return show('Account unavailable', '<a href="/auth">Restart</a>');
@@ -42,6 +47,8 @@
       html = '<form><label><input type="checkbox" name="alerts"' + (prefs.loginAlerts.enabled ? ' checked' : '') +
         '> Login alerts</label><label><input type="checkbox" checked disabled> Required security notices</label>' +
         '<button type="submit">Save preferences</button></form>';
+    } else if (page === 'library' || page === 'orders') {
+      html = await commerce[page](client);
     } else {
       if (can('account.deletion_status')) {
         const d = await api('account/deletion');
@@ -63,6 +70,7 @@
       }
     };
     logout(s);
+    if (page === 'library' || page === 'orders') return commerce.bind(client, () => render(s));
     action('form', async form => {
       await api('account/' + page, page === 'profile' ? { displayName: form.elements.displayName.value.trim() } :
         { loginAlerts: form.elements.alerts.checked }, 'PATCH');

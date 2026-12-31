@@ -6,7 +6,9 @@ export function authPageRoute(app: App, files: Record<string, string>) {
   for (const name of ['auth', 'staff', 'account']) {
     app.get('/' + name + '.html', c => c.redirect('/' + name + new URL(c.req.url).search, 307));
     const paths = name === 'auth' ? ['', '/verify', '/sign-in', '/reauth'] :
-      name === 'account' ? ['', '/profile', '/sessions', '/notifications', '/security', '/privacy'] : [''];
+      name === 'account' ? ['', '/profile', '/sessions', '/notifications', '/security', '/privacy',
+        // Commerce pages exist only where the commerce script is supplied with them.
+        ...(files['js/account-commerce.js'] ? ['/library', '/orders', '/checkout'] : [])] : [''];
     for (const suffix of paths) app.get('/' + name + suffix, c => {
       const nonce = crypto.randomUUID();
       const script = name === 'account' ? 'account-new' : name === 'staff' ? 'staff-auth' : 'auth';
@@ -14,7 +16,7 @@ export function authPageRoute(app: App, files: Record<string, string>) {
       c.header('Content-Security-Policy', policy);
       const html = files[name + '.html']!
         .replace('<!--style-->', () => `<style nonce="${nonce}">${files['css/identity.css']}</style>`)
-        .replace('<!--app-->', () => `<script nonce="${nonce}">${files['js/auth-client.js']}\n${files['js/' + script + '.js']}</script>`);
+        .replace('<!--app-->', () => `<script nonce="${nonce}">${files['js/auth-client.js']}\n${name === 'auth' ? '' : files[`js/${name}-commerce.js`] ?? ''}\n${files['js/' + script + '.js']}</script>`);
       return c.html(html);
     });
   }

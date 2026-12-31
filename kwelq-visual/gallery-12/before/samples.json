@@ -1,0 +1,290 @@
+[
+  {
+    "id": "brief",
+    "width": 1440,
+    "theme": "light",
+    "paint": null,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 165034
+  },
+  {
+    "id": "agency",
+    "width": 1440,
+    "theme": "light",
+    "paint": null,
+    "shifts": 0.0032523038807521507,
+    "requests": 6,
+    "bytes": 186128
+  },
+  {
+    "id": "brief",
+    "width": 390,
+    "theme": "light",
+    "paint": 52,
+    "shifts": 0.006276381241004677,
+    "requests": 6,
+    "bytes": 165034
+  },
+  {
+    "id": "agency",
+    "width": 390,
+    "theme": "light",
+    "paint": 76,
+    "shifts": 0.013245243680290746,
+    "requests": 7,
+    "bytes": 376262
+  },
+  {
+    "id": "store",
+    "width": 1440,
+    "theme": "light",
+    "paint": 240,
+    "shifts": 0.02282180360473921,
+    "requests": 6,
+    "bytes": 221228
+  },
+  {
+    "id": "n3x",
+    "width": 1440,
+    "theme": "light",
+    "paint": 380,
+    "shifts": 0.0016359267679449453,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "store",
+    "width": 390,
+    "theme": "light",
+    "paint": 60,
+    "shifts": 0.019806096157571708,
+    "requests": 6,
+    "bytes": 221228
+  },
+  {
+    "id": "n3x",
+    "width": 390,
+    "theme": "light",
+    "paint": 292,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "docs",
+    "width": 1440,
+    "theme": "light",
+    "paint": 100,
+    "shifts": 0.0024837757748883637,
+    "requests": 6,
+    "bytes": 114981
+  },
+  {
+    "id": "code",
+    "width": 1440,
+    "theme": "light",
+    "paint": 156,
+    "shifts": 0.07551268750474557,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "docs",
+    "width": 390,
+    "theme": "light",
+    "paint": 32,
+    "shifts": 0.0005724610512238823,
+    "requests": 6,
+    "bytes": 114981
+  },
+  {
+    "id": "code",
+    "width": 390,
+    "theme": "light",
+    "paint": null,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "support",
+    "width": 1440,
+    "theme": "light",
+    "paint": 88,
+    "shifts": 0.0007189208407210402,
+    "requests": 6,
+    "bytes": 119153
+  },
+  {
+    "id": "owner",
+    "width": 1440,
+    "theme": "light",
+    "paint": 36,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 59995
+  },
+  {
+    "id": "owner",
+    "width": 390,
+    "theme": "light",
+    "paint": 52,
+    "shifts": 0.018252622357988364,
+    "requests": 6,
+    "bytes": 59995
+  },
+  {
+    "id": "support",
+    "width": 390,
+    "theme": "light",
+    "paint": 56,
+    "shifts": 0.0103185739126854,
+    "requests": 6,
+    "bytes": 119153
+  },
+  {
+    "id": "brief",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 112,
+    "shifts": 0.00043774625689519303,
+    "requests": 6,
+    "bytes": 165034
+  },
+  {
+    "id": "agency",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 148,
+    "shifts": 0.0032523038807521507,
+    "requests": 6,
+    "bytes": 186128
+  },
+  {
+    "id": "brief",
+    "width": 390,
+    "theme": "dark",
+    "paint": 32,
+    "shifts": 0.006276381241004677,
+    "requests": 6,
+    "bytes": 165034
+  },
+  {
+    "id": "agency",
+    "width": 390,
+    "theme": "dark",
+    "paint": 100,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 186128
+  },
+  {
+    "id": "store",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 124,
+    "shifts": 0.02282180360473921,
+    "requests": 6,
+    "bytes": 221228
+  },
+  {
+    "id": "n3x",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 200,
+    "shifts": 0.0016359267679449453,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "store",
+    "width": 390,
+    "theme": "dark",
+    "paint": 60,
+    "shifts": 0.019806096157571708,
+    "requests": 6,
+    "bytes": 221228
+  },
+  {
+    "id": "n3x",
+    "width": 390,
+    "theme": "dark",
+    "paint": 96,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "docs",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 128,
+    "shifts": 0.0018807542027843445,
+    "requests": 6,
+    "bytes": 114981
+  },
+  {
+    "id": "code",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 204,
+    "shifts": 0.0016359267679449453,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "docs",
+    "width": 390,
+    "theme": "dark",
+    "paint": 36,
+    "shifts": 0.0005724610512238823,
+    "requests": 6,
+    "bytes": 114981
+  },
+  {
+    "id": "code",
+    "width": 390,
+    "theme": "dark",
+    "paint": 120,
+    "shifts": 0,
+    "requests": 6,
+    "bytes": 277379
+  },
+  {
+    "id": "support",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 104,
+    "shifts": 0.0007189208407210402,
+    "requests": 6,
+    "bytes": 119153
+  },
+  {
+    "id": "owner",
+    "width": 1440,
+    "theme": "dark",
+    "paint": 44,
+    "shifts": 0.0017725026857392631,
+    "requests": 6,
+    "bytes": 59995
+  },
+  {
+    "id": "owner",
+    "width": 390,
+    "theme": "dark",
+    "paint": 52,
+    "shifts": 0.018252622357988364,
+    "requests": 6,
+    "bytes": 59995
+  },
+  {
+    "id": "support",
+    "width": 390,
+    "theme": "dark",
+    "paint": 56,
+    "shifts": 0.00035097237316414787,
+    "requests": 6,
+    "bytes": 119153
+  }
+]

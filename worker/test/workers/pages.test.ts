@@ -38,7 +38,7 @@ describe('catalogue landing pages and read-only guides', () => {
 
   it('keeps subscription scripts and legacy prices off the preview', async () => {
     const html = await (await get('/pricing')).text();
-    expect(html).toContain('Checkout and subscriptions are unavailable');
+    expect(html).toContain('Plans and pricing. Subscription plans are not on sale yet. You can browse single products in the store.');
     expect(html).not.toMatch(/pricing\.js|\$10|Lemon Squeezy/);
   });
 

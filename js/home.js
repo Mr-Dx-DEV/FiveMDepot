@@ -414,7 +414,6 @@
     countUp(main);
     terminal();
     discordOnline(nav);
-    S.syncWishlist();
   }
 
   // Product showcase tabs
@@ -425,7 +424,7 @@
     document.querySelectorAll('[data-ptab]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     var grid = document.getElementById('ptabGrid');
     grid.classList.add('swap');
-    setTimeout(function () { grid.innerHTML = t[2].map(S.productCard).join(''); grid.classList.remove('swap'); S.syncWishlist(); }, 150);
+    setTimeout(function () { grid.innerHTML = t[2].map(S.productCard).join(''); grid.classList.remove('swap'); }, 150);
     document.getElementById('ptabMore').href = t[3];
   });
 

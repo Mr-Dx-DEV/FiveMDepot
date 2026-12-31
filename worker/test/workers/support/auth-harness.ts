@@ -4,11 +4,10 @@ import { accountRoutes } from '../../../src/identity/account';
 import { oauthCallbackRoutes } from '../../../src/identity/oauth-callback';
 import { identityRoutes } from '../../../src/identity/routes';
 import type { AuthLimits, IdentityRuntime, OAuthRuntime } from '../../../src/identity/runtime';
-import { publishConsentDocumentStatement } from '../../../src/lib/consent-store';
-import { sha256Hex } from '../../../src/lib/identity-crypto';
 import { createCaptureMailer, type MailMessage, type MockScript } from '../../../src/lib/mailer';
 import { createMockTurnstile, type TurnstileRequest } from '../../../src/lib/turnstile';
 import { DAY, db, MIN, syntheticEmail, T0, testKeys } from './identity-fixtures';
+import { publishLegal, withOldTexts } from './legal-fixtures';
 
 // Phase 4D route harness: synthetic runtime, capture mail, deterministic Turnstile, injected clock.
 // Only tests construct a runtime; the deployed app never does.
@@ -27,7 +26,7 @@ export const TEST_LIMITS: AuthLimits = {
 };
 
 export async function publishConsent(document: 'terms' | 'privacy', version: string, effectiveAt: Date, createdAt = effectiveAt) {
-  await publishConsentDocumentStatement(db, { document, version, contentSha256: await sha256Hex('synthetic ' + version), effectiveAt }, createdAt).run();
+  await publishLegal(db, document, version, effectiveAt, createdAt);
 }
 
 export async function publishSyntheticConsent() {
@@ -97,7 +96,7 @@ export async function authHarness(options: HarnessOptions = {}) {
   const rt: IdentityRuntime = {
     environment: 'development',
     origin: ORIGIN,
-    db,
+    db: withOldTexts(db),
     keys,
     features: { signup: true, magicLink: true, google: false, discord: false, oauthLink: false, ...options.features },
     ...(options.oauth ? { oauth: options.oauth } : {}),

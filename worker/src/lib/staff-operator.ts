@@ -1,4 +1,8 @@
-/** Offline command plan shared by isolated SQLite and D1 tests. No HTTP adapter. */
+/**
+ * Offline command plan shared by isolated SQLite, D1 tests and scripts/owner-provision.mjs. No HTTP adapter.
+ * Operator plans are for development only. firstOwner() is the one way to use this code on the hosted
+ * preview, and it can only invite and confirm the first owner.
+ */
 export type OperatorInput = {
   environment: 'development';
   action: 'invite' | 'bootstrap' | 'prepare-transfer' | 'transfer';
@@ -88,6 +92,12 @@ export function offlineAttempt(input: OperatorInput, now: Date, extraArguments =
   } catch {
     return { list: null, denial: refusal(crypto.randomUUID(), now.toISOString(), 'invalid-command', 'unknown') };
   }
+}
+
+/** The first owner of a hosted database. The database refuses it once any staff member, role or bootstrap exists. */
+export function firstOwner(db: D1Database, action: 'invite' | 'bootstrap', target: string, now: Date) {
+  if (action !== 'invite' && action !== 'bootstrap') throw new Error('Only the first owner can be provisioned');
+  return staffOperator(db, { environment: 'development', action, target }, now);
 }
 
 export async function staffOperator(db: D1Database, input: OperatorInput, now: Date) {

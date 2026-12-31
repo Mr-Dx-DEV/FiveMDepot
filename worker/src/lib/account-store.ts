@@ -264,6 +264,14 @@ export interface AccountExport {
   securityEvents: SanitizedEvent[];
   preferences: { loginAlerts: boolean; criticalNotices: 'mandatory' };
   deletionRequests: { requestedAt: string; purgeAfter: string; cancelledAt: string | null; status: 'scheduled' | 'cancelled' | 'completed' }[];
+  /** Orders placed by this account; empty when commerce is not yet enabled. */
+  purchases: {
+    orders: Record<string, unknown>[];
+    products: Record<string, unknown>[];
+    checkouts: Record<string, unknown>[];
+    downloads: Record<string, unknown>[];
+    cases: Record<string, unknown>[];
+  };
 }
 
 export type SanitizedEvent = PublicSecurityEvent;
@@ -279,6 +287,41 @@ export async function ownSecurityEvents(db: D1Database, userId: string, limit: n
     .bind(userId, limit)
     .all<{ event: unknown; outcome: unknown; method: unknown; details: unknown; at: unknown }>();
   return results.map(publicSecurityEvent).filter((e): e is SanitizedEvent => e !== null);
+}
+
+/** Everything the shop holds about this account. A failed read fails the export: a partial copy must not look complete. */
+async function ownPurchases(db: D1Database, userId: string): Promise<AccountExport['purchases']> {
+  // A database from before the shop (migration 0020) holds no purchases. Anything else must be readable.
+  if (!await db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'orders'").first()) {
+    return { orders: [], products: [], checkouts: [], downloads: [], cases: [] };
+  }
+  const [orders, products, checkouts, downloads, cases] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT o.id AS orderId, o.transaction_id AS transactionId,
+        (SELECT s.shown FROM order_standing s WHERE s.order_id = o.id) AS status, o.currency, o.total_minor AS totalMinor,
+        o.tax_minor AS taxMinor, o.created_at AS createdAt, o.last_event_at AS updatedAt,
+        (SELECT json_group_array(json_object('title', l.title_snap, 'packageId', l.package_id, 'quantity', l.quantity, 'paidMinor', l.paid_minor))
+          FROM order_lines l WHERE l.order_id = o.id) AS lines,
+        (SELECT json_object('reason', r.reason, 'status', r.status, 'requestedAt', r.created_at, 'decidedAt', r.decided_at)
+          FROM refund_requests r WHERE r.order_id = o.id AND r.user_id = o.user_id) AS refundRequest
+      FROM orders o WHERE o.user_id = ? ORDER BY o.created_at`).bind(userId),
+    db.prepare(`SELECT p.title, p.slug, e.source, e.status, e.granted_at AS grantedAt, e.revoked_at AS revokedAt
+      FROM entitlements e JOIN products p ON p.id = e.product_id WHERE e.user_id = ? ORDER BY e.granted_at`).bind(userId),
+    db.prepare(`SELECT order_ref AS reference, status, created_at AS createdAt, expires_at AS expiresAt, lines
+      FROM checkouts WHERE user_id = ? ORDER BY created_at`).bind(userId),
+    db.prepare(`SELECT p.title, f.version, d.issued_at AS requestedAt, d.used_at AS downloadedAt FROM downloads d
+      JOIN product_files f ON f.id = d.file_id JOIN products p ON p.id = f.product_id WHERE d.user_id = ? ORDER BY d.issued_at`).bind(userId),
+    db.prepare(`SELECT c.reference, c.status, c.opened_at AS openedAt, c.settled_at AS settledAt,
+        (SELECT json_group_array(json_object('statement', m.statement, 'sentAt', m.created_at)) FROM case_claims m WHERE m.case_id = c.id AND m.user_id = ?1) AS claims
+      FROM recovery_cases c WHERE c.user_id = ?1 OR c.id IN (SELECT m.case_id FROM case_claims m WHERE m.user_id = ?1) ORDER BY c.opened_at`).bind(userId),
+  ]);
+  const parsed = (value: unknown): unknown => (typeof value === 'string' ? JSON.parse(value) : null);
+  return {
+    orders: orders!.results.map((r) => ({ ...r, lines: parsed(r.lines), refundRequest: parsed(r.refundRequest) })),
+    products: products!.results,
+    checkouts: checkouts!.results.map((r) => ({ ...r, lines: parsed(r.lines) })),
+    downloads: downloads!.results,
+    cases: cases!.results.map((r) => ({ ...r, claims: parsed(r.claims) })),
+  };
 }
 
 export async function collectAccountExport(db: D1Database, userId: string, currentSessionId: string, now: Date): Promise<AccountExport | null> {
@@ -316,6 +359,7 @@ export async function collectAccountExport(db: D1Database, userId: string, curre
       requestedAt: text(r.requestedAt), purgeAfter: text(r.purgeAfter), cancelledAt: s(r.cancelledAt),
       status: r.purgedAt ? 'completed' : r.cancelledAt ? 'cancelled' : 'scheduled',
     })),
+    purchases: await ownPurchases(db, userId),
   };
 }
 
