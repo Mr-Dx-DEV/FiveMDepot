@@ -1,5 +1,9 @@
 # FiveMDepot — Master Plan
 
+**KM02B · permanent owner decision.** [Payment routing](KWELQ_PAYMENT_ROUTING.md) governs each item. Stripe is primary for eligible Kwelq services, software, SaaS, subscriptions and authorized digital products. Reserve Tebex for the 29 designated packages and required activities. Unverified items stay unavailable. MP34B remains on HOLD.
+
+**19 December 2026 · Kwelq foundation.** [Current architecture and audit](KWELQ_FOUNDATION.md) and the [master board](TASK_TRACKER.md#main-master-task-board) govern brand, application boundaries and launch order. The original platform plan below remains the migration reference. Existing approval and commerce restrictions stand.
+
 Status: **proposal, awaiting owner approval** · 2026-12-13
 Inputs: [PROJECT_AUDIT](PROJECT_AUDIT.md), [SECURITY_AUDIT](SECURITY_AUDIT.md). Execution detail:
 [MIGRATION_PLAN](MIGRATION_PLAN.md). Live checklist: [TASK_TRACKER](TASK_TRACKER.md).
@@ -67,6 +71,8 @@ the page (cart, wishlist, filters). The admin and dashboard stay client-rendered
 `/account/*`, `/admin/*`. Legacy `product.html?slug=x` → 301 `/products/x`, and so on.
 
 ## 4. Commerce and delivery model (Tebex)
+
+Historical FiveM scope only. Apply the [current provider decision](KWELQ_PAYMENT_ROUTING.md) across Kwelq and N3X. No activation approved.
 
 | Concern | Design |
 |---|---|

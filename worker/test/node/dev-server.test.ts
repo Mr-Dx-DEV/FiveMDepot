@@ -13,7 +13,7 @@ beforeAll(async () => {
     config: resolve(ROOT, 'wrangler.jsonc'),
     env: 'development',
     envFiles: [], // ignore any local .dev.vars / .env for deterministic tests
-    dev: { server: { port: 0 }, inspector: false, persist: false },
+    dev: { server: { port: 0 }, inspector: false, watch: false, persist: false },
   });
   await worker.ready;
 });

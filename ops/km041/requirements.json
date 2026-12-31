@@ -1,0 +1,60 @@
+{
+  "policy": "Schema only. No environment files or credential values in this tree. Disabled until independent review and separate activation.",
+  "legacy": {
+    "enabled": false,
+    "injectThroughProtectedBootstrap": [
+      "DB_HOST",
+      "DB_NAME",
+      "DB_USER",
+      "DB_PASS"
+    ],
+    "contact": "SITE_EMAIL only after channel approval",
+    "seedAccounts": false
+  },
+  "signIn": {
+    "enabled": false,
+    "serverOnly": [
+      "NEXTAUTH_SECRET"
+    ],
+    "requireSessionReset": true
+  },
+  "mail": {
+    "enabled": false,
+    "serverOnly": [
+      "RESEND_API_KEY"
+    ],
+    "requireVerifiedSender": true
+  },
+  "google": {
+    "enabled": false,
+    "browser": "Only reviewed restricted client identifiers",
+    "serverOnly": [
+      "GOOGLE_CLIENT_SECRET",
+      "GOOGLE_API_KEY"
+    ]
+  },
+  "worker": {
+    "environment": "isolated",
+    "enabled": false,
+    "bindingsRequiredForAdmin": [
+      "ACCESS_TRUST",
+      "IDENTITY",
+      "ADMIN_SERVICE"
+    ],
+    "requiredTrust": [
+      "issuer",
+      "audience",
+      "keys",
+      "reviewedAt",
+      "validUntil"
+    ],
+    "prohibitLocalLogin": true,
+    "requireMfa": true,
+    "allowProviderRequests": false
+  },
+  "recovery": {
+    "requireIndependentCustodians": true,
+    "credentialBackup": false,
+    "rekeyAfterRestore": true
+  }
+}

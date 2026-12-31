@@ -1,0 +1,51 @@
+# Inactive design. Requires an isolated, ephemeral Windows runner with a sealed
+# read-only packet, approved base tree, pinned offline dependency cache, no
+# provider credentials and an environment with independent required reviewers.
+name: Kwelq offline verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: [self-hosted, Windows, isolated-kwelq-review]
+    environment: independent-build-review
+    timeout-minutes: 35
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'
+      npm_config_offline: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --offline --no-audit --no-fund
+      - run: node ops/refresh/dependencies.mjs
+      - run: npm run check
+      - run: npm run verify:assets
+      - run: npm run test:identity
+      - run: npm run test:commerce
+      - name: Verify externally pinned packet before running its isolated tools
+        shell: pwsh
+        env:
+          TRUSTED_PIN: ${{ vars.KM03_REVIEW_SHA256 }}
+        run: |
+          if ($env:TRUSTED_PIN -notmatch '^[a-f0-9]{64}$') { throw 'Missing independent pin' }
+          $sealed = Join-Path $env:RUNNER_TEMP 'sealed/review.zip'
+          if ((Get-FileHash -LiteralPath $sealed).Hash -ne $env:TRUSTED_PIN) { throw 'Unexpected packet' }
+          Expand-Archive -LiteralPath $sealed -DestinationPath review
+      - run: node review/tools/double.mjs review/input review/input rebuild
+      - run: node review/tools/check.mjs review rebuild
+      - run: node review/tools/verify-routes.mjs rebuild/a review/input routes.json
+      - run: node review/tools/dry-run.mjs rebuild/a dry
+  approval:
+    needs: review
+    runs-on: [self-hosted, Windows, isolated-kwelq-review]
+    environment: release-approval
+    steps:
+      - run: Write-Output 'Review evidence ready. Separate release authorization required. No deployment.'

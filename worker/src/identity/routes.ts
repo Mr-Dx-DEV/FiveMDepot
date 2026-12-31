@@ -362,7 +362,7 @@ async function sessionView(rt: IdentityRuntime, session: SessionContext | null, 
     state: session.state,
     user: { displayName: user.displayName, emailVerified: user.emailVerifiedAt !== null },
     session: { kind: session.kind, method: session.method, idleExpiresAt: session.idleExpiresAt, absoluteExpiresAt: session.absoluteExpiresAt },
-    onboarding: session.state === 'onboarding' ? { expiresAt: user.onboardingExpiresAt, documents: await currentConsentVersions(rt.db, now) } : null,
+    onboarding: session.state === 'onboarding' ? { expiresAt: user.onboardingExpiresAt, documents: await currentConsentVersions(rt.db, now, rt.environment) } : null,
     allowedActions: ALL_ACTIONS.filter((a) => isActionAllowed(context, a) && (a !== 'customer.link_identity' || canLink)),
     methods,
     csrf,
@@ -619,7 +619,7 @@ export function identityRoutes(factory: IdentityRuntimeFactory, resolve?: Runtim
     const displayName = normalizeDisplayName(body.displayName);
     if (!displayName) throw new ApiError(422, 'validation_failed', MESSAGES.validation, { displayName: 'Enter a name of 1 to 50 characters' });
     const now = rt.clock();
-    const current = await currentConsentVersions(rt.db, now);
+    const current = await currentConsentVersions(rt.db, now, rt.environment);
     if (!current.terms || !current.privacy || current.terms !== body.termsVersion || current.privacy !== body.privacyVersion) throw consentOutdated();
     const activation = newOperation('user.transition', 'user', session.userId);
     const [activate, seal] = activateUserStatements(rt.db, activation, { userId: session.userId, displayName }, now);

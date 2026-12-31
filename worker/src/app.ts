@@ -20,6 +20,8 @@ export interface AppEnv {
     log: Logger;
     /** Set by the error handler: the stable error type of a handled ApiError. */
     errorType: string | undefined;
+    /** Purchases are open on this deployment. The catalogue tells the storefront. */
+    storeOpen: boolean | undefined;
   };
 }
 
@@ -80,6 +82,8 @@ function applyPageHeaders(res: Response, indexable: boolean): void {
 export interface CreateAppOptions {
   /** Extra routes registered before the API catch-all (used by tests; later by feature modules). */
   register?: (app: App) => void;
+  /** Whether purchases are open. Absent in production, whose bundle holds no purchase code. */
+  storeOpen?: (env: Bindings) => boolean;
 }
 
 export function createApp(options: CreateAppOptions = {}): App {
@@ -106,6 +110,7 @@ export function createApp(options: CreateAppOptions = {}): App {
       return res;
     }
     c.set('config', config);
+    c.set('storeOpen', options.storeOpen?.(c.env));
 
     const log = createLogger({ level: config.logLevel, base: { requestId, env: config.environment } });
     c.set('log', log);

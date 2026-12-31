@@ -20,6 +20,7 @@ describe('redact', () => {
     expect(out.nested.Authorization).toBe(REDACTED);
     expect(out.nested.session_id).toBe(REDACTED);
     expect(out.nested.email).toBe(REDACTED);
+    expect(out.nested.user_ip).toBe(REDACTED);
     expect(out.nested.csrfToken).toBe(REDACTED);
     expect(out.list[0].secret).toBe(REDACTED);
     expect(out.ok).toBe('visible');
@@ -46,6 +47,21 @@ describe('redact', () => {
 });
 
 describe('createLogger', () => {
+  it('omits private workflow fields and absolute links in structured records', () => {
+    const { lines, sink } = capture();
+    const fields = ['user_ip', 'cv', 'private_cv', 'cvLink', 'document', 'privateNotes', 'requestBody',
+      'response_body', 'signedUrl', 'agency_notify_to', 'cf-access-jwt-assertion', 'CF-Connecting-IP', 'requestHeaders'];
+    const metadata = Object.fromEntries(fields.map(k => [k, 'synthetic-private']));
+    createLogger({ level: 'info', sink }).child({ data: [metadata] }).info('test https://example.invalid/private', {
+      status: 200, error: new Error('test https://example.invalid/hidden'),
+    });
+    expect(lines[0]!.record).toMatchObject({
+      msg: 'test [url]', status: 200, error: { message: 'test [url]' },
+      data: [Object.fromEntries(fields.map(k => [k, REDACTED]))],
+    });
+    expect(JSON.stringify(lines)).not.toMatch(/synthetic-private|example\.invalid/);
+  });
+
   it('writes one JSON record per call with level, message, timestamp and base fields', () => {
     const { lines, sink } = capture();
     createLogger({ level: 'info', base: { requestId: 'r1' }, sink }).info('hello', { status: 200 });

@@ -1,0 +1,11 @@
+.source-index{margin-block:40px 70px;border-top:1px solid var(--line);padding-top:30px}
+.docs .source-index{width:100%}.source-index h2{font-size:clamp(26px,3vw,44px)}
+.source-index>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:22px 0;font-size:15px}
+.source-index b{flex:1 1 270px;font-size:19px}.source-index span{color:var(--muted)}
+.source-index a,.release-check a{color:var(--accent);text-decoration:underline;text-underline-offset:5px;padding-block:10px;font-weight:600}
+.store .editorial-cover{background:linear-gradient(93deg,#09090eed 10%,#140c14b8 60%,#10091130),url(hero-city.jpg) 63% center/cover;padding:clamp(25px,5vw,74px);margin:20px 0 0;border-left:4px solid #e82042}
+.store .listing .editorial-cover h1{font-size:clamp(34px,5vw,78px);max-width:20ch;line-height:1.03;margin:26px 0}
+.editorial-cover small{font:600 13px/1.5 Consolas,monospace;color:#ffb7be}
+.store .editorial-cover p{color:#fff;font-weight:600}
+.store .release-check{margin:34px 0}.release-check a{display:inline-block;margin-right:28px}
+@media(max-width:600px){.source-index>div{gap:10px}.source-index span{width:100%}}

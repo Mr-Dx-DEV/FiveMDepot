@@ -7,7 +7,9 @@ import { normalizeEmail } from '../domain/email-address';
 // sent to a server or referrer). Notices carry no link at all.
 
 export type ProofTemplate = 'signup-verify' | 'magic-link' | 'reauth-confirm';
-export type NoticeTemplate = 'new-sign-in' | 'deletion-scheduled' | 'deletion-cancelled';
+export type NoticeTemplate = 'new-sign-in' | 'deletion-scheduled' | 'deletion-cancelled' | OrderTemplate;
+export const ORDER_NOTICES = ['order-confirmation', 'order-review', 'order-disputed', 'order-restored', 'order-refunded', 'order-charged-back', 'order-case'] as const;
+export type OrderTemplate = (typeof ORDER_NOTICES)[number];
 export type MailTemplate = ProofTemplate | NoticeTemplate;
 
 export interface MailMessage {
@@ -15,28 +17,42 @@ export interface MailMessage {
   template: MailTemplate;
   /** Proof templates only. */
   link?: string;
-  /** Notice templates only: what happened and when. Never an IP, device, country or link. */
-  notice?: { at: string; method?: 'google' | 'discord' | 'email_link'; purgeAfter?: string };
+  /** Notice templates only: what happened and when. Never an IP, device, country or link. `order` is the order ID. */
+  notice?: { at: string; method?: 'google' | 'discord' | 'email_link'; purgeAfter?: string; order?: string };
   /** One message per logical send (the proof or notice id). A repeat is refused, never sent twice. */
   idempotencyKey: string;
 }
 
-/** Synthetic development wording, plain text: no images, tracking, remote assets or greeting. */
+/** Plain text: no images, tracking, remote assets or greeting. */
 export function renderMail(m: MailMessage): { subject: string; text: string } {
   const ignore = 'If this was not you, you can ignore this email.';
   switch (m.template) {
     case 'signup-verify':
-      return { subject: '[Dev] Confirm your email', text: `Open this link within 30 minutes, in the same browser:\n${m.link}\n${ignore}` };
+      return { subject: 'Confirm your email', text: `Open this link within 30 minutes, in the same browser:\n${m.link}\n${ignore}` };
     case 'magic-link':
-      return { subject: '[Dev] Your sign-in link', text: `This single-use link works for 15 minutes, in the same browser:\n${m.link}\n${ignore}` };
+      return { subject: 'Your sign-in link', text: `This single-use link works for 15 minutes, in the same browser:\n${m.link}\n${ignore}` };
     case 'reauth-confirm':
-      return { subject: '[Dev] Confirm it is you', text: `Confirm this account action within 15 minutes, in the same signed-in browser:\n${m.link}\n${ignore}` };
+      return { subject: 'Confirm it is you', text: `Confirm this account action within 15 minutes, in the same signed-in browser:\n${m.link}\n${ignore}` };
     case 'new-sign-in':
-      return { subject: '[Dev] New sign-in to your account', text: `A new sign-in happened at ${m.notice?.at} using ${m.notice?.method ?? 'your account'}.` };
+      return { subject: 'New sign-in to your account', text: `A new sign-in happened at ${m.notice?.at} using ${m.notice?.method ?? 'your account'}.` };
     case 'deletion-scheduled':
-      return { subject: '[Dev] Account deletion scheduled', text: `Deletion was requested at ${m.notice?.at}. Data may be removed after ${m.notice?.purgeAfter ?? 'the grace period'}. Sign in to cancel.` };
+      return { subject: 'Account deletion scheduled', text: `Deletion was requested at ${m.notice?.at}. Data may be removed after ${m.notice?.purgeAfter ?? 'the grace period'}. Sign in to cancel.` };
     case 'deletion-cancelled':
-      return { subject: '[Dev] Account deletion cancelled', text: `The deletion request was cancelled at ${m.notice?.at}.` };
+      return { subject: 'Account deletion cancelled', text: `The deletion request was cancelled at ${m.notice?.at}.` };
+    case 'order-confirmation':
+      return { subject: 'Your order is confirmed', text: `We confirmed your order ${m.notice?.order} at ${m.notice?.at}. Check your account library for current access. The receipt comes from Tebex, who processed the payment.` };
+    case 'order-review':
+      return { subject: 'Your order is being checked', text: `Your order ${m.notice?.order} was placed under review at ${m.notice?.at}. Access through this order is on hold. Please do not pay for it again.` };
+    case 'order-disputed':
+      return { subject: 'Your order is in dispute', text: `We recorded a dispute for order ${m.notice?.order} at ${m.notice?.at}. Access through this order is on hold. Tebex, who processed the payment, handles the dispute.` };
+    case 'order-restored':
+      return { subject: 'Your order is open again', text: `Your order ${m.notice?.order} was settled at ${m.notice?.at}. Check your account library for current access.` };
+    case 'order-charged-back':
+      return { subject: 'Tebex reported a chargeback', text: `Tebex, who processed the payment, reported a chargeback of your order ${m.notice?.order}. This order provides no access as of ${m.notice?.at}.` };
+    case 'order-refunded':
+      return { subject: 'Tebex reported your refund', text: `Tebex, who processed the payment, reported the refund of your order ${m.notice?.order}. This order provides no access as of ${m.notice?.at}. The time your bank needs can vary.` };
+    case 'order-case':
+      return { subject: 'News about your order', text: `There is news about your order ${m.notice?.order} as of ${m.notice?.at}. Sign in and open your orders to see the case number and what happens next. This is not a refund, and you do not need to pay again.` };
   }
 }
 
@@ -74,7 +90,7 @@ export interface MailSender {
 
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const LINK_PATH: Readonly<Record<ProofTemplate, string>> = { 'signup-verify': '/auth/verify', 'magic-link': '/auth/sign-in', 'reauth-confirm': '/auth/reauth' };
-const NOTICES: readonly string[] = ['new-sign-in', 'deletion-scheduled', 'deletion-cancelled'];
+const NOTICES: readonly string[] = ['new-sign-in', 'deletion-scheduled', 'deletion-cancelled', ...ORDER_NOTICES];
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function parseUrl(value: string): URL | null {
@@ -92,7 +108,8 @@ export function proofLink(origin: string, template: ProofTemplate, token: string
 export function validContent(m: MailMessage, origin: string): boolean {
   if (NOTICES.includes(m.template)) {
     return m.link === undefined && m.notice !== undefined && INSTANT.test(m.notice.at)
-      && (m.notice.purgeAfter === undefined || INSTANT.test(m.notice.purgeAfter));
+      && (m.notice.purgeAfter === undefined || INSTANT.test(m.notice.purgeAfter))
+      && ((ORDER_NOTICES as readonly string[]).includes(m.template) ? UUID.test(m.notice.order ?? '') : m.notice.order === undefined);
   }
   if (!Object.hasOwn(LINK_PATH, m.template) || m.notice !== undefined || m.link === undefined) return false;
   const url = parseUrl(m.link);

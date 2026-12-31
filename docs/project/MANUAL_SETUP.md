@@ -1,5 +1,17 @@
 # Manual setup and owner decisions
 
+**KM02F · Local review.** [Sign-in and owner checklist](KWELQ_KM02F.md). GitHub selection is complete. Earlier selection requests are historical. The new [central administration](http://127.0.0.1:8840/) protects the previous desk. Do not send access files or secrets.
+
+**KM02E.1 · Local only.** [Catalogue and feedback handoff](KWELQ_KM02E1.md#minimum-owner-inputs) · [Review dashboard](http://127.0.0.1:8834/). Supply only sanitized catalogue evidence, select GitHub candidates and confirm publication rights. Keep credentials on the server. No provider, mail or release action is authorized.
+
+**KM03 · 19 December 2026.** Use the [single owner checklist](KWELQ_OWNER.md), [local controls and rollback](KWELQ_KM03_LOCAL.md) and [KM04 independent assignment](KWELQ_KM04.md). Earlier provider instructions are historical. No activation authority.
+
+**Kwelq · 19 December 2026.** Follow [K02–K05](TASK_TRACKER.md#main-master-task-board) and the [audit](KWELQ_FOUNDATION.md). The zone and registration are active. Verify registrar contact requirements privately. The GitHub rename is already reflected locally, while Workers Builds retains the old label and unsafe copy command. Keep both build switches off. Record the app grant, token scope, operator, seller details, working mail, alert dispositions, approved rights and provider evidence privately. Do not attach a domain, change mail, rename, reconnect, update remote settings, deploy or use the historical preview archive from these instructions.
+
+**Current hosting, 18 December 2026.** Use the [read-only Cloudflare inventory](INFRASTRUCTURE_STATUS.md#cloudflare-inventory-18-december-2026), [credential dispositions](SECURITY_AUDIT.md#credential-disposition-18-december-2026) and [mail checks](STOREFRONT_LAUNCH.md#mail-verification). Plesk instructions apply only to confirmed surviving legacy systems. Preserve mail independently. Do not recreate old hosting, restore a database to inspect it or act on a historic credential.
+
+**18 December 2026 · Direct Tebex webstore option.** Use the [consolidated storefront checklist](STOREFRONT_LAUNCH.md) for the isolated N3X catalogue, including dashboard reconciliation, rights and credential containment. The Headless credentials, database migrations, identity setup and webhooks below relate to the deferred custom platform. Do not provision them for this option. No change to existing authority or production protections.
+
 ## Authentication and test-store owner checklist
 
 15 December 2026 · This checklist takes precedence over older setup instructions below. No provisioning, secret entry, migration, deployment or activation is authorized. Stop on a charge, wrong environment, missing approval or failed isolation. Record only target, date, revision and redacted results.
@@ -46,6 +58,60 @@
 
 - [ ] **Tebex S0 only.** Obtain D3 legal clearance, product licence/provenance and separate OQ19 test-store provisioning authority. Confirm isolated FiveM test store and Cfx.re connection, rights-cleared test packages, IDs, escrow and subscription decision. Use separate test Headless credentials and webhook secret only after approval. Design an independently approved validation endpoint without weakening authentication preview protection. Verify Cfx.re authorization, basket `custom` round trip, coupon order, signed webhook validation, retries, idempotency, refunds and escrow with test transactions only. No real charges or alternate provider delivery. See section D for the store inventory. Keep live store credentials separate.
 
+### Hosted handoff (22B, 17 December 2026)
+
+**MP24B update, 17 December 2026. HOLD.** Use this sequence with sections A–N. The owner setup preparation is complete. Approval and verification of each change remain separate. Keep the remote-write guard enabled. An agent may prepare and verify an approved step, but the owner performs any blocked write. Stop for missing authority, an unexpected target, a failed denial or restore, a payment method request or any incremental cost. Budget **$0**. Record only dates, targets, revisions and redacted results.
+
+**Read-only baseline.** Both [MP22A runs](HOSTED_AUTH_ACCEPTANCE.md#after-publication-17-december-2026) remain green on `dc6c14d` (15 steps apiece). PR #1 is open without auto-merge against `5427eab`. Neither branch is protected. No repository webhook or GitHub deployment for that head. The Workers Builds trigger lists main only and the named preview has none. The trigger listing does not prove both dashboard disable switches. Production and preview still serve the MP22A versions at 100%, with zero secrets and schedules on each. Production has no DB. Preview DB matches `fivemdepot-dev`, with 0001–0003 applied. No auth-preview DNS record, Worker custom domain or matching Turnstile widget was found for the proposed host. Three related Access apps remain, including a six-hour policy set with Service Auth. Real provider configuration, user access and remaining free capacity are unverified.
+
+| Order | Owner action or decision | Agent work within separate authorization |
+|---|---|---|
+| 1 | Contain the seeded legacy administrator and exposed credentials first (A1–2, I–K). Disable access, invalidate sessions, rotate every affected consumer, retire old credentials and review logs. Keep secrets out of the record. | Check redacted containment evidence. No legacy changes or customer import. |
+| 2 | Confirm D3, D5, D9, seller details, tax, refunds, final Terms and Privacy including buyer IP sent to Tebex, retention, holds, pricing and [wording](OWNER_WORDING_APPROVAL.md). Supply provenance and delivery rights per product. | Check the release inventory against approval references. Exclude anything unresolved. Keep plans and purge off. |
+| 3 | The owner appointed a replacement reviewer for local MP34B only. [Independent HOLD](MP34B_ACCEPTANCE.md) on MP34A. Obtain a qualified financial-integrity and recovery assessment of the three findings before deciding on corrections. After independent GO on a replacement, decide acceptance and checkpoint separately. | Preserve [both historical gaps](NEXT_PHASE_HANDOFF.md#owner-decisions-on-review-and-publication-16-december-2026) and all freezes. Verify actual migration history and the exact 0030 definition before any hosted operation. |
+| 4 | Apply [branch protections](GIT_WORKFLOW.md#github-settings-for-one-owner). Require PR and Windows verification on main without bypass. Block deletion and force pushes on both branches. Verify production and preview builds disabled and no deploy hooks. Authorize exact develop-only publication separately when permitted. | Recheck remote tips, outgoing scope, guards, workflows, triggers and isolation immediately before publication. Verify exact push and PR CI, unchanged main and Worker versions afterwards. Leave PR #1 open. |
+| 5 | Approve permanent preview origin and RP, operator, witnesses, testers, pre-host reviewer, recovery policy and free capacity. Review consumers of the Service Auth token and third app before authorizing any cleanup. | Reconcile all Access targets including version URLs, aliases and staff paths. Verify rollback targets. Resolve the earlier owner browser evidence on its approved target or obtain a new target decision. |
+| 6 | Approve owner-only Access before exposure, DNS, TLS and routing separately for `auth-preview.fivemdepot.com` on `fivemdepot-preview` only (N1–2). | Verify full-host protection including OAuth callbacks. Prove owner access and denial for unauthenticated and authorized second-person tests, obsolete service access and alternate addresses. Keep staff Access validation, MFA and role checks. |
+| 7 | Decide on the two exact POST endpoints below individually (H-4). Approve no other public path. | Verify scope and provider authentication on the protected revision before sending events. Keep ingress closed if exact isolation cannot be demonstrated. |
+| 8 | Approve protected preview backup, independent register, isolated recovery rehearsal and accepted migrations separately after cost and custody review. | Pin the dev target, verify actual history and [MP32A conditions](COMMERCE_CANDIDATE.md#mp32a-single-implementation-contract). Stop on unexpected 0029 history. No v7 merge. Verify bookmark, independent export, register continuity and rollback in isolation. Require approved exact pending files, empty replay, integrity and foreign keys. Rehearse closure, identity and purge checks, complete reconciliation, case isolation and independently verified reopening under the replacement runbook. Keep traffic closed on gaps. |
+| 9 | Configure isolated Google Testing then Discord clients (N5–6), Managed Turnstile and Resend domain (N7–8), approved testers only. Enter N4 secrets directly in preview after approval. | Verify exact HTTPS callbacks, S256, issuer and subject, H-5, no automatic links, Turnstile hostname, action and replay, mail authentication, tracking off, suppression and recovery reserve. Keep failing providers disabled. |
+| 10 | Approve isolated preview variables, secret-version effects, preview deployment and identity activation separately. | Review the exact preview configuration (N2–3), deploy only the authorized preview revision, enable HOSTED_IDENTITY last, repeat denial tests. Confirm H-1 to H-3 hosted with owner evidence. No production binding. |
+| 11 | Use the owner-only procedure below. Publish approved legal versions before signup, verify identity, invite, enroll two independent physical passkeys with a witness, then bootstrap once. Secure ten offline codes. | Check redacted audit and rerun refusal. Witness verifies user verification, independent custody, at most one synced credential, restricted recovery and replacement (N11). Require an approved all-owners-loss procedure. |
+| 12 | Approve OQ19 only after cost confirmation. Create a private FiveM test store with Cfx.re and licensed test packages. Enter separate preview TEBEX_SECRET_KEY and TEBEX_WEBHOOK_SECRET. Approve commerce and scheduling separately. | Verify TEBEX_STORE_IDENT, lookup TEBEX_PROJECT_ID and matching COMMERCE_DATA_EPOCH. No hosted mock. Enable COMMERCE_ENABLED last for protected tests. Validate the endpoint before checkout. Verify one approved preview Cron, hourly or less often, for sync, reconciliation and mail. Identity cleanup stays count-only. |
+| 13 | Authorize test transactions only. Use a private store, controlled account and licensed test asset. Obtain an approved provider-supported method to prove withdrawal separately. | Verify complete inventory, changes, identities, repeats, refunds, disputes, notices, audit, actual Cfx.re delivery and withdrawal, protected recovery and rollback. [Tebex test guidance](https://docs.tebex.io/creators/tebex-control-panel/how-to-create-packages/how-to-test-a-package) rules out revoking FiveM test or manual grants. Manual payments omit webhooks. No live purchase, subscription or coupon is authorized. |
+| 14 | Obtain independent Phase 4J and commercial acceptance on the exact hosted revision, qualified database recovery, financial-integrity, legal and production security reviews, rights sign-off, parity decisions and written release authority. Only the owner can release. | Record hosted identity, recovery, staff, mobile and keyboard results, costs, rollback of code, assets and D1, and production configuration review including origin and epoch. Leave commercial release closed until every gate passes. |
+
+**Ingress for step 7.** Use the exact HTTPS preview host above, no wildcard, OAuth exception, redirect or broader public prefix. Prove sibling paths, descendants, alternate hosts and other methods remain unavailable to providers. Review [Cloudflare path precedence](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/). Path selection alone does not enforce the method. Preserve raw request bytes and the Worker's 64 KiB limit on each endpoint.
+
+- `POST /api/v2/webhooks/resend` requires [Resend verification](https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests) with svix-id, svix-timestamp and svix-signature, the endpoint secret and the Worker's 300-second freshness check. Verify signed delivery correlation and idempotency for email.sent, email.delivered, email.delivery_delayed, email.bounced, email.failed, email.suppressed and email.complained.
+- `POST /api/v2/webhooks/tebex` requires the [Tebex source and signature checks](https://docs.tebex.io/developers/webhooks/overview) including validation. Require the trusted source address 18.209.80.3 or 54.87.231.232 and X-Signature matching HMAC-SHA256 of the raw body's hexadecimal SHA-256 digest. Confirm validation.webhook returns HTTP 200 with the matching JSON id. Subscribe to payment.completed, payment.declined, payment.refunded, payment.dispute.opened, payment.dispute.won, payment.dispute.lost and payment.dispute.closed. Verify retries, event identity, atomic processing and [transaction lookups](https://docs.tebex.io/developers/checkout-api/endpoints).
+
+**First owner and legal text.** Dry run by default. `--apply` needs a person at a terminal who types the user ID or version again.
+The database is fixed in the script, production cannot be chosen, and the database allows one first owner ever.
+
+1. `node scripts/owner-provision.mjs publish terms <version> <file> <effective, ISO UTC> <approval reference>`, then the same for
+   `privacy`, `refunds` and `contact`. Use approved plain text files only: `# ` and `## ` start a heading, `- ` a list item, an empty line
+   a paragraph. The site shows exactly this text with its version and date. Registration stays closed until Terms and Privacy are in
+   force, and checkout until all four are. A published text cannot be changed or deleted, only followed by a new version.
+2. Register and confirm your email on the preview. Read your user ID from D1.
+3. `node scripts/owner-provision.mjs invite <user ID>`
+4. Sign in, open `/staff` behind Access, enrol two passkeys and store the ten recovery codes offline.
+5. `node scripts/owner-provision.mjs bootstrap <user ID>`. Run it a second time: it must be refused.
+6. Sign in as staff and read the audit rows.
+
+**Only a real Tebex test store can show**
+
+- that the Headless login (public token as user name, private key as password) and the FiveM sign-in work as documented
+- that `custom.order_ref` comes back in the webhook, and what quantities above one mean (blocked today)
+- the real price, tax, coupon and currency fields, and the order and repetition of events
+- FiveM escrow delivery to the buyer's Cfx.re account. Tebex does it; this site only shows the order
+- a refund, a dispute and a payment lookup with the project ID
+
+**Roll back.** Set `COMMERCE_ENABLED` to anything else to close the shop: all its routes answer 503 and the store pages return to
+the catalogue preview. Remove `HOSTED_IDENTITY` to close sign-in. For code, roll back to the previous version. For data follow the
+[commerce runbook](PHASE5_COMMERCE_RUNBOOK.md#4-order--entitlement-recovery): a new data epoch released to all traffic first, then close, compare with Tebex and the decision register, and settle what differs.
+The recovery tool works on the local database only. A hosted restore needs its own approved procedure before commerce opens.
+
 ## Earlier setup notes
 
 > Phase 4 update, 14 December 2026. Only the [owner browser record](PHASE4_READINESS_CHECKLIST.md#owner-browser-record) is due now for identity readiness. The [provider guide](PHASE4_PROVIDER_SETUP_GUIDE.md) supersedes older identity setup steps. No registration authorized.
@@ -59,11 +125,8 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 
 ## A. Urgent (Phase 1, do now)
 
-1. **Rotate the database password(s).** Two DB passwords are readable in the public git history.
-   Change them on the MariaDB server, and on any other account where the same password was reused
-   (hosting panel, mailboxes, Cfx.re/Discord/Google). *(SECURITY_AUDIT C1)*
-2. **Check the production admin account.** If `database.sql` was ever imported into production,
-   make sure the seeded admin's password was changed, or disable that account. *(C2)*
+1. **Close historical MariaDB exposure.** One matching password was confirmed. Document retirement or obtain approval to rotate any surviving grants and every reuse. *(SECURITY_AUDIT C1)*
+2. **Check historical imports.** Confirm absence, retirement or approved disabling of the seeded PHP administrator and invalidation of affected sessions. *(C2)*
 3. **Reconcile the deployed version with the confirmed Cloudflare settings.** The owner
    reports automatic production builds disabled. Confirm non-production filters and other triggers in section L.
    Follow section J to verify the actual revision, build root, logs and asset directory
@@ -84,9 +147,7 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 
 ## B. Information the agent needs (Phase 1–3)
 
-8. **Does the old Plesk server and MariaDB still exist?** If yes, export the database
-   (phpMyAdmin → Export → SQL) to a **private folder outside this repository**, and say where it is.
-   If not, say so. We will start from the content seeds. *(D7)*
+8. **Record historical custody or retirement.** Use provider records for any old PHP installation, MariaDB grants and backups. No export, restore or customer import is needed for the isolated storefront. *(D7)*
 9. **Were there real customers?** Real paid orders, subscriptions or registered users we must
    carry over (Lemon Squeezy live mode was never configured, but earlier manual bKash/bank
    payments may exist).
@@ -135,6 +196,8 @@ says **why** and **when** (the phase it blocks). Tick them in [TASK_TRACKER](TAS
 
 ## D. Tebex (Phase 5)
 
+Steps 16–19 belong to frozen custom commerce. For the N3X catalogue use only the [storefront checklist](STOREFRONT_LAUNCH.md).
+
 16. Log in to the Tebex creator panel for **n3x.tebex.io** and confirm:
     - The store is a FiveM store and is linked to your Cfx.re account (asset escrow/Keymaster if you
       use it).
@@ -181,7 +244,7 @@ Refer to [Phase 4 prerequisites](PHASE4_PREREQUISITES.md) before any provider ac
 Record only completion dates, affected systems and evidence of revocation. Never send values
 or unredacted screenshots. Removing the seed affects future SQL imports only.
 
-- [ ] Inventory current and former MariaDB/Plesk hosts and any reused passwords. Rotate affected
+- [ ] Inventory historical MariaDB/Plesk installations and any surviving copies and any reused passwords. Rotate affected
   DB credentials and all reuse, update dependent services, revoke old access and review activity.
   Include any still-valid connection details in historical deployment guides.
 - [ ] Disable imported seed administrators, revoke sessions, review role changes, orders, exports
@@ -254,7 +317,7 @@ affected system, remediation date and result. Never paste values or password-bea
 |---|---|---|
 | Historical MariaDB password in `config.php`, including `3936662:13` and `7ae985e:23` | Identify active and retired hosts. In [Plesk](https://docs.plesk.com/en/customer-documentation/databases/managing-database-user-accounts/) → Websites & Domains → Databases → User Management, replace affected user credentials or retire the user. Update legitimate dependents through private configuration, rotate every reuse and end old DB sessions. | Confirm required app access, old grants revoked, stale connections closed and audit logs reviewed. |
 | Imported default administrator from historical `database.sql:290–295` | Check every legacy installation and restored copy in the private admin panel or phpMyAdmin. Identify the seed by its original ID and review every ADMIN, including unexpected promotions. Establish a verified recovery administrator first. Disable the seed, reset affected credentials, revoke persistent tokens and invalidate server-side PHP sessions for the affected installation. Use hosting support if sessions cannot be scoped safely. | Confirm stale cookies fail, the seed cannot sign in, legitimate administrators retain access, and role, order, export and download changes are reconciled. Never test a disclosed password on a live site. |
-| Browser-key candidate in `cdadfe1:index.html:1` and legacy webcard bundle | Google Cloud Console → Maps Platform → Credentials. Check ownership, metrics, API limits and allowed website referrers. Restrict, replace or retire affected keys after reviewing usage. [Google guidance](https://developers.google.com/maps/api-security-best-practices) | Confirm only intended sites and APIs work, review usage and billing, and revoke the previous key if replaced. |
+| Two distinct browser-key candidates in `cdadfe1:index.html:1` and the legacy webcard bundle | Google Cloud Console → Maps Platform → Credentials. Check ownership, metrics, API limits and allowed website referrers. Restrict, replace or retire affected keys after reviewing usage. [Google guidance](https://developers.google.com/maps/api-security-best-practices) | Confirm only intended sites and APIs work, review usage and billing, and revoke the previous key if replaced. |
 | Deployment notes `26a2fce:PLESK-DEPLOY.md:62–64` and old hosting configuration | Privately inventory FTP, hosting and application secrets. Use Plesk → FTP Access and the host's security console to rotate affected credentials and end old sessions. Invalidate old application signing sessions if the signing key was exposed. | Confirm retired identities and sessions are unusable, legitimate deployments work and no obsolete keys remain. |
 | Other historical integrations, exposure unconfirmed | Review Google Auth Platform → Clients, Discord Developer Portal → Applications → OAuth2, mail provider SMTP/app passwords and Lemon Squeezy → Settings → API and Webhooks. Rotate affected active secrets at their source and revoke unused credentials and grants. Coordinate webhook changes with reconciliation. | Check callbacks and provider logs without live charges. Revoke old grants and sessions, then verify retired access is disabled. No evidence requires rotating an unprovisioned Tebex secret. |
 

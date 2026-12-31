@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 274 268" role="img" aria-labelledby="title">
+<title id="title">Kwelq KQ monogram</title>
+<style>@media (prefers-reduced-motion:no-preference){
+  .orbit{transform-origin:133px 134px;animation:arc .86s cubic-bezier(.2,.76,.21,1) backwards}
+  .initial{animation:settle .64s .1s ease-out backwards}
+  .tail{animation:join .62s .32s cubic-bezier(.15,.8,.3,1) backwards}
+  .pulse{animation:flow 2s .48s ease-in-out 2}
+  .pulse.second{animation-delay:.84s}
+}
+@keyframes arc{from{transform:rotate(-44deg);opacity:.12}}
+@keyframes settle{from{transform:translateY(16px);opacity:.18}}
+@keyframes join{from{transform:translate(-16px,-16px);opacity:0}}
+@keyframes flow{0%{stroke-dashoffset:12;opacity:0}32%,70%{opacity:1}100%{stroke-dashoffset:-100;opacity:0}}</style>
+<path class="orbit" fill="#FFFFFF" d="M239 214 A133 134 0 1 0 192 254 L164 223 A94 96 0 1 1 211 185 Z"/>
+<path class="initial" fill="#FFFFFF" d="M73 201V67H105V124L161 67H198Q204 68 201 74L144 133L118 158H105V201Z"/>
+<path class="tail" fill="#2563EB" d="M118 158L144 132L274 266H218Z"/>
+</svg>

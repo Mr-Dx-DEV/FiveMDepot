@@ -17,17 +17,29 @@ let browser;
 let connection;
 try {
   const folder = join(persist,'v3/d1/miniflare-D1DatabaseObject');
-  const file = readdirSync(folder).find(f => /^[a-f0-9]{64}\.sqlite$/.test(f));
-  assert(file);
-  const db = connection = new DatabaseSync(join(folder,file));
+  // The folder also holds the decision register. Only the shop database has accounts.
+  const files = readdirSync(folder).filter(f => /^[a-f0-9]{64}\.sqlite$/.test(f));
+  for (const file of files) {
+    const open = new DatabaseSync(join(folder,file));
+    if (open.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").get()) connection = open;
+    else open.close();
+  }
+  assert(connection);
+  const db = connection;
   db.exec('PRAGMA foreign_keys=ON');
   function integrity() {
     const ledger = db.prepare('SELECT name FROM d1_migrations ORDER BY id').all();
-    assert.equal(ledger.length,19);
-    assert.match(String(ledger.at(-1)?.name),/^0019/);
+    // This disposable lab replays the combined legacy Worker chain. The two
+    // Kwelq staging databases have their own, independent migration histories.
+    const names = ledger.map(row => String(row.name));
+    assert.deepEqual(names, readdirSync('worker/migrations').filter(name => name.endsWith('.sql')).sort());
+    assert.deepEqual(names.map(name => name.slice(0,4)), [
+      ...Array.from({length:28}, (_, i) => String(i+1).padStart(4,'0')), '0030', '0031', '0032',
+    ]);
+    assert.equal(names.at(-1),'0032_agency_enquiries.sql');
     assert.equal(db.prepare('PRAGMA integrity_check').get()?.integrity_check,'ok');
     assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
-    console.log('D1 0001–0019, empty replay, integrity ok, no FK violations');
+    console.log('D1 0001–0028 and 0030–0032, empty replay, integrity ok, no FK violations');
   }
   integrity();
   for (const [path,status] of /** @type {[string, number][]} */ ([['/auth',200],['/auth.html',307],['/staff.html',307],['/account.html',307],

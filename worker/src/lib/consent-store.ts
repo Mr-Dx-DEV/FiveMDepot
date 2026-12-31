@@ -1,10 +1,11 @@
 import { iso } from '../domain/identity-policy';
 import type { Operation } from './atomic-guard';
+import { currentLegalTexts } from './legal-store';
 
 // OD-13 technical consent (Phase 4D, local). Immutable document versions and append-only records.
 // Records are written only as effects of the guarded activation of the verified account
 // (migration 0006 triggers bind them to that unsealed operation and to the current version).
-// No legal wording lives here: versions are opaque labels plus a content digest.
+// No legal wording lives here: versions are opaque labels plus a content digest. The text is in legal_texts.
 
 export type ConsentDocument = 'terms' | 'privacy';
 export const CONSENT_VERSION = /^[-A-Za-z0-9._]{1,40}$/;
@@ -14,20 +15,13 @@ export interface CurrentConsent {
   privacy: string | null;
 }
 
-/** Versions in force at `now` (latest effective version per document). */
-export async function currentConsentVersions(db: D1Database, now: Date): Promise<CurrentConsent> {
-  const at = iso(now);
-  const { results } = await db
-    .prepare(
-      `SELECT d.document AS document, d.version AS version FROM consent_documents d
-       WHERE d.effective_at = (SELECT max(x.effective_at) FROM consent_documents x
-         WHERE x.document = d.document AND x.effective_at <= ?)`,
-    )
-    .bind(at)
-    .all<{ document: ConsentDocument; version: string }>();
-  const current: CurrentConsent = { terms: null, privacy: null };
-  for (const row of results) current[row.document] = row.version;
-  return current;
+/**
+ * Versions in force at `now` (latest effective version per document). A version whose text cannot be read
+ * on the site is no version: nobody can agree to it.
+ */
+export async function currentConsentVersions(db: D1Database, now: Date, environment: string): Promise<CurrentConsent> {
+  const { terms, privacy } = await currentLegalTexts(db, now, environment);
+  return { terms: terms?.version ?? null, privacy: privacy?.version ?? null };
 }
 
 /** Terms acceptance and a separate Privacy acknowledgement, bound to the activation operation. */

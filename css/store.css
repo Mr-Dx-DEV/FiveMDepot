@@ -878,3 +878,11 @@ body.cd-lock { overflow: hidden; }
   .btn-primary:hover::before { animation: none; }
   .nav-link::after { transition: none; }
 }
+
+/* Terms, Privacy Policy, Refund Policy and contact page */
+[data-legal] { max-width: 820px; margin-inline: auto; line-height: 1.7; overflow-wrap: anywhere; }
+[data-legal] h1 { margin-bottom: 16px; }
+[data-legal] h2 { font-size: 1.35rem; margin: 32px 0 8px; }
+[data-legal] h3 { font-size: 1.1rem; margin: 24px 0 8px; }
+[data-legal] p, [data-legal] ul { margin: 0 0 14px; }
+[data-legal] a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

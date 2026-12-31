@@ -26,7 +26,7 @@ beforeAll(async () => {
     config: resolve(ROOT, 'wrangler.jsonc'),
     env: 'development',
     envFiles: [],
-    dev: { server: { port: 0 }, inspector: false, persist },
+    dev: { server: { port: 0 }, inspector: false, watch: false, persist },
   });
   await worker.ready;
 });

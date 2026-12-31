@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer reviews · Kwelq owner</title>
+<link rel="stylesheet" href="/desk.css">
+<body>
+<main>
+  <h1>Customer reviews</h1>
+  <p>Check the experience, privacy and relevance of each submission. Apply the same rules to every rating.</p>
+  <p id="message" role="status"></p>
+  <div class="layout">
+    <section aria-label="Review queue">
+      <label>Find a review<input id="search" type="search" maxlength="120" autocomplete="off" placeholder="Alias, topic, ID or text"></label>
+      <label>Status<select id="status">
+        <option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option>
+        <option value="rejected">Rejected</option><option value="hidden">Hidden</option>
+      </select></label>
+      <label>Service or product<select id="subject"><option value="">All topics</option></select></label>
+      <label>Rating<select id="score"><option value="">All ratings</option>
+        <option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option>
+        <option value="4">4 stars</option><option value="5">5 stars</option>
+      </select></label>
+      <button id="filter">Search</button> <button id="reset">Reset</button>
+      <div id="rows"></div>
+    </section>
+    <section id="detail" aria-label="Review details" tabindex="-1"></section>
+  </div>
+</main>
+<script src="/reviews.js"></script>
+</body>
+</html>

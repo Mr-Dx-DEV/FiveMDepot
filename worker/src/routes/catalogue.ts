@@ -37,7 +37,10 @@ catalogueRoutes.use('*', async (c, next) => {
   if (c.res.status === 200) c.header('Cache-Control', 'no-cache');
 });
 
-catalogueRoutes.get('/nav', async (c) => ok(c, await nav(catalogueDb(c), catalogueVisibility(c))));
+catalogueRoutes.get('/nav', async (c) => {
+  const data = await nav(catalogueDb(c), catalogueVisibility(c));
+  return ok(c, c.get('storeOpen') ? { ...data, commerce: true } : data);
+});
 
 catalogueRoutes.get('/home', async (c) => ok(c, await home(catalogueDb(c), catalogueVisibility(c))));
 

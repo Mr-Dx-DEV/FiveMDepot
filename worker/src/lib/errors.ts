@@ -31,6 +31,11 @@ export type ErrorType =
   | 'deletion_already_requested'
   | 'deletion_not_requested'
   | 'export_limited'
+  | 'commerce_unavailable'
+  | 'legal_unpublished'
+  | 'already_owned'
+  | 'checkout_conflict'
+  | 'delivery_unavailable'
   | 'internal_error';
 
 export type FieldErrors = Record<string, string>;

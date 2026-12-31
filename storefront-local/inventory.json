@@ -1,0 +1,469 @@
+{
+  "store": "https://n3x.tebex.io/",
+  "observed": "2026-12-18",
+  "scope": "Public categories only. Prices as displayed. Descriptions summarise seller claims. Image URLs are references only. Missing values, eligibility, delivery and distribution rights require owner verification. Purchases disabled.",
+  "categories": [
+    {
+      "name": "Scripts",
+      "key": "scripts",
+      "source": "https://n3x.tebex.io/category/scripts",
+      "products": [
+        {
+          "packageId": "7147700",
+          "url": "https://n3x.tebex.io/package/7147700",
+          "title": "ShieldX | N3X Backdoor Protection",
+          "description": "Scans server scripts for suspicious code and can alert staff through Discord or stop the server.",
+          "priceCents": 1499,
+          "currency": "USD",
+          "compatibility": null,
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/38433e645d21a5b8710e5d86ee9b885c8210949e.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/76b5a3bb9b6c36226a4c61bd48239f9adae7214d.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/0562e273ec9fba2e5bde5559b066308ab9ed80ea.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/5a35cc3c22f029a4ce3809eb98fa165a66642a97.png"
+          ],
+          "issue": "Owner confirms USD 14.99. Correct the free claim in the listing and confirm supported frameworks and the actual resource name.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7147812",
+          "url": "https://n3x.tebex.io/package/7147812",
+          "title": "WeaponGuard | N3X Weapon Protection System",
+          "description": "Monitors weapon use and checks weapons against configurable restrictions.",
+          "priceCents": 1499,
+          "currency": "USD",
+          "compatibility": "Standalone, ESX or QB-Core",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/7f5613dac05e8669c338d246205d3b627889325b.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7147731",
+          "url": "https://n3x.tebex.io/package/7147731",
+          "title": "DumpShield | N3X Anti Dump Protection",
+          "description": "The description covers server-side backdoor detection, suspicious requests and Discord alerts.",
+          "priceCents": 1499,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, standalone",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/3979bcd6d927de7e664bdf8e8ae6654901983d45.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/cded14a039c3d0810679329e0f963e69151b6f46.png"
+          ],
+          "issue": "Owner confirms USD 14.99. Correct the free claim and resolve the anti-dump title versus anti-backdoor description. Verify the asset against ShieldX.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229510",
+          "url": "https://n3x.tebex.io/package/7229510",
+          "title": "Packman HUD | Status Bars + Speedometer + Seatbelt | QBCore/ESX",
+          "description": "Displays player status bars, a speedometer and fuel level, with seatbelt controls.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/6b644d22f42f83a602d854a6a7ca38b0c318d21f.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/beac8cec104a1c6d6d63b9f93f8983bc762645fa.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/8f1a31b4090520f965ba250395eb22b2a4684ea3.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/f29a5a6c5869b46dcd9d852dbb007e36375f465b.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229492",
+          "url": "https://n3x.tebex.io/package/7229492",
+          "title": "Luxar HUD | Stress + Nitro + Speedometer + Seatbelt | QBCore/ESX | Vue.js",
+          "description": "Vue.js HUD with stress and voice indicators, speedometer, nitro and seatbelt controls.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/75fdeff67f43472dd2db514d79b36c3671969df4.png",
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/ea8657ab3008689100f06eeb8080d024f2384173.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/8d7d7d28f0ef02fa3f34aa3febe5b2740dbdce4c.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/5193f3d6eea00e1810f4ea2c4e0cfb6cb5268cfe.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/c359eee1569ec97ed8b182a935207f7c7ee79cf5.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229562",
+          "url": "https://n3x.tebex.io/package/7229562",
+          "title": "Urban HUD | N3X Interface System | Status + Speedometer + Voice + Stress + Seatbelt | QBCore/ESX",
+          "description": "Shows voice proximity, player status, stress, vehicle speed and seatbelt state.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/2fe45ffd64d4ac2c863ced3537aa1ce410667e71.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/5f7335b5e508e58553961a8a41399cff74d91982.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/769a110dda1750aa6de6cbfdbd030fdede7c3bb2.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229565",
+          "url": "https://n3x.tebex.io/package/7229565",
+          "title": "Vigor HUD | N3X Interface System | Status + Stress + Nitro + Seatbelt + Speedometer | QBCore/ESX",
+          "description": "Combines status and stress indicators with a speedometer, fuel, nitro and seatbelt features.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/5c86f511d13aa730f602224d7d956f7a7652bb43.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/c81e2b8d169d16ceb457ccd4d76e264fa1c456af.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/ee5d3103ad843a2a2d9485ddc3a2a244ae5f81f9.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7147841",
+          "url": "https://n3x.tebex.io/package/7147841",
+          "title": "Aura HUD | N3X Interface System",
+          "description": "Configurable player and vehicle HUD with speed units, fuel warnings, voice status and nitro.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "ESX Legacy, ESX New, QBCore, OLDQBCore",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/957b40a727e58ff6188b36d62a7c530061984e9d.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/9051e5fe475ad1c6226a73a5659f2357e6204e75.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/b39456216841ea8df653245e627a19130866e0d3.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/a3a89aa5ec05cbce069e3dc25f460c696bacacc4.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7147679",
+          "url": "https://n3x.tebex.io/package/7147679",
+          "title": "Alpha HUD | N3X Interface System",
+          "description": "Displays health, armour, hunger, thirst, oxygen and vehicle information with voice indicators.",
+          "priceCents": 1299,
+          "currency": "USD",
+          "compatibility": "QBCore (new and old), ESX, ESX Legacy, pma-voice or mumble-voip, configurable fuel scripts",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/e126018351da4f74f0f124e3f568582ef7382c34.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/e10bda9fd91d3d96c37c3c4a647a4e9f5727dc09.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/9bd31949a7d125e3a1f55673149d6d982a945c1d.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/b24f086963013bf6facb8a2807885cf27b381a23.png"
+          ],
+          "issue": "The listing prohibits redistribution and resale. Verify creator authority, escrow and naming requirements.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7148054",
+          "url": "https://n3x.tebex.io/package/7148054",
+          "title": "Car Shop | N3X Premium Dealership System - [QBCore/ESX]",
+          "description": "In-game dealership with rotatable vehicle previews, colour choices, test drives and stock filters.",
+          "priceCents": 1299,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/6d84778eee03e9e73f88b1eb775664cf5e91a2b5.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7148075",
+          "url": "https://n3x.tebex.io/package/7148075",
+          "title": "FPS Boost | N3X Performance System | Real-Time Performance Monitor",
+          "description": "Monitors frame rate and gives players controls for graphics effects and automatic optimisation.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "Standalone, FiveM build 2944+",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/fb997f224eb87f22190dd9a16e7498dca9b83a98.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/e732d3b499dff995da20cee1f4f33bb2d8266c57.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/8fcce5b4a1e3fd80c2c4775d32818c369849f3f2.png"
+          ],
+          "issue": "Per-server IP terms prohibit redistribution and resale. Verify creator rights and the scope of the open-file MIT notice.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229297",
+          "url": "https://n3x.tebex.io/package/7229297",
+          "title": "InfoPanel | Server Rules, Commands, Jobs, VIP, Gallery & Contact | Premium UI | Standalone",
+          "description": "In-game server guide with commands, rules, jobs, VIP information, gallery and contact sections.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "Standalone, no dependencies stated as required",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/a4699b5732f557ed6a5f06f796aa06b196c573f3.png",
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/5251ed400f6e5f138dfcf115e5728c89fa7d0e90.png",
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/484c5dba05e4f209d721f7ea801fcc7b7122d7d7.png",
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/bf05e44e1fd21bbf1af1664fa4167ca0f32c122a.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/852e3f1f52e56ca1d1742963c873499148deb201.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/86bd190377e126e21a51dbd8d9ef844334bbbada.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/907efc1bb140f49102fabfab36f2b888a7286c8b.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/256fa05920e0f66e70967a1ebc6c15d5915cd8b3.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/d9047ac2e077fcea953d3ca1d6e432d1f2d74155.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/bfbd5330a9bcee255bb07c50980911d13803ea60.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/a84d6d97d7eec64eb589d212be8821991575ff0a.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229557",
+          "url": "https://n3x.tebex.io/package/7229557",
+          "title": "Shop System | Multi-Category Store + Rarity System + Cart | QBCore/ESX | Vue.js",
+          "description": "Vue.js interface for in-game shops with item categories, rarity levels, a cart and level restrictions.",
+          "priceCents": 1299,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/53f383192a28833112cbb0205bce8f3145149251.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/2a8f5c026947d29a6d02389ef54c1674b0beb343.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/5dcb387d9d8b49767f8c37accb00fd59f489578b.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/db1e225904c7b48f6cbdf04803d643f154b6d2f4.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229560",
+          "url": "https://n3x.tebex.io/package/7229560",
+          "title": "Tattoo Shop | All Body Zones + Preview + Save System | QBCore/ESX | Vue.js",
+          "description": "Players can preview tattoos by body area and save their selections in a Vue.js interface.",
+          "priceCents": 1299,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/12fbd72be55359fb2c11958a0a1f900fd7eeb8aa.jpg"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229524",
+          "url": "https://n3x.tebex.io/package/7229524",
+          "title": "Playtime Rewards | Reward Shop + Admin Panel + Milestone Rewards | QBCore/ESX",
+          "description": "Tracks time played and lets administrators configure milestone rewards and an in-game reward shop.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/ee57d861a0af969b6e2a5e97b833d8b808f05b6e.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229258",
+          "url": "https://n3x.tebex.io/package/7229258",
+          "title": "Garage | N3X Vehicle System | Premium 3D Preview | QBCore & ESX | Advanced Vehicle Management",
+          "description": "Garage with 3D previews, vehicle statistics, plate tracking and saved fuel levels.",
+          "priceCents": 1499,
+          "currency": "USD",
+          "compatibility": "QBCore and ESX (new and legacy), mysql-async",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/2713c290b44a925704446ef20e32d2debf9fcbf7.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229273",
+          "url": "https://n3x.tebex.io/package/7229273",
+          "title": "Hackphone | Hacker Phone + Black Market + ATM Robbery + Vehicle Hacking | QBCore & ESX",
+          "description": "Roleplay phone for simulated ATM robberies, vehicle hacking and a fictional black market.",
+          "priceCents": 1999,
+          "currency": "USD",
+          "compatibility": "QBCore and ESX (new and legacy), OneSync recommended",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/3d6158c33df24710e2011fb7313192e317679d3b.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/b88af2298d6e121f73a8c6b1b25c00f20152019f.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/9a8346afd62934cb67e7a5ccbebefb838d17d237.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/c05ccef930296b7db3128d1d4792da9bd107c579.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7148072",
+          "url": "https://n3x.tebex.io/package/7148072",
+          "title": "Coords - Advanced Coordinate Manager & Teleport System",
+          "description": "Developer tool for managing coordinates, copying positions and teleporting in game.",
+          "priceCents": 499,
+          "currency": "USD",
+          "compatibility": "Standalone, no dependencies required",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/0160cb39fb07359845231d23cc59fe0a72c652e4.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/ddbcabcd83df31899b167e02f8b1eddbf8efec7b.png"
+          ],
+          "issue": "The listing limits use to one server and prohibits resale and redistribution. Verify creator authority.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229316",
+          "url": "https://n3x.tebex.io/package/7229316",
+          "title": "Premium Loading Screen | Music Player + Video BG + Keybinds + Staff Gallery",
+          "description": "React loading screen with a music player, video background, keyboard guide and staff gallery.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": null,
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/34f0b723f803a832c3dcb43bc12bfdb774b632a3.png"
+          ],
+          "issue": "Two broken image placeholders (IMG_URL_1 and IMG_URL_4). Confirm media and server framework support.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229332",
+          "url": "https://n3x.tebex.io/package/7229332",
+          "title": "Loading Screen | Vue.js | Music Player, Console, Gallery, Staff & Rules | Cyberpunk UI",
+          "description": "Vue.js 2.x loading screen with music, console, gallery, staff profiles and server rules.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": null,
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/69ac6597e8803c34f3bcb85509568fa7afbbfb81.png"
+          ],
+          "issue": "Confirm server framework support. The UI library alone does not establish compatibility.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229484",
+          "url": "https://n3x.tebex.io/package/7229484",
+          "title": "Loot System | Dumpster Diving + Prop Looting | QBCore/ESX | Modern UI",
+          "description": "Players can search bins and other props for items from configurable loot tables.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/57338595853b07131d5e1d5cba1af8e12492442a.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229497",
+          "url": "https://n3x.tebex.io/package/7229497",
+          "title": "Notification System | Success, Error, Twitter, Instagram | Standalone | Vue.js",
+          "description": "Vue.js alerts with success, error and social notification styles and an integration export.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "Standalone",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/80901a37ff10475c1a3cee7ece0cb8f2878d58a9.png"
+          ],
+          "issue": "Verify rights for any third-party branding.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7148005",
+          "url": "https://n3x.tebex.io/package/7148005",
+          "title": "Vehicle Control | N3X Advanced Vehicle Management System",
+          "description": "Vehicle menu for seat selection and live engine, speed, fuel and component information.",
+          "priceCents": 1299,
+          "currency": "USD",
+          "compatibility": "QBCore (old and latest), ESX (legacy and new), latest FiveM server artifact, mysql-async for database features",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/5c90cc54e57b9fe630ec7041c1190ed9c4323249.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/7252c0c1d22a25f6091511ace767443a9f56beff.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229518",
+          "url": "https://n3x.tebex.io/package/7229518",
+          "title": "Player Menu | Settings + Stats + Audio + Display Controls | QBCore/ESX | Vue.js",
+          "description": "Vue.js settings menu with live statistics, volume, display and environment controls.",
+          "priceCents": 999,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/3bcbb52710cd2cd5b76e344f7bfd9533c11e69b7.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/17c17221c97043687652fba2be88b43ec489dcd7.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/ee059399dffa51d8a884e558a3f77c0662185a47.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/7b38e95845d55004ac4323fb9b8e6f17bb29cf53.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/2b4f5ab35a94ebb1d1a21a9c3f38fded1b86e6d4.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229526",
+          "url": "https://n3x.tebex.io/package/7229526",
+          "title": "Remove Tool | Admin Object Deletion + Discord Webhook | QBCore/ESX",
+          "description": "Administrator menu for removing vehicles, props and other objects with Discord logging.",
+          "priceCents": 799,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/90fbc12036ec78070e04b8dc65029a7c92fea7a4.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229551",
+          "url": "https://n3x.tebex.io/package/7229551",
+          "title": "Scoreboard | Player List + Server Events + Jobs Display | QBCore/ESX | Vue.js",
+          "description": "Vue.js scoreboard showing players, jobs and server events.",
+          "priceCents": 1499,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore, NewESX",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/5b835e62126232af27859dde48ee5029f4be7e3a.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/49cc51f145da65d42e19dd2689f10c281be9667e.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/3a271d79b4bd33c329095fb5288eeeb0aa467478.jpg",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/4c1ea66fbe2baada4dde2b83b5f80647f2b3dab3.png"
+          ],
+          "issue": "Verify the simulated player option is confined to testing and disabled in live use.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7147944",
+          "url": "https://n3x.tebex.io/package/7147944",
+          "title": "Blips Creator – Advanced Map Blip Management System",
+          "description": "Create, change and remove synchronised map markers with configurable icons and colours.",
+          "priceCents": 599,
+          "currency": "USD",
+          "compatibility": "QBCore, qb-core, qb-menu, qb-input, Lua 5.4",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/256eb6d3cbdc216f9ee2b410196280dd8980c9dc.png"
+          ],
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229546",
+          "url": "https://n3x.tebex.io/package/7229546",
+          "title": "Roulette | Casino Gambling Game + Modern UI + Sound Effects | QBCore/ESX",
+          "description": "Simulated casino roulette with betting options, a dealer and sound effects.",
+          "priceCents": 799,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, OLDQBCore",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/63555e99af325bfb5747bc844b42ebf1774840bd.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/a54eae14456cf4962329468b63064bbecca41ac7.png",
+            "https://dunb17ur4ymx4.cloudfront.net/wysiwyg/1231214/b35d18b3587330e5818091ef5ec4b1dc94a91703.png"
+          ],
+          "issue": "Exclude pending explicit legal, platform and provider eligibility review for gambling content.",
+          "rights": "pending-owner-verification"
+        },
+        {
+          "packageId": "7229516",
+          "url": "https://n3x.tebex.io/package/7229516",
+          "title": "Plate Changer | N3X | Custom License Plates + Multiple Styles | QBCore/ESX/Standalone",
+          "description": "Lets players customise vehicle plate text and choose plate styles.",
+          "priceCents": 599,
+          "currency": "USD",
+          "compatibility": "QBCore, ESX, standalone",
+          "images": [
+            "https://dunb17ur4ymx4.cloudfront.net/packages/images/8760e099272892fad8349a8f9a97537baa4a11f8.png"
+          ],
+          "rights": "pending-owner-verification"
+        }
+      ]
+    },
+    {
+      "name": "Props",
+      "key": "props",
+      "source": "https://n3x.tebex.io/category/props",
+      "products": []
+    },
+    {
+      "name": "Vehicles",
+      "key": "vehicles",
+      "source": "https://n3x.tebex.io/category/fivem-ready-vehicles",
+      "products": []
+    },
+    {
+      "name": "Maps",
+      "key": "mlos-maps",
+      "source": "https://n3x.tebex.io/category/maps",
+      "products": []
+    }
+  ]
+}

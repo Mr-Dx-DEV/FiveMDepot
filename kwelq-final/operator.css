@@ -1,0 +1,36 @@
+
+.workspace-head,.bulk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.workspace-head{background:#112b2b;color:white;border-radius:14px;padding:26px}
+.workspace-head .eyebrow,.workspace-head p{color:#b0d6cd}
+.workspace-head h2{font-size:clamp(34px,4vw,56px);margin:8px 0}
+.workspace-head .primary{background:#a7f3d6;color:#122929}
+.workspace-head .primary:hover{background:#fff;color:#122929}
+.bulk{justify-content:flex-start;background:#e4eee8;padding:13px 16px;border-radius:10px}
+.bulk p{margin-right:auto;color:var(--ink)}
+.panel summary{cursor:pointer;font-size:18px;font-weight:650}
+.panel[open]>*+*,.stack .panel>*+*{margin-top:15px}
+.field{display:grid;gap:6px;min-width:0;font-size:14px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;font-size:16px;font-weight:400}
+.field textarea{resize:vertical;min-height:125px}
+.media-choices,.proof-grid{display:grid;gap:15px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.media-choices{grid-template-columns:repeat(auto-fill,minmax(min(128px,100%),1fr))}
+.media-choices button,.proof-grid button{padding:0;overflow:hidden}
+.media-choices [aria-pressed=true]{box-shadow:0 0 0 3px var(--teal)}
+.media-choices img,.proof-grid img,.stage-art,.full{display:block;width:100%;border-radius:9px}
+.media-choices img{aspect-ratio:16/10;object-fit:cover}
+.media-choices span{display:block;padding:7px;font-size:13px}
+.stage-art{max-height:490px;object-fit:contain;background:#102828}
+.preserve{white-space:pre-wrap}
+.guide-view{display:block;max-width:850px}
+.proof-grid{gap:30px 17px}
+.proof-grid.mobile{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+.proof-grid article{gap:7px}
+.proof-grid img{aspect-ratio:1440/960;object-fit:cover;object-position:top}
+.proof-grid.mobile img{aspect-ratio:390/844}
+dialog:has(.full){width:min(96vw,1480px)}
+.full{margin-top:16px}
+main:has(.workspace-head) td{overflow-wrap:anywhere;white-space:normal;max-width:340px;min-width:128px}
+main:has(.workspace-head) td:first-child{min-width:48px}
+main:has(.workspace-head) td:nth-child(2){min-width:225px}
+main input[type=checkbox]{width:21px;height:21px;accent-color:var(--teal);vertical-align:middle}
+@media(max-width:650px){.field,.bulk>*{width:100%}.workspace-head{padding:19px}.two>.panel{min-width:0}.panel{padding:16px}.stack{overflow-wrap:anywhere}}

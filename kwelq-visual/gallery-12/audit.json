@@ -1,0 +1,445 @@
+{
+  "command": "node kwelq-visual/audit.mjs --sources",
+  "environment": "Chrome via the local source adapter. Width 390 uses reduced motion and width 1440 uses normal motion. Each page was sampled for 500 ms or 1400 ms for home pages after fonts were ready.",
+  "units": {
+    "paintMs": "Last observed largest contentful paint in ms",
+    "shift": "Sum of observed layout shifts without recent user input",
+    "bytes": "Sum of encodedBodySize for navigation and resource entries",
+    "manual": "Incomplete automated accessibility rules requiring manual inspection"
+  },
+  "samples": [
+    {
+      "width": 390,
+      "path": "agency/",
+      "paintMs": 776,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 97011,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "store/",
+      "paintMs": 420,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 103222,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "agency/services",
+      "paintMs": 80,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91665,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "agency/quote",
+      "paintMs": 92,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92325,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "agency/contact",
+      "paintMs": 56,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91386,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "store/free/fivem",
+      "paintMs": 108,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92116,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "store/free/redm",
+      "paintMs": 56,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92161,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "docs/",
+      "paintMs": 124,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91196,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "docs/troubleshooting",
+      "paintMs": 72,
+      "shift": 0.018160246153846153,
+      "requests": 6,
+      "bytes": 91520,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "docs/search?q=crash",
+      "paintMs": 60,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 90885,
+      "violations": [],
+      "manual": []
+    },
+    {
+      "width": 390,
+      "path": "support/",
+      "paintMs": 140,
+      "shift": 0.006389424999999999,
+      "requests": 6,
+      "bytes": 92721,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "support/faq",
+      "paintMs": 60,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91251,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "support/contact",
+      "paintMs": 52,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91036,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 390,
+      "path": "support/products",
+      "paintMs": 52,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 90927,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "agency/",
+      "paintMs": 232,
+      "shift": 0.018236762152777777,
+      "requests": 7,
+      "bytes": 287145,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "store/",
+      "paintMs": 176,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 103222,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "agency/services",
+      "paintMs": 76,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91665,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "agency/quote",
+      "paintMs": 60,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92325,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "agency/contact",
+      "paintMs": 56,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91386,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "store/free/fivem",
+      "paintMs": 60,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92116,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "store/free/redm",
+      "paintMs": 68,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92161,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "docs/",
+      "paintMs": 56,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91196,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "docs/troubleshooting",
+      "paintMs": 52,
+      "shift": 0.012696317545572915,
+      "requests": 6,
+      "bytes": 91520,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "docs/search?q=crash",
+      "paintMs": 52,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 90885,
+      "violations": [],
+      "manual": []
+    },
+    {
+      "width": 1440,
+      "path": "support/",
+      "paintMs": 80,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 92721,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "support/faq",
+      "paintMs": 56,
+      "shift": 0,
+      "requests": 6,
+      "bytes": 91251,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "support/contact",
+      "paintMs": 44,
+      "shift": 0.001349741512345679,
+      "requests": 6,
+      "bytes": 91036,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    },
+    {
+      "width": 1440,
+      "path": "support/products",
+      "paintMs": 44,
+      "shift": 0.012642643229166665,
+      "requests": 6,
+      "bytes": 90927,
+      "violations": [],
+      "manual": [
+        "color-contrast"
+      ]
+    }
+  ],
+  "mobileGuideCheck": {
+    "width": 390,
+    "priorJumpPx": 256.25,
+    "finalJumpPx": 0,
+    "priorShiftSample": 0.1685178846153846
+  },
+  "finalDocsHomeCheck": {
+    "encodedBytes": 110835,
+    "matchingCaptures": 4
+  },
+  "files": [
+    "apps/agency/theme.css",
+    "apps/asset-policy.mjs",
+    "apps/docs/public.ts",
+    "apps/docs/theme.css",
+    "apps/route.ts",
+    "apps/site.css",
+    "apps/site.js",
+    "apps/store/catalogue.css",
+    "apps/store/showcase.css",
+    "apps/store/showcase.js",
+    "apps/support/theme.css",
+    "apps/ui.ts",
+    "docs/project/TASK_TRACKER.md",
+    "kwelq-admin/owner.css",
+    "kwelq-admin/recruitment-local.mjs",
+    "kwelq-admin/shell.js",
+    "kwelq-visual/PROMPT-12.md",
+    "kwelq-visual/compare.mjs",
+    "kwelq-visual/details.css",
+    "kwelq-visual/gallery-12/after/agency-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/agency-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/agency-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/agency-390-light.jpg",
+    "kwelq-visual/gallery-12/after/brief-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/brief-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/brief-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/brief-390-light.jpg",
+    "kwelq-visual/gallery-12/after/code-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/code-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/code-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/code-390-light.jpg",
+    "kwelq-visual/gallery-12/after/docs-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/docs-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/docs-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/docs-390-light.jpg",
+    "kwelq-visual/gallery-12/after/n3x-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/n3x-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/n3x-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/n3x-390-light.jpg",
+    "kwelq-visual/gallery-12/after/owner-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/owner-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/owner-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/owner-390-light.jpg",
+    "kwelq-visual/gallery-12/after/samples.json",
+    "kwelq-visual/gallery-12/after/store-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/store-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/store-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/store-390-light.jpg",
+    "kwelq-visual/gallery-12/after/support-1440-dark.jpg",
+    "kwelq-visual/gallery-12/after/support-1440-light.jpg",
+    "kwelq-visual/gallery-12/after/support-390-dark.jpg",
+    "kwelq-visual/gallery-12/after/support-390-light.jpg",
+    "kwelq-visual/gallery-12/audit.json",
+    "kwelq-visual/gallery-12/before/agency-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/agency-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/agency-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/agency-390-light.jpg",
+    "kwelq-visual/gallery-12/before/brief-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/brief-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/brief-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/brief-390-light.jpg",
+    "kwelq-visual/gallery-12/before/code-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/code-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/code-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/code-390-light.jpg",
+    "kwelq-visual/gallery-12/before/docs-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/docs-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/docs-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/docs-390-light.jpg",
+    "kwelq-visual/gallery-12/before/n3x-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/n3x-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/n3x-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/n3x-390-light.jpg",
+    "kwelq-visual/gallery-12/before/owner-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/owner-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/owner-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/owner-390-light.jpg",
+    "kwelq-visual/gallery-12/before/samples.json",
+    "kwelq-visual/gallery-12/before/store-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/store-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/store-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/store-390-light.jpg",
+    "kwelq-visual/gallery-12/before/support-1440-dark.jpg",
+    "kwelq-visual/gallery-12/before/support-1440-light.jpg",
+    "kwelq-visual/gallery-12/before/support-390-dark.jpg",
+    "kwelq-visual/gallery-12/before/support-390-light.jpg",
+    "kwelq-visual/gallery-12/index.html",
+    "kwelq-visual/gallery-check.mjs",
+    "kwelq-visual/guides.css"
+  ]
+}

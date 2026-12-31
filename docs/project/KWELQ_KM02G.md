@@ -1,0 +1,11 @@
+# KM02G · Workspace assistant implementation assignment
+
+Status proposed, pending KM02F local acceptance and separate authorization. Start at [KM02F](KWELQ_KM02F.md) on the existing branch. Keep the administration database, previous evidence, 61 pages, 29 package records and both approved resource pins intact.
+
+1. Verify the local KM02F manifest with `node kwelq-admin/seal.mjs`. Use only the isolated QA profile and synthetic conversations. Preserve the Assistant record, per-site grant checks, kill switch, mock counter and current settings instead of introducing a second control plane.
+2. Implement a deterministic local answer service with an explicit provider interface. Index only allowed, active, approved articles and documentation from the requested site. Recheck visibility on every retrieval. Show article titles and source links. Return a safe escalation path when no evidence exists. Never use raw tickets, internal notes, unpublished products, review fixtures, credentials or another site's private records as knowledge.
+3. Provide a keyboard-accessible opt-in widget per site using the approved naming, greeting, avatar, language, styling and reduced-motion settings. Keep voice disabled pending device permissions and explicit consent. No microphone, external inference, billing, ticket transmission or automatic tools.
+4. Enforce per-site and per-session rate limits, daily caps, zero default spend, retention, consent withdrawal and immediate emergency shutdown server-side. Persist only minimal aggregate usage and redacted operational failures. Save no raw conversations by default. Reject attempted instruction overrides from retrieved material.
+5. Add failure-path tests for scope, hidden article removal, unsupported claims, malicious input, privacy, stale sessions, throttle, concurrency, opt-out, source attribution and offline provider failure. Run keyboard, mobile, accessibility and build-boundary checks. Deliver isolated recordings, source coverage and recovery evidence. Stop at local owner acceptance.
+
+Cloudflare Access, hosted identity, external model selection, paid usage, DNS, deployment, email and payment actions require separate authority. MP34B HOLD and independent K10 remain in force.

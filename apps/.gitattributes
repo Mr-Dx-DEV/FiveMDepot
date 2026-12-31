@@ -1,0 +1,3 @@
+# Packaged verbatim and included in each app's SHA-256 manifest.
+*.css text eol=lf
+*.js text eol=lf

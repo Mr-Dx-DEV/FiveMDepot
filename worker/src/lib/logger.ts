@@ -11,7 +11,14 @@ import type { LogLevel } from './config';
 const LEVEL_ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 const SENSITIVE_KEY_PARTS = ['password', 'passwd', 'secret', 'token', 'authorization', 'cookie', 'apikey', 'privatekey', 'signature', 'csrf', 'credential'];
-const SENSITIVE_KEYS_EXACT = new Set(['pass', 'pwd', 'session', 'sessionid', 'email', 'ip', 'ipaddress', 'clientip', 'otp', 'card', 'cardnumber', 'cvc', 'iban']);
+// A fallback for structured metadata. Callers must still omit payloads entirely.
+const SENSITIVE_KEYS_EXACT = new Set([
+  'pass', 'pwd', 'session', 'sessionid', 'email', 'ip', 'ipaddress', 'clientip', 'otp', 'card', 'cardnumber', 'cvc', 'iban',
+  'userip', 'cfconnectingip', 'xforwardedfor', 'cfaccessjwtassertion', 'agencyfrom', 'agencynotifyto',
+  'cv', 'privatecv', 'cvlink', 'cvurl', 'cvtext', 'cvbytes', 'document', 'attachment', 'signedurl', 'portfolio', 'github',
+  'phone', 'fullname', 'contact', 'notes', 'privatenote', 'privatenotes', 'brief', 'introduction', 'reply',
+  'body', 'requestbody', 'responsebody', 'payload', 'headers', 'requestheaders', 'responseheaders',
+]);
 
 export const REDACTED = '[REDACTED]';
 const MAX_DEPTH = 6;
@@ -24,6 +31,7 @@ function isSensitiveKey(key: string): boolean {
 
 function maskString(s: string): string {
   const masked = s
+    .replace(/https?:\/\/[^\s<>"']+/gi, '[url]')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, '$1 ' + REDACTED);
   return masked.length > MAX_STRING ? masked.slice(0, MAX_STRING) + '…' : masked;

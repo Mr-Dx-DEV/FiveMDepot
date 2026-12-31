@@ -10,14 +10,20 @@ import { readIdentityCookie, SESSION_COOKIE } from '../../../src/lib/session-coo
 import { deriveIdentityKeys, tokenDigest, sha256Hex } from '../../../src/lib/identity-crypto';
 import { createCaptureMailer } from '../../../src/lib/mailer';
 import { createMockTurnstile } from '../../../src/lib/turnstile';
-import { publishConsentDocumentStatement } from '../../../src/lib/consent-store';
+import { publishAllLegal, publishLegal } from './legal-fixtures';
 import { staffAccessFixture } from '../staff-access-fixture';
 import { mockAuthorizationServer } from './mock-oauth';
+import { createCommerceSessionResolver } from '../../../src/lib/commerce-auth';
+import { commerceRoutes } from '../../../src/routes/store-commerce';
+import { webhookTebexRoutes } from '../../../src/routes/webhooks-tebex';
 
 const origin = 'http://localhost:8787';
 const rule = { windowSeconds: 60, cap: 200 };
 const oauthLimits = { source: rule, action: rule, daily: { windowSeconds: 86400, cap: 500 } };
 let offset = 0;
+// Synthetic values for the local payment rehearsal. The mock adapter never contacts Tebex.
+const shop = { COMMERCE_ENABLED: 'enabled', TEBEX_SECRET_KEY: 'synthetic-lab', TEBEX_WEBHOOK_SECRET: 'synthetic-lab-webhook', TEBEX_USE_MOCK: 'true' };
+const webhook = createApp({ register: a => a.route('/api/v2/webhooks', webhookTebexRoutes()) });
 const clock = () => new Date(Date.now() + offset);
 
 async function adapters(db: D1Database) {
@@ -27,9 +33,7 @@ async function adapters(db: D1Database) {
   const mailer = createCaptureMailer({ origin, capacity: 500 });
   if (!await db.prepare('SELECT 1 FROM consent_documents LIMIT 1').first()) {
     const at = clock();
-    await db.batch(await Promise.all((['terms','privacy'] as const).map(async document =>
-      publishConsentDocumentStatement(db, { document, version: document + '.local', effectiveAt: at,
-        contentSha256: await sha256Hex('Local sample ' + document) }, at))));
+    await publishAllLegal(db, 'local.1', at, { synthetic: true });
   }
   return { keys, access, provider, mailer };
 }
@@ -57,11 +61,29 @@ export function localWorker(files: Record<string,string>) {
         }
         if (url.pathname === '/api/_lab/terms') {
           const at = clock();
-          await publishConsentDocumentStatement(db, { document:'terms', version:'terms.updated', effectiveAt:at,
-            contentSha256:await sha256Hex('Updated sample terms') }, at).run();
+          await publishLegal(db, 'terms', 'terms.updated', at, at, { synthetic: true });
           return Response.json(true);
         }
         if (url.pathname === '/api/_lab/mail') return Response.json(mailer.drain(), { headers: { 'Cache-Control': 'no-store' } });
+        if (url.pathname === '/api/_lab/sell') {
+          const { slug, minor } = await request.json<{ slug: string; minor: number }>();
+          const id = 'lab-' + slug;
+          await db.batch([
+            db.prepare(`INSERT INTO tebex_packages (package_id, name, base_minor, total_minor, currency, synced_at) VALUES (?, ?, ?, ?, 'USD', ?)`)
+              .bind(id, slug, minor, minor, clock().toISOString()),
+            db.prepare('INSERT INTO product_packages (product_id, package_id) SELECT id, ? FROM products WHERE slug = ?').bind(id, slug),
+          ]);
+          return Response.json(id);
+        }
+        // Signs an event exactly as Tebex documents it and sends it through the real webhook route.
+        if (url.pathname === '/api/_lab/tebex') {
+          const body = await request.text();
+          const secret = await crypto.subtle.importKey('raw', new TextEncoder().encode(shop.TEBEX_WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+          const mac = new Uint8Array(await crypto.subtle.sign('HMAC', secret, new TextEncoder().encode(await sha256Hex(body))));
+          const sent = await webhook.fetch(new Request(origin + '/api/v2/webhooks/tebex', { method: 'POST', body, headers: {
+            'cf-connecting-ip': '18.209.80.3', 'x-signature': Array.from(mac, b => b.toString(16).padStart(2, '0')).join('') } }), { ...env, ...shop }, ctx);
+          return Response.json(sent.status);
+        }
         if (url.pathname === '/api/_lab/interrupt') {
           interrupted = !interrupted;
           return Response.json(interrupted);
@@ -81,7 +103,7 @@ export function localWorker(files: Record<string,string>) {
           recovery: { target: [rule], global: [rule] }, oauth: { start: oauthLimits, callback: oauthLimits } },
         proofs: { signupTtlMs: 1800000, loginTtlMs: 900000 },
       };
-      const app = createApp({ register(a) {
+      const app = createApp({ storeOpen: () => true, register(a) {
         // Customer lookup deliberately excludes staff. A background customer tab must
         // not clear the rotated staff cookie as stale, or attempt to downgrade it.
         a.use('/api/v2/auth/*', async (c,next) => {
@@ -94,15 +116,22 @@ export function localWorker(files: Record<string,string>) {
         });
         a.route('/api/v2/auth', identityRoutes(() => rt));
         a.route('/api/v2/account', accountRoutes(() => rt));
+        a.route('/api/v2', commerceRoutes(createCommerceSessionResolver(() => rt, () => rt,
+          () => ({ environment: 'development', loopback: true, access: access.policy }))));
         a.route('/auth', oauthCallbackRoutes(() => rt));
         a.route('/', staffRouter({ environment: 'development', loopback: true, db, keys, access: access.policy, clock }));
         authPageRoute(a, files);
       } });
       const headers = new Headers(request.headers);
       headers.delete('cf-access-jwt-assertion');
-      if (!interrupted && url.pathname === '/api/v2/admin/session')
+      if (!interrupted && url.pathname.startsWith('/api/v2/admin/'))
         headers.set('cf-access-jwt-assertion', await access.assertion(Date.now()));
-      const response = await app.fetch(new Request(request, { headers }), env, ctx);
+      const response = await app.fetch(new Request(request, { headers }), { ...env, ...shop }, ctx);
+      // The mock basket page is outside this machine, so the lab stands in for it.
+      if (url.pathname === '/api/v2/store/checkout' && response.ok) {
+        const { data } = await response.json<{ data: { orderRef: string } }>();
+        return Response.json({ data: { ...data, checkoutUrl: origin + '/account/checkout?ref=' + data.orderRef + '&status=complete' } }, response);
+      }
       // Substitute only the synthetic authorization server. The real start transaction,
       // PKCE, signed exchange, callback and mailbox proof still run in the Worker.
       const match = /^\/api\/v2\/auth\/oauth\/(google|discord)\/start$/.exec(url.pathname);

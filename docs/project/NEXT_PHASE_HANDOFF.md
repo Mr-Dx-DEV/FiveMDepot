@@ -1,6 +1,63 @@
 # Authentication and commercial launch handoff
 
+**19 December 2026 · KM02B local checks passed. Stop for owner visual acceptance before KM03.** Start with [the master board](TASK_TRACKER.md#main-master-task-board), [visual review](KWELQ_KM02B.md), [per-item routing](KWELQ_PAYMENT_ROUTING.md), [one owner checklist](KWELQ_OWNER.md) and [one KM03 assignment](KWELQ_KM03.md). The owner selected private conversion preparation after protection and Cloudflare access checks. Visibility is unchanged. Hold public launch, all 29 paid packages, intake and MP34B. Preserve disabled builds, PR #1 and frozen evidence.
+
+**Business launch acceleration · 18 December 2026.** [Local read-only storefront](../../storefront-local/README.md) prepared separately. Use the [single launch checklist](STOREFRONT_LAUNCH.md) for containment, seller information, one licensed product, provider proof and approvals. The custom commerce correction cycle is stopped. Preserve the frozen source and evidence for qualified assessment. No external changes authorized.
+
+**18 December 2026. [MP34B independent HOLD](MP34B_ACCEPTANCE.md) on [MP34A](MP34A_ACCEPTANCE.md) tree `5f2b2331914f4c2f5cdc4449aaf7f216ac115594`.** Preserve both the interrupted and replacement reviews. Seek qualified recovery and financial-integrity assessment of checkout isolation, pre-existing claims and distinct case receipts before another implementation decision. See the [owner sequence](MP34B_ACCEPTANCE.md#owner-sequence) and [main board](TASK_TRACKER.md#main-master-task-board). No candidate acceptance, checkpoint, publication, migration, provider activation or release authority.
+
+**Historical, 17 December 2026 · [MP33 independent HOLD](MP33_ACCEPTANCE.md).** The owner appointed an eligible reviewer for local review only. Next, the owner can assign [one correction package](MP33_ACCEPTANCE.md#one-correction-assignment) against the existing MP32A contract. Preserve the sealed MP32B tree `7ae5e97a965dd6273d0fc3466e3cbe6be3b911d8` and all prior evidence. Keep commerce, checkpoint, publication and release closed. The appointment request below is historical.
+
+**17 December 2026 · [MP32B candidate](COMMERCE_CANDIDATE.md#mp32b-implementation-handoff) frozen, HOLD.** The owner authorized the local implementation of A–L. It is built and tested locally with synthetic data. Next: the owner appoints an independent reviewer and hands over the [reviewer assignment](COMMERCE_CANDIDATE.md#mp32b-reviewer-assignment). No acceptance, commit, publication, provider or hosted authority follows from this. What the owner has to do is in one [ordered list](COMMERCE_CANDIDATE.md#mp32b-owner-checklist).
+
+**Superseded by MP32B.** **17 December 2026 · [MP32A DESIGN GO](COMMERCE_CANDIDATE.md#mp32a-independent-architecture-disposition).** The owner appointed the returning reviewer for architecture only. Next, obtain separate owner authorization for the [single local implementation contract A–L](COMMERCE_CANDIDATE.md#mp32a-single-implementation-contract) including MVP 11–12. No source change, checkpoint, publication, provider or hosted authority follows. MP30B HOLD stands. Qualified reviews and hosted rehearsal remain gates before real payments.
+
+**Historical MP31 handoff, superseded by MP32A.** **17 December 2026 · Option B approved as the direction, design ready for review.** Give a fresh, eligible Codex session the [architecture reviewer assignment](COMMERCE_CANDIDATE.md#mp31-architecture-reviewer-assignment). The [owner decisions](COMMERCE_CANDIDATE.md#mp31-owner-decisions-taken) and the [design](COMMERCE_CANDIDATE.md#mp31-option-b-design) are in one place. The review can only clear later local engineering, which needs its own owner approval. No implementation, checkpoint, publication or hosted authority.
+
+**17 December 2026 · [MP30B HOLD on MP30A](COMMERCE_CANDIDATE.md#mp30b-independent-disposition).** The owner confirmed and appointed the returning MP28B/29B reviewer for local review only. Assign an independent recovery and data-integrity specialist to assess the contract and recommend a verifiable scope for owner approval before further implementation. The narrower buyer rule and settlement policy remain open. See the [main board](TASK_TRACKER.md#main-master-task-board). No checkpoint, publication or hosted authority.
+
+**Earlier on 17 December 2026 · MP29B HOLD on MP29A (superseded assignment).** Give the implementer the [MP29B correction assignment](COMMERCE_CANDIDATE.md#mp29b-correction-assignment). Return one corrected local freeze with permanent regression evidence. No checkpoint, publication or hosted authority.
+
+**Earlier on 17 December 2026 · MP29A frozen (superseded assignment).** All four MP28B findings are corrected locally in tree `44749bd86924dd0dd90cc86449006af72bf837e3`. Appoint an eligible reviewer and start from the [reviewer assignment](COMMERCE_CANDIDATE.md#mp29a-reviewer-assignment). What only real providers, a hosted setup or the owner can settle is listed in the [limits](COMMERCE_CANDIDATE.md#mp29a-limits). No acceptance, checkpoint, publication or hosted authority follows from this.
+
+**Earlier on 17 December 2026 · MP28B HOLD on MP28A (superseded assignment).** Give the implementer the [MP28B correction assignment](COMMERCE_CANDIDATE.md#mp28b-correction-assignment) for one replacement local freeze. The original MP27B cases pass. Four further failures concern buyer identity, stale approval, full-amount lookup during a second hold and decided refund requests. No checkpoint, publication or hosted authority.
+
+**Earlier on 17 December 2026 · MP28A frozen (superseded assignment).** All four MP27B findings are corrected locally in tree `1327fb3a2c82c2f21315222213f423d8181a2982`. Appoint an eligible reviewer and start from the [reviewer assignment](COMMERCE_CANDIDATE.md#mp28a-reviewer-assignment). What only a hosted setup or the owner can settle is listed in the [limits](COMMERCE_CANDIDATE.md#mp28a-limits). No acceptance, checkpoint, publication or hosted authority follows from this.
+
+**Earlier on 17 December 2026 · MP27B HOLD on MP27A (superseded assignment).** Assign the [four local recovery corrections](COMMERCE_CANDIDATE.md#mp27b-correction-assignment) together. Preserve the frozen tree and evidence, then return one replacement for fresh independent review. No checkpoint, publication or hosted authority.
+
+**Earlier on 17 December 2026 · MP27A frozen (superseded assignment).** Both MP26B findings are corrected locally in tree `ccd77a29c171efc16fa4f483c1c180ae66acabae`. Appoint an eligible reviewer and start from the [reviewer assignment](COMMERCE_CANDIDATE.md#mp27a-reviewer-assignment). No acceptance, publication or hosted authority follows from this.
+
+**Earlier on 17 December 2026 · MP26B HOLD on MP26A (superseded assignment).** Assign the [two refund recovery corrections](COMMERCE_CANDIDATE.md#mp26b-correction-assignment) together to the implementer. Preserve tree `91f4773bf5f76bfb79b3003aca83d2df107f97ba` and the review evidence. Return one replacement freeze for fresh independent review. The earlier authorization gaps below remain open. No acceptance, publication or hosted authority follows from this handoff.
+
+## Owner decisions on review and publication (16 December 2026)
+
+1. The owner proposes a fresh Claude Opus session as independent reviewer. It becomes eligible only
+   when that session confirms it meets the project's independence rules and had no part in
+   implementing or remediating either candidate. Eligibility is **not yet confirmed**.
+   See the [reviewer brief](INDEPENDENT_REVIEW_BRIEF.md).
+2. Authorization record for `0441166` and `ee84978`: the owner cannot conclusively confirm every
+   historical authorization. The gaps stay open and are not to be filled by inference.
+
+   | Commit | Documented | Not documented |
+   | --- | --- | --- |
+   | `0441166` | 13D independent GO for its four-file correction. Push and pull-request CI runs were green | Who authorized its push to `origin/develop` |
+   | `ee84978` | Local commit made by the implementing session, which read MP15D as authorizing it | An explicit owner statement authorizing the commit. Any authorization to push (two pushes were attempted, the remote did not change) |
+
+3. Both commits are preserved. No history rewrite.
+4. Independent **review** of `ee84978` is authorized. **Publication is not.** It needs a passed
+   review and then a separate explicit approval from the owner.
+5. Commerce, hosted authentication and production activation stay on HOLD.
+6. Preview incident containment is complete and is not to be repeated. The remote-write guard stays.
+7. The review of `ee84978` returned HOLD. The MP21A remediation is frozen locally and needs a fresh
+   independent review. Start from the [reviewer handoff](AUTH_REVIEW_EE84978.md#mp21a-remediation-and-reviewer-handoff).
+8. 17 December 2026: the review passed and the owner explicitly authorized publishing `dc6c14d` with its ancestor `ee84978`
+   to `origin/develop` only. Done, with green CI: [record](HOSTED_AUTH_ACCEPTANCE.md#after-publication-17-december-2026). This approval covers that
+   publication and nothing earlier. Every gap in item 2 stays open. Commerce, hosted activation and production stay on HOLD.
+
 ## 15C Independent acceptance
+
+> **Not independent (MP18C, 16 December 2026).** The session that issued this GO also implemented 14 and 15B and fixed BF-1. Treat it as an engineering self-check. Checkpoint authorization was inferred from MP15D, not stated by the owner. `ee84978` needs a fresh reviewer before publication.
 
 16 December 2026. **GO issued.** Base `0441166` on `develop`. BF-1 found and corrected during MP15C independent review. Checkpoint commit authorized by owner's submission of MP15D. Push to `origin/develop` and CI verification pending.
 

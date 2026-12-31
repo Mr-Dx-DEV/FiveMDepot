@@ -19,7 +19,10 @@ it('keeps identity settings absent and local D1 separate from deployable targets
   expect(root.vars).toMatchObject({ ENVIRONMENT: 'production', SITE_ORIGIN: 'https://fivemdepot.com' });
   expect(root.d1_databases).toBeUndefined();
   expect(root.previews.d1_databases).toBeUndefined();
-  expect(dev.d1_databases).toHaveLength(1);
+  // The shop and the decision register. Both are local only, so neither has an ID.
+  expect(dev.d1_databases.map((d: { binding: string }) => d.binding)).toEqual(['DB', 'REGISTER']);
+  expect(dev.d1_databases[1].database_id).toBeUndefined();
+  expect(dev.d1_databases[1].remote).not.toBe(true);
   expect(dev.d1_databases[0].database_id).toBeUndefined();
   expect(dev.d1_databases[0].remote).not.toBe(true);
   expect(preview.d1_databases[0].database_id).toBeTruthy();

@@ -1,0 +1,624 @@
+{
+  "repository": "Mr-Dx-DEV/Kwelq",
+  "repositoryId": 1384783106,
+  "authorized": false,
+  "deploy": false,
+  "automaticBuild": false,
+  "seed": {
+    "branch": "security/remove-shared-seed",
+    "base": "5427eab334b8f41efd624ab593e4783bf031b1fd",
+    "baseTree": "6d30246b1c4dabcc0d8356eb27091b50d47b5fb0",
+    "operation": "replace",
+    "path": "database.sql",
+    "mode": "100644",
+    "localReview": ".wrangler/prompt15f-seed-Tuqtie/database.sql",
+    "sha256": "f1008c923856fa93d180a51bddd9eacd227470511d8409740f6287b5313df7bf",
+    "blob": "57661f7aa7757381f917386e2e7f677276775cee",
+    "migrations": "3ffe3ba59cec9963d65cc88264c1afd062cefd6d",
+    "resultTree": "caf8f95e24f98755786a95aef43c14a7c8de4964"
+  },
+  "sites": {
+    "branch": "feat/kwelq-public-source",
+    "baseTree": "caf8f95e24f98755786a95aef43c14a7c8de4964",
+    "operation": "add-only",
+    "mode": "100644",
+    "sourceRoot": "monorepo/kwelq-public",
+    "manifestHash": "9534c3a28b25280123d9de530607d7dd8e770e567ae06eba546a75fe02817cc2",
+    "listHash": "18534032a3737aaba9feaa25e5b6a81ea0186217f8c1328ee7639031db76a775",
+    "subtree": "db0f0ea9bb6f14c139c4e2747a30fc3f8f4c951f",
+    "resultTree": "0ad744cc464b497f68552c7ddb77a8458a183a3c",
+    "files": [
+      {
+        "path": "kwelq-public/.gitignore",
+        "bytes": 88,
+        "eol": "LF",
+        "sha256": "b77536927d9cf99a5b3fe7e0ca893a5e90daf9f0826c118a8f037812f2af84e7",
+        "blob": "ff7b9b56a57de7febfe3b63547dc761ca60e825c"
+      },
+      {
+        "path": "kwelq-public/.node-version",
+        "bytes": 3,
+        "eol": "LF",
+        "sha256": "f14b4987904bcb5814e4459a057ed4d20f58a633152288a761214dcd28780b56",
+        "blob": "2bd5a0a98a36cc08ada88b804d3be047e6aa5b8a"
+      },
+      {
+        "path": "kwelq-public/apps/agency/app.json",
+        "bytes": 176,
+        "eol": "LF",
+        "sha256": "91b3d2b08cfdd8307066a1642bd8b91ea2db7b78b496f0390e16ebb950f71859",
+        "blob": "6e1187f71aa2853a93699890dc642eb0516d9433"
+      },
+      {
+        "path": "kwelq-public/apps/agency/art.ts",
+        "bytes": 3188,
+        "eol": "LF",
+        "sha256": "d4d70ee0f666dd3aa314309eecd3e5eb3320f0d91e0c2a8c74f256c9fc6c572a",
+        "blob": "026986fd2c37a72abb8acccf2ddf7dcdf68d445e"
+      },
+      {
+        "path": "kwelq-public/apps/agency/enquiry.ts",
+        "bytes": 4013,
+        "eol": "LF",
+        "sha256": "fc4eb4a89eabbce9d7bccbbdcec07cc6817675ebcef81edc27d5d05bce3f6aa8",
+        "blob": "26ce779702143a39d6be621fd2019053d063968a"
+      },
+      {
+        "path": "kwelq-public/apps/agency/index.ts",
+        "bytes": 10510,
+        "eol": "LF",
+        "sha256": "89bb1db4a1bd6756da8ba6a0c2f559ab7a5d60b82f1a9af810d1e57034ffe882",
+        "blob": "28c16f304734c1d2649f1183dc544779beedbc21"
+      },
+      {
+        "path": "kwelq-public/apps/agency/theme.css",
+        "bytes": 21099,
+        "eol": "LF",
+        "sha256": "43ed31917af7e952e647e4f258201ea87336e525f0d0457938d85da9e5d3f229",
+        "blob": "9aa5c716d10ea63b9e68e20895140a3d4f4e5d3f"
+      },
+      {
+        "path": "kwelq-public/apps/agency/theme.js",
+        "bytes": 15502,
+        "eol": "LF",
+        "sha256": "b0f8edf34135ad179e5a53dba1fbc0047f1ff3bcb646a3d3b89518e63efa9fc6",
+        "blob": "2b313e87ce801978fc8f95097b8527fa936b9854"
+      },
+      {
+        "path": "kwelq-public/apps/agency/wrangler.jsonc",
+        "bytes": 380,
+        "eol": "LF",
+        "sha256": "1ee34a55266091bf3a64bd817946df90770220c6e4d4f28a845410fa80496b14",
+        "blob": "efd0309ac858f23cbca1d17e9c44d9e1cf623d14"
+      },
+      {
+        "path": "kwelq-public/apps/appearance.js",
+        "bytes": 399,
+        "eol": "LF",
+        "sha256": "ea50a39205812bfc69c79753f5f65fadd96a134be81d706cbcf958b6e0c2fd0b",
+        "blob": "17495f8ae84edf3e82c18d731d36ba83286f74db"
+      },
+      {
+        "path": "kwelq-public/apps/asset-policy.mjs",
+        "bytes": 5204,
+        "eol": "LF",
+        "sha256": "28af5acfc9614a6bfc4bc1f434020a34aaeb1e049b5ce55334ad86dd50322a3b",
+        "blob": "e6b38d07a19b07537794a1a21ec621af126df075"
+      },
+      {
+        "path": "kwelq-public/apps/build.mjs",
+        "bytes": 5403,
+        "eol": "LF",
+        "sha256": "c5084a68c8eb4add8996b78cac07d3231548381cc4632068f07413cd2f374157",
+        "blob": "03a030d8365023dc32b160506fa2a66a899e2eeb"
+      },
+      {
+        "path": "kwelq-public/apps/docs/app.json",
+        "bytes": 134,
+        "eol": "LF",
+        "sha256": "627a41128b77800530a8f176a57a30cced075f8a53b005e6580ffd038bd0763f",
+        "blob": "b9db9a58f2333a1f27b20beea1cd03af035144a2"
+      },
+      {
+        "path": "kwelq-public/apps/docs/public.ts",
+        "bytes": 4592,
+        "eol": "LF",
+        "sha256": "8b13aa87c563676d8699b4559141b7a5bfbfa88fce64db24d03ed72881cc9389",
+        "blob": "9444d077cef3ca8407df6b8b44b620def1f81eca"
+      },
+      {
+        "path": "kwelq-public/apps/docs/theme.css",
+        "bytes": 15029,
+        "eol": "LF",
+        "sha256": "061d89ab61a1245b227174e693446d20118844dfe7d70a45b5f7d832cbb7c86e",
+        "blob": "d54426adaf6d9386dff0efba9a37d007347f46ef"
+      },
+      {
+        "path": "kwelq-public/apps/docs/wrangler.jsonc",
+        "bytes": 376,
+        "eol": "LF",
+        "sha256": "ed9a4ae3d9ee44a9f5933b1e9bdba92043d6b692eba9750a462586afc5090c4b",
+        "blob": "95320aa2cb4f0f44fb1d9fae4951df3ca3e00404"
+      },
+      {
+        "path": "kwelq-public/apps/forms.ts",
+        "bytes": 1125,
+        "eol": "LF",
+        "sha256": "04116d0deb25ec3dabbef1133e532ad79db4c0685540bdbc1b541f339572bc92",
+        "blob": "d090d58f6fc316e558282f3abb614ae40121b035"
+      },
+      {
+        "path": "kwelq-public/apps/hosts.mjs",
+        "bytes": 877,
+        "eol": "LF",
+        "sha256": "3352ae8f457e3052f33d530dd72bf8dd0cfcf81ae9168b7a6c73b38c9ee08d1a",
+        "blob": "90a3f5cb9cc2fe49921878af3e812280964f2586"
+      },
+      {
+        "path": "kwelq-public/apps/identity.ts",
+        "bytes": 5250,
+        "eol": "LF",
+        "sha256": "e6eb408717b28c3a4f6da120c34940da0431abb7bfb3b04f7cb6078b612b37b5",
+        "blob": "272782942b26db6a514a33b23b84a192a950d70c"
+      },
+      {
+        "path": "kwelq-public/apps/media.json",
+        "bytes": 869,
+        "eol": "LF",
+        "sha256": "2aa215c091d65fe584e075ce9acf6a8421423235b186dd749457583df42b631d",
+        "blob": "6c3049072cbb7469e4f8d07fb8ec39fdf29004dd"
+      },
+      {
+        "path": "kwelq-public/apps/media/agency.webp",
+        "bytes": 190134,
+        "eol": "binary",
+        "sha256": "15f4e082d71bbb75de3b99674477107286d1bead6b141d1935a892582fa1a294",
+        "blob": "6cd17ddeda20d404ccbf8fed55eb4e096a0c2c31"
+      },
+      {
+        "path": "kwelq-public/apps/media/dm-license.txt",
+        "bytes": 4502,
+        "eol": "LF",
+        "sha256": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+        "blob": "917aaa663125b07671987742a0e805661e08e624"
+      },
+      {
+        "path": "kwelq-public/apps/media/dm.woff2",
+        "bytes": 36932,
+        "eol": "binary",
+        "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+        "blob": "01383d7e5c4340847b8fe4570ad0458e6582989d"
+      },
+      {
+        "path": "kwelq-public/apps/media/drive-license.txt",
+        "bytes": 6167,
+        "eol": "LF",
+        "sha256": "046ee27d8bddc6b6ee08eee53c96dbf3ec1f6df561644e018507dd8ffcb11d31",
+        "blob": "d2f2fc55612e4559208ad05e8c6ec617e79ba333"
+      },
+      {
+        "path": "kwelq-public/apps/media/drive.woff2",
+        "bytes": 23780,
+        "eol": "binary",
+        "sha256": "59b48100622b2dea5b10bbf9e98d02eecf20ea8ae000821877f2d470ec16ee55",
+        "blob": "51a185b6307ce89e9a6254f077e3e7ba34d52fd3"
+      },
+      {
+        "path": "kwelq-public/apps/providers.ts",
+        "bytes": 3874,
+        "eol": "LF",
+        "sha256": "bc9ab09cfbfa92557d77d82d94d6e67e44548c49170930d0502164618a99bed3",
+        "blob": "f3cd1eb14dd86ac7311fedaf3e64bb77a5305503"
+      },
+      {
+        "path": "kwelq-public/apps/public-media.mjs",
+        "bytes": 362,
+        "eol": "LF",
+        "sha256": "b69e4ac2cb61a04abee8b433e36a98b43531a02e605a4caa97aaa665ee7dd547",
+        "blob": "ced2398c071d2ca94c57f6856f920f795f8825a7"
+      },
+      {
+        "path": "kwelq-public/apps/review-panel.mjs",
+        "bytes": 4877,
+        "eol": "LF",
+        "sha256": "b98a486141e34a1d8c12f817f59866f362cce3b28e6000e978281db4317430a1",
+        "blob": "c2a43454830bcbe2f2453f9c6dc538d7f955aa5f"
+      },
+      {
+        "path": "kwelq-public/apps/sections.ts",
+        "bytes": 992,
+        "eol": "LF",
+        "sha256": "6b8f9da01ef62fb00be471fe8e1e5c4a129a02d2f0e6e505691af78b2f141b4b",
+        "blob": "6990ff72fbcf08de4ecdeca604df107bf8dbd429"
+      },
+      {
+        "path": "kwelq-public/apps/site.css",
+        "bytes": 27420,
+        "eol": "LF",
+        "sha256": "ec297caf9ec4304639d7a4687570bd0ef6954a5f3100a227a40790000b33c448",
+        "blob": "d7b5181241e7c46707ccb2ac30395c35b1789a54"
+      },
+      {
+        "path": "kwelq-public/apps/site.js",
+        "bytes": 19776,
+        "eol": "LF",
+        "sha256": "c8b65056d5d358cca62456362917d8f7b3475857c1891eeacfa9d6a117d392ae",
+        "blob": "4e6107addc6ea9fb04fa70d5b3b09e64149ce4cc"
+      },
+      {
+        "path": "kwelq-public/apps/site.ts",
+        "bytes": 5211,
+        "eol": "LF",
+        "sha256": "8fc16268f8a3c937e266d893bc20777091de9e69ee4f97aacec952fa1cafd08f",
+        "blob": "2532339a56b121f2c8d374412154a69b6608c88a"
+      },
+      {
+        "path": "kwelq-public/apps/store/app.json",
+        "bytes": 206,
+        "eol": "LF",
+        "sha256": "a0dc86f6452024a3ce00684b28e63d4b35895aa75c02a08b53279d8c7cbfec76",
+        "blob": "3836c74e3fc6731fb8994a45cd87aa15e57da65f"
+      },
+      {
+        "path": "kwelq-public/apps/store/catalogue.css",
+        "bytes": 12826,
+        "eol": "LF",
+        "sha256": "64e4aa594a6527f9ed4ec14fbfbdede234b9d4b25f6aae0f1322cb6f57622b3e",
+        "blob": "0d1efe6a168535829989d85e74b4d83fded4c5e3"
+      },
+      {
+        "path": "kwelq-public/apps/store/catalogue.js",
+        "bytes": 1858,
+        "eol": "LF",
+        "sha256": "6cd14a5e3de7efcc139ccb9e7ccf2fe4b94ac90b67da9c0d1b21e171535b0156",
+        "blob": "9a3b8fe3180659df010cf51683c5af244e44e592"
+      },
+      {
+        "path": "kwelq-public/apps/store/catalogue.ts",
+        "bytes": 11991,
+        "eol": "LF",
+        "sha256": "68180fa4ddb2dffa696392b5428fb6dd047c9fdf1655fbc68a465f66de7b2cd6",
+        "blob": "959f1ca7e046564f0695ee99cd9eb0ceb8c52e68"
+      },
+      {
+        "path": "kwelq-public/apps/store/public.ts",
+        "bytes": 13702,
+        "eol": "LF",
+        "sha256": "c6645ee149cca1f5565f89a1b3293066812d1f96ad34679c5209b69068ee5580",
+        "blob": "0e507534a6bd0ff36a8edb08a1bac14b90226987"
+      },
+      {
+        "path": "kwelq-public/apps/store/records.ts",
+        "bytes": 408,
+        "eol": "LF",
+        "sha256": "2ff868836bb43b9c97efd6c6cf5f4014cc6ad623026b52fc1a5296a8fbb012b0",
+        "blob": "e2a3f4f38b5d6fdd3dc4afec729c8050b6af720d"
+      },
+      {
+        "path": "kwelq-public/apps/store/showcase.css",
+        "bytes": 9121,
+        "eol": "LF",
+        "sha256": "fa3fd1e916ecc034edc5c7e3491cbc9c91b1641375feb728a2fa768b127836a2",
+        "blob": "081c8900537eae4ca7384f50c8ae72bfce767f70"
+      },
+      {
+        "path": "kwelq-public/apps/store/showcase.js",
+        "bytes": 9738,
+        "eol": "LF",
+        "sha256": "285b74253bbfd65d925a90383ced370354189f4475b76d1f6b4d4389fcbd563d",
+        "blob": "c58ba78b7ec290cfecf3355e3fcbed9a9593413b"
+      },
+      {
+        "path": "kwelq-public/apps/store/theme.css",
+        "bytes": 23197,
+        "eol": "LF",
+        "sha256": "f3d809e8117189c1fb9a4ec1f2175a80162432207375d96ef327e63b555d7d6e",
+        "blob": "6ff89e054b4073e349e83c9b4043f0f7b83454e8"
+      },
+      {
+        "path": "kwelq-public/apps/store/wrangler.jsonc",
+        "bytes": 378,
+        "eol": "LF",
+        "sha256": "9444dbc746dc4b593bf173ca4c3bcfe817a6cc8c55fadbfbb152702c08c3c364",
+        "blob": "684f8f4eae552382f2f650bdab737b7eaeb5d284"
+      },
+      {
+        "path": "kwelq-public/apps/support/app.json",
+        "bytes": 143,
+        "eol": "LF",
+        "sha256": "068292bae0d546afcf2970467c45ed103d83cbc50e4609a56614e9b837c50c5f",
+        "blob": "1f4eafdc4f20ee1ad2ac6bfb2ecd9b31bcced8b3"
+      },
+      {
+        "path": "kwelq-public/apps/support/index.ts",
+        "bytes": 8912,
+        "eol": "LF",
+        "sha256": "06d0b7deb464236d5bab702c923f1f78d5ebe247595c0d68fb6354e1aee69056",
+        "blob": "94c50dd4576a399f4f2cdf41ba4da461003a6d31"
+      },
+      {
+        "path": "kwelq-public/apps/support/theme.css",
+        "bytes": 12453,
+        "eol": "LF",
+        "sha256": "c5f260d2bf0b03491151560592952e14fe1c32a3b9ed933e6f10bf6f1865e92b",
+        "blob": "ea292776bb6620032c04660fec2ef102e3df0f35"
+      },
+      {
+        "path": "kwelq-public/apps/support/wrangler.jsonc",
+        "bytes": 382,
+        "eol": "LF",
+        "sha256": "72f84b6d2200459ca282b10eaf23031d7accefa19369f974bbce3fc092ad7ea3",
+        "blob": "5554ffb50e694db083682d585d7f89bd8377531b"
+      },
+      {
+        "path": "kwelq-public/apps/tsconfig.json",
+        "bytes": 152,
+        "eol": "LF",
+        "sha256": "157cd4c9e617af80e5e61390319a2dc996ac44d059f7847aa283cc3689219b1e",
+        "blob": "8fd8791f32ba3d5cbb3196ed445e09d0a02ae27b"
+      },
+      {
+        "path": "kwelq-public/apps/ui.ts",
+        "bytes": 11169,
+        "eol": "LF",
+        "sha256": "dc0faaa7f6ba11275a712228f1e4cb72c3bc5a0b123532ad70bf2b701aa940e0",
+        "blob": "d1483e59a52bf28cf3ed826fb571f131612b9785"
+      },
+      {
+        "path": "kwelq-public/kwelq-classic/classic.css",
+        "bytes": 12957,
+        "eol": "LF",
+        "sha256": "8c42666a39699b3582b3f50da11974007b5ae6aca8ddbbf9bdd0e2e021f334b0",
+        "blob": "aa09dc9169a58e2c92ca4b7b67af63df7d0e606e"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/categories.mjs",
+        "bytes": 1835,
+        "eol": "LF",
+        "sha256": "557ef552a12e883c0dd63eb8f72a00f1c441ac277bac8cfd892d40eb9f3a399a",
+        "blob": "dccf6a9059208a3c686342f7bb818ef268676983"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/contact.mjs",
+        "bytes": 2874,
+        "eol": "LF",
+        "sha256": "24097b03994314b8a8adff874bf9618eee299873babac62d097d113d48077272",
+        "blob": "a6892d828467a76e6a36e3c21832324efe6e7305"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/details.css",
+        "bytes": 14762,
+        "eol": "LF",
+        "sha256": "6d4d6784ac9abf302b9b5bbbaaa13be80b31408cdc3ca0ece6c19ea71c78eb63",
+        "blob": "a425aad9274761243344788a439c18cec13a6e4b"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/developers.mjs",
+        "bytes": 4463,
+        "eol": "LF",
+        "sha256": "fea920d23b037fbfaa0c1ddd9d76a26541e1f35cad1931f3c298acaadf0c929a",
+        "blob": "a70464f3c6ac328c2f0ae5b6b199a4092fa3c076"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/game-filter.js",
+        "bytes": 1173,
+        "eol": "LF",
+        "sha256": "0aab2c7228a26cd02744d53947f09cd822b95aea31eeffdc89b2decc4f1bca09",
+        "blob": "8e8a750abc27fccaabe66d8024ae7926bfe67c4e"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/guides.css",
+        "bytes": 5438,
+        "eol": "LF",
+        "sha256": "5052766252af0981b2e003c54a7de5a05515676b572fd6cd7655e28100a692b4",
+        "blob": "9a62e0d73b75baa60395d9bde4ff66b34efd1600"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/guides.mjs",
+        "bytes": 10155,
+        "eol": "LF",
+        "sha256": "8ce620638de3a23734c7a348dd9d18bf6d63d21f62c3f4298ce08c0fb7dbea77",
+        "blob": "a2d148aa7aa57e5d0a17448a8ff7a722e67a732d"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/identity.css",
+        "bytes": 4992,
+        "eol": "LF",
+        "sha256": "4568d4f5863cf0317dadc9eef5e3e13d1a6715059da79f47d87be31214925143",
+        "blob": "4972e8ef29359248119f45dc18a505cbf5162856"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/motion.js",
+        "bytes": 2776,
+        "eol": "LF",
+        "sha256": "e4795f8aa1a72f24ae1a5eb4e095eb9deb150d1e9ab7e09f66cbcbf8d80fe283",
+        "blob": "2544f9a917d9559a43f8a1e6e44b9005baedf4d4"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/ribbons.mjs",
+        "bytes": 895,
+        "eol": "LF",
+        "sha256": "1cd31b662f3c29e67fe772addde45f8cc3582c163a0b6f26f1c1beabc0c539a4",
+        "blob": "c4ae9de6e09cddade1cd48f195d7330992a26ce7"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/services.mjs",
+        "bytes": 1676,
+        "eol": "LF",
+        "sha256": "55150d3c21f8438a19d2bb1bdb4edd14db99c51c29b0b04d3f01f945d7c19cb8",
+        "blob": "16989c1c1008a0960cfcaa08ef17dd22e0ff37d1"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/showcase.css",
+        "bytes": 3432,
+        "eol": "LF",
+        "sha256": "371ef71f3c749059dc5774302e50357e644957116e4bc1e0935fc36519af9c5b",
+        "blob": "b988290cbfe93887575f5f6b6fb6963dbe8ab13a"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/showcase.mjs",
+        "bytes": 4609,
+        "eol": "LF",
+        "sha256": "352a55625bed8734f61c6799c986ceda73891c8c737e0dab3bbbad1f900ec1af",
+        "blob": "0df90ca6e36968fca9b61498da2b187966301770"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/site.css",
+        "bytes": 12401,
+        "eol": "LF",
+        "sha256": "db0388e9762f7615176e8b91655f9f7eb51e2f219895605c4660973b12aca6a3",
+        "blob": "355643990039c9eacdda833da4f308750c8f76cf"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/storefront.css",
+        "bytes": 14273,
+        "eol": "LF",
+        "sha256": "11e62c6e50aa8066fc9676d2cb396a1c26111aabccddf3791702e57faadbf61c",
+        "blob": "be5e9bb8325cbdbec1d53aa2db69706eee51ea94"
+      },
+      {
+        "path": "kwelq-public/kwelq-visual/terrain.mjs",
+        "bytes": 1280,
+        "eol": "LF",
+        "sha256": "30057b59a149a7e7933b137a1b1dc2aea39e7692c987770e97d07a13a975bcd5",
+        "blob": "d47460a616719a13de47443dd3d03d0e8ec7e94e"
+      },
+      {
+        "path": "kwelq-public/package-lock.json",
+        "bytes": 15285,
+        "eol": "LF",
+        "sha256": "5274827b43eafdc2d6763535356f9d927ce19a6ede6348def3aab44c6d3e2c70",
+        "blob": "4abeefb682df0db335999c25a06a777117db14d9"
+      },
+      {
+        "path": "kwelq-public/package.json",
+        "bytes": 251,
+        "eol": "LF",
+        "sha256": "dd66b471531c23dfb382ee6277ea97737aed16672a348901b5e41f072274b3a6",
+        "blob": "599108915b7e845130a2fb58f5f1f30b9c57192c"
+      },
+      {
+        "path": "kwelq-public/scripts/asset-policy.mjs",
+        "bytes": 4947,
+        "eol": "LF",
+        "sha256": "3fbcc90808cb34078475afe28fdd92cedf35d8b8ba65f9020cfeddb55b4017bb",
+        "blob": "5b6c450df7f083260ebd5e3a354ae7182c05196d"
+      },
+      {
+        "path": "kwelq-public/tsconfig.json",
+        "bytes": 716,
+        "eol": "CRLF",
+        "sha256": "427535cb7596c0b01a4dcd61abec963a31c732cd1286f35fd65a1eea169b3a49",
+        "blob": "17ed8af3dc04d6ffcc698c918f91cbfa33226166"
+      },
+      {
+        "path": "kwelq-public/worker/src/domain/sanitize.ts",
+        "bytes": 10769,
+        "eol": "LF",
+        "sha256": "8f5113b298ea96f6b6b2d91e333b365306e1dc5a5df0c4f03e351c9dd1d3ec5f",
+        "blob": "44aa584f5293d147a898bf5cb68b8d1c7c2ef83a"
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "host": "kwelq.com",
+      "root": "kwelq-public",
+      "worker": "kwelq-agency",
+      "configuration": "apps/agency/wrangler.jsonc",
+      "entry": "apps/agency/index.ts",
+      "build": "node apps/build.mjs build agency",
+      "verify": "node apps/build.mjs verify agency",
+      "bundle": "apps/agency/dist/index.js",
+      "assets": "apps/agency/dist/assets",
+      "binding": "ASSETS",
+      "manifest": "apps/agency/dist/sha256.json",
+      "expectedManifestSHA256": "ee41541aad51d4e77e467783f8bbcce81a3b74598a1b1178e6d14d8d1a103573"
+    },
+    {
+      "host": "store.kwelq.com",
+      "root": "kwelq-public",
+      "worker": "kwelq-store",
+      "configuration": "apps/store/wrangler.jsonc",
+      "entry": "apps/store/public.ts",
+      "build": "node apps/build.mjs build store",
+      "verify": "node apps/build.mjs verify store",
+      "bundle": "apps/store/dist/index.js",
+      "assets": "apps/store/dist/assets",
+      "binding": "ASSETS",
+      "manifest": "apps/store/dist/sha256.json",
+      "expectedManifestSHA256": "65a696495098fbcda3f8da1a0e0066cbe208d050415051c0e804ad7d980ba308"
+    },
+    {
+      "host": "docs.kwelq.com",
+      "root": "kwelq-public",
+      "worker": "kwelq-docs",
+      "configuration": "apps/docs/wrangler.jsonc",
+      "entry": "apps/docs/public.ts",
+      "build": "node apps/build.mjs build docs",
+      "verify": "node apps/build.mjs verify docs",
+      "bundle": "apps/docs/dist/index.js",
+      "assets": "apps/docs/dist/assets",
+      "binding": "ASSETS",
+      "manifest": "apps/docs/dist/sha256.json",
+      "expectedManifestSHA256": "0312c716644b94bd85961e6630d0e9e0090a0859de7269b33fde0a37f13552da"
+    },
+    {
+      "host": "support.kwelq.com",
+      "root": "kwelq-public",
+      "worker": "kwelq-support",
+      "configuration": "apps/support/wrangler.jsonc",
+      "entry": "apps/support/index.ts",
+      "build": "node apps/build.mjs build support",
+      "verify": "node apps/build.mjs verify support",
+      "bundle": "apps/support/dist/index.js",
+      "assets": "apps/support/dist/assets",
+      "binding": "ASSETS",
+      "manifest": "apps/support/dist/sha256.json",
+      "expectedManifestSHA256": "7af0fc7d677b52067095909b9a9d3c9350dc50f34f0394e4fed15126bc3d49cf"
+    }
+  ],
+  "media": [
+    {
+      "file": "agency.webp",
+      "sha256": "15f4e082d71bbb75de3b99674477107286d1bead6b141d1935a892582fa1a294",
+      "sites": [
+        "agency"
+      ]
+    },
+    {
+      "file": "dm-license.txt",
+      "sha256": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+      "sites": [
+        "agency",
+        "docs",
+        "support",
+        "store"
+      ]
+    },
+    {
+      "file": "dm.woff2",
+      "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+      "sites": [
+        "agency",
+        "docs",
+        "support",
+        "store"
+      ]
+    },
+    {
+      "file": "drive-license.txt",
+      "sha256": "046ee27d8bddc6b6ee08eee53c96dbf3ec1f6df561644e018507dd8ffcb11d31",
+      "sites": [
+        "store"
+      ]
+    },
+    {
+      "file": "drive.woff2",
+      "sha256": "59b48100622b2dea5b10bbf9e98d02eecf20ea8ae000821877f2d470ec16ee55",
+      "sites": [
+        "store"
+      ]
+    }
+  ]
+}

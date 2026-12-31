@@ -1,0 +1,119 @@
+/* global Request,Response,URL,Headers */
+// Built with compile-time constants. Access trust and service bindings are absent by default.
+const common={
+ 'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+ 'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin',
+ 'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()',
+ 'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; "+(ADMIN?"frame-ancestors 'none'; frame-src 'self' https://preview.kwelq.com https://www.youtube-nocookie.com; media-src 'self' blob:; img-src 'self' blob:; font-src 'self'":(PREVIEW?"frame-ancestors https://admin.kwelq.com; ":"frame-ancestors 'none'; ")+"img-src 'self'; font-src 'self'; media-src 'self'")
+};
+function reply(status,body=null,mime='text/plain',extra={}){
+ return new Response(body,{status,headers:{...common,'Content-Type':mime,...extra}});
+}
+const limited=(req,n)=>/^\d+$/.test(req.headers.get('Content-Length')||'')&&Number(req.headers.get('Content-Length'))<=n;
+function serviceRequest(req,headers){
+ const h=new Headers();
+ for(const k of headers)if(req.headers.has(k))h.set(k,req.headers.get(k));
+ return h;
+}
+async function relay(binding,req,u,subject){
+ const h=serviceRequest(req,['Cookie','Content-Type','X-CSRF','X-Guide','X-Guide-Key','X-Guide-Tab','Origin','Sec-Fetch-Site']);
+ if(subject)h.set('X-Verified-Subject',subject);
+ h.set('X-Site',TARGET);h.set('X-Snapshot',REVISION);
+ const result=await binding.fetch(new Request(u.href,{method:req.method,headers:h,body:req.method==='POST'?await req.arrayBuffer():null,redirect:'manual'}));
+ if(result.status>=300&&result.status<400)return reply(403);
+ const type=result.headers.get('Content-Type')||'application/json';
+ if(!ADMIN&&!/^application\/json\b/.test(type))return reply(503);
+ const set=result.headers.get('Set-Cookie');
+ const extra={};if(set&&/^__Host-[\w-]+=/.test(set)&&/;\s*Secure\b/i.test(set)&&/;\s*HttpOnly\b/i.test(set)&&/;\s*Path=\/(?:;|$)/i.test(set)&&/;\s*SameSite=Strict\b/i.test(set)&&!/\bDomain=/i.test(set))extra['Set-Cookie']=set;
+ return reply(result.status,result.body,type,extra);
+}
+async function handle(req,env){
+ const u=new URL(req.url),method=req.method,path=u.pathname;
+ const read=method==='GET'||method==='HEAD';
+ if(TARGET==='agency'&&u.origin==='https://www.kwelq.com'&&read){
+  const canonical=new URL('https://kwelq.com');canonical.pathname=path;canonical.search=u.search;
+  return reply(301,null,'text/plain',{Location:canonical.href});
+ }
+ if(u.origin!==ORIGIN||u.username||u.password)return reply(403);
+ if(!/^\/[a-zA-Z0-9_./-]*$/.test(path)||path.includes('//')||path.includes('..')||u.search.length>2048)return reply(404);
+ let subject;
+ if(ADMIN||PREVIEW){
+  subject=await allowed(req,env.ACCESS_TRUST).catch(()=>false);
+  if(!subject)return reply(403);
+ }
+ if(!read&&method!=='POST')return reply(405);
+ if(!read&&(ADMIN||path.endsWith('/__guide'))&&(req.headers.get('Origin')!==u.origin||req.headers.get('Sec-Fetch-Site')!=='same-origin'))return reply(403);
+ if(ADMIN){
+  if(!env.IDENTITY||!env.ADMIN_SERVICE)return reply(403);
+  const h=serviceRequest(req,['Cookie','Origin','X-CSRF']);h.set('X-Verified-Subject',subject);
+  h.set('X-Request-Method',method);h.set('X-Request-Path',path);
+  const decision=await env.IDENTITY.fetch('https://identity.invalid/authorize',{headers:h,redirect:'manual'});
+  if(decision.status!==204||decision.headers.get('X-Session-Active')!=='1'||decision.headers.get('X-MFA')!=='1')return reply(403);
+  if(!Object.hasOwn(MAP,path)){
+   if(!/^\/(?:session|studio|state|action|file\/[a-zA-Z0-9-]+|api\/(?:view|upload|command|layout|community|look|observations|account|preview|restore-product|catalogue))$/.test(path))return reply(404);
+   if(!read){
+    if(!req.headers.get('X-CSRF')||!limited(req,path==='/api/upload'?24000000:2000000))return reply(403);
+    if(path==='/api/account'&&(await req.clone().json().catch(()=>null))?.op!=='revoke')return reply(403);
+   }
+   return relay(env.ADMIN_SERVICE,req,u,subject);
+  }
+ }
+ if(!ADMIN&&/^\/(?:agency\/|store\/|docs\/|support\/)?__guide$/.test(path)){
+  if(PREVIEW!==(path.split('/').length>2))return reply(404);
+  if(u.search||req.headers.get('X-Guide')!=='local')return reply(403);
+  if(read&&!env.GUIDE)return reply(204);
+  if(req.headers.get('Sec-Fetch-Site')!=='same-origin'||!read&&(!limited(req,4096)||!req.headers.get('X-Guide-Key')))return reply(403);
+  if(!env.GUIDE)return reply(503);
+  return relay(env.GUIDE,req,u,null);
+ }
+ if(!read)return reply(405);
+ if(['canvas','stage','preview'].some(k=>u.searchParams.has(k)))return reply(404);
+ if(PREVIEW&&path==='/')return reply(302,null,'text/plain',{Location:'/agency/'});
+ if(!ADMIN){
+  const site=PREVIEW?path.split('/')[1]:TARGET,base=PREVIEW?'/'+site:'';
+  const local=path.slice(base.length);
+  let target=local==='/index.html'?'/':'',suffix='';
+  if(site==='store'){
+   const routes=new Map([['/sitemap.php','/sitemap.xml'],['/server-packs.html','/c/server-packs'],['/free-assets.html','/c/free-assets'],['/free-resources','/c/free-assets']]);
+   if(routes.has(local))target=routes.get(local);
+   if(/^\/(shop|category)(\.html)?$/.test(local)){
+    const key=(u.searchParams.get('c')||u.searchParams.get('category')||'all').toLowerCase();
+    const name=new Map([['script','scripts'],['prop','props'],['vehicle','vehicles'],['maps','mlos-maps'],['mlo','mlos-maps']]).get(key)||key;
+    target=name==='all'?'/store':'/c/'+name;
+    const q=u.searchParams.get('q')||u.searchParams.get('search');
+    if(q)suffix='?q='+encodeURIComponent(q.slice(0,80));
+   }
+   if(/^\/product(\.html)?$/.test(local))target='/resources/'+(u.searchParams.get('slug')||u.searchParams.get('product')||'');
+  }
+  if(target&&Object.hasOwn(MAP,base+target))return reply(301,null,'text/plain',{Location:base+target+suffix});
+ }
+ const normalized=PREVIEW&&/^\/(agency|store|docs|support)$/.test(path)?path+'/':path.replace(/\/$/,'');
+ if(normalized!==path&&Object.hasOwn(MAP,normalized))return reply(301,null,'text/plain',{Location:normalized+u.search});
+ const found=Object.hasOwn(MAP,path);
+ const file=found?MAP[path]:MAP[(PREVIEW?'/'+path.split('/')[1]:'')+'/404.html'];
+ if(!file)return reply(404);
+ const asset=await env.ASSETS.fetch(new Request(u.origin+'/objects/'+file.hash+'.bin'));
+ if(asset.status!==200)return reply(503);
+ let body=asset.body;
+ if(found&&file.mime==='text/html'&&u.search){
+  const q=(u.searchParams.get('q')||'').trim().toLowerCase().slice(0,100);
+  if(path.endsWith('/search')){
+   const topic=PREVIEW?path.split('/')[1]:TARGET;
+   const hits=INDEX.filter(x=>x.site===topic&&x.words.includes(q));
+   const content=hits.map(x=>x.anchor).join('')||'<p>No matches. Try a shorter phrase.</p>';
+   body=(await asset.text()).replace(/(<h1>Search results<\/h1>)[\s\S]*?<\/section>/,(_,head)=>head+content+'</section>');
+  }else if((TARGET==='store'||PREVIEW&&path.startsWith('/store/'))&&/\/(?:store|games\/fivem|c\/(?:free-assets|scripts))$/.test(path)){
+   const category=u.searchParams.get('category')||'all',framework=u.searchParams.get('framework')||'all',kind=u.searchParams.get('kind')||'all';
+   const html=await asset.text();let count=0;
+   body=html.replace(/<article [^>]*class="resource"[^>]*>[\s\S]*?<\/article>/g,card=>{
+    const terms=card.match(/data-terms="([^"]*)"/)?.[1]?.toLowerCase()||'';
+    const frameworks=card.match(/data-framework="([^"]*)"/)?.[1]?.toLowerCase()||'';
+    if(!terms.includes(q)||!['all','scripts','free-assets'].includes(category)||!['all','free'].includes(kind)||framework!=='all'&&!frameworks.includes(framework.toLowerCase()))return '';
+    count++;return card;
+   });
+   if(!count)body=body.replace('<div class="results">','<div class="results"><p role="status">No matching resources.</p>');
+  }
+ }
+ return reply(found&& !path.endsWith('/404.html')?200:404,method==='HEAD'?null:body,file.mime+(/^(?:text\/|application\/xml)/.test(file.mime)?'; charset=utf-8':''));
+}
+export default {async fetch(req,env){try{return await handle(req,env)}catch{return reply(503)}}};

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="crimson">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#09090c">
+  <title>FiveMDepot — Commerce UI/UX Prototype (Non-Shipping)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="../../auth-prototypes/tokens.css">
+  <link rel="stylesheet" href="commerce-prototypes.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" id="skipLink">Skip to prototype content</a>
+
+  <aside class="proto-bar" aria-label="Prototype review controls">
+    <p class="proto-title"><strong>Commerce prototype</strong> · synthetic data · no payments, requests or storage</p>
+    <div class="proto-controls">
+      <label>Theme <select id="ctlTheme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      <label>Accent <select id="ctlAccent"><option value="crimson">Crimson</option><option value="orange">Orange</option><option value="blue">Blue</option><option value="green">Green</option><option value="purple">Purple</option></select></label>
+      <label>Viewport <select id="ctlViewport"><option value="full">Full width</option><option value="desktop">Desktop 1280</option><option value="tablet">Tablet 768</option><option value="mobile">Mobile 390</option></select></label>
+      <label>Buyer <select id="ctlBuyer"><option value="active">Signed in, active</option><option value="guest">Guest</option><option value="unverified">Email not verified</option></select></label>
+      <label>Data <select id="ctlData"><option value="normal">Normal</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Service error</option><option value="stale">Stale price cache</option></select></label>
+      <label>Currency <select id="ctlCurrency"><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>CAD</option><option>PLN</option></select></label>
+      <label class="proto-check"><input type="checkbox" id="ctlNotes" checked> Design notes</label>
+      <button type="button" id="ctlReset">Reset</button>
+    </div>
+    <nav class="proto-tabs" id="screenNav" aria-label="Prototype screens"></nav>
+  </aside>
+
+  <div class="stage">
+    <div class="viewport" id="viewport">
+      <div id="app"></div>
+    </div>
+  </div>
+
+  <dialog id="drawer" class="drawer" aria-label="Demo cart"></dialog>
+  <dialog id="modal" class="modal" aria-label="Request a refund"></dialog>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+  <noscript><p>This prototype needs JavaScript.</p></noscript>
+  <script src="commerce-prototypes.js"></script>
+</body>
+</html>

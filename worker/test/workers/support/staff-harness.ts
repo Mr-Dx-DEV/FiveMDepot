@@ -95,7 +95,7 @@ export async function staffClient(h: Awaited<ReturnType<typeof authHarness>>) {
     expect((await b.ok()).state).toBe('active');
     return b;
   }
-  return { h, operator, login, enroll, owner, active };
+  return { h, access, operator, login, enroll, owner, active };
 }
 
 /** Give the staff actor a separate clock so stale/equal-time and purge races exercise

@@ -1,0 +1,19 @@
+[hidden]{display:none!important}
+nav{margin-top:14px}
+nav+nav{border-top:1px solid var(--line);padding-top:14px}
+#new{margin-left:auto}
+#message{padding:12px 0}
+#detail :is(p,li,section small){white-space:pre-wrap}
+#detail section{background:var(--bg);padding:16px;margin:14px 0}
+#detail section[data-owner=true]{background:var(--wash);border-color:var(--blue)}
+#detail section p{color:var(--ink);margin:6px 0}
+#detail h3{margin-bottom:18px}
+#detail .stamp{font-weight:680;color:var(--blue)}
+#detail .slot{border-left:3px solid var(--blue);padding-left:14px;color:var(--ink)}
+#detail .kq-time{padding:0;margin:10px 0 0;min-width:0;border:0}
+.kq-time legend{font-size:18px;font-weight:700;margin:0 0 14px}
+#detail .actions{margin-block:16px}
+#detail .problem{color:var(--red);font-weight:660}
+#detail textarea{resize:vertical}
+#detail input{min-width:0}
+@media(min-width:960px){.kq-time>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}}

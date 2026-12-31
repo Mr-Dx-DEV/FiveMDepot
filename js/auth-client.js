@@ -21,7 +21,7 @@
   function destination(path) {
     if (!path || !/^\/(?!\/)/.test(path) || /[\\%#\s]/.test(path)) return;
     const u = new URL(path, location.origin);
-    if (u.origin === location.origin && /^\/(?:account(?:\/(?:profile|sessions|privacy|security|notifications))?|staff|store|shop)?$/.test(u.pathname)
+    if (u.origin === location.origin && /^\/(?:account(?:\/(?:profile|sessions|privacy|security|notifications|library|orders|checkout))?|staff|store|shop)?$/.test(u.pathname)
       && !u.search && u.pathname === path) return u.pathname;
   }
   const messages = {
@@ -59,7 +59,7 @@
     if (res.status === 204) return;
     const json = await res.json();
     if (!res.ok && json.error?.type === 'staff_session') location.replace('/staff');
-    if (!res.ok) throw { fields: json.error?.fields, code: res.status, type: json.error?.type || json.error?.code };
+    if (!res.ok) throw { fields: json.error?.fields, message: json.error?.message, code: res.status, type: json.error?.type || json.error?.code };
     return json.data;
   };
   function show(title, html, status = '') {
@@ -134,7 +134,8 @@
     } finally {
       if (status.textContent === 'Working…') status.textContent = previous;
       buttons.forEach(b => b.disabled = false);
-      if (focus?.isConnected && document.activeElement === document.body) focus.focus();
+      // A dialog that has just closed may still hold the focus. The browser drops it a moment later.
+      if (focus?.isConnected && document.activeElement.matches('body, dialog:not([open]) *')) focus.focus();
       view.removeAttribute('aria-busy');
       busy = false;
       if (pending) { pending = false; resume(); }

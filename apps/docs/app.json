@@ -1,0 +1,7 @@
+{
+  "origin": "https://docs.kwelq.com",
+  "source": "apps/docs",
+  "output": "apps/docs/dist",
+  "bindings": [],
+  "publish": false
+}

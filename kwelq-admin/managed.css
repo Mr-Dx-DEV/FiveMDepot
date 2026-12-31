@@ -1,0 +1,5 @@
+.managed{margin:26px auto;padding:clamp(18px,3vw,38px);border:1px solid #8885;border-radius:14px;overflow-wrap:anywhere}
+.managed>*+*{margin-top:16px}.managed img,.managed video,main>img,main>video{max-width:100%;max-height:65vh;object-fit:contain}
+.managed code{font:14px/1.6 Consolas,monospace}.managed pre{overflow:auto;background:#152433;color:white;padding:22px}.managed pre b{color:#73dfca}
+.managed h1,.managed h2{font-size:clamp(30px,4vw,60px);line-height:1.06}
+.managed a{display:inline-block;padding:10px}.brand img{max-height:42px;max-width:120px}@media(max-width:959px){header button[data-local-menu]:not([hidden]){display:block!important}header #navigation.local-nav:not([hidden]){display:grid!important;visibility:visible;opacity:1;position:absolute;top:100%;left:0;right:0;padding:20px;background:var(--paper,#fff);color:var(--ink,#151b29);z-index:10;transform:none}header #navigation.local-nav[hidden]{display:none!important}}

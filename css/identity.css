@@ -8,6 +8,7 @@ input::placeholder{color:var(--sub);opacity:1}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
 header,nav,.row{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+footer{display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap;padding:0 5% 2rem}
 header{justify-content:space-between;max-width:74rem;padding:1rem 5%;margin:auto}
 .brand{font-weight:900;letter-spacing:-.05em;font-size:1.3rem;text-decoration:none;color:inherit}
 span,small,a,[role=alert]{color:var(--accent)}
